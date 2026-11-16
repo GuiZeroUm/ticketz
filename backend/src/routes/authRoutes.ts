@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as SessionController from "../controllers/SessionController";
 import isAuth from "../middleware/isAuth";
 import isAdmin from "../middleware/isAdmin";
+import isSuper from "../middleware/isSuper";
 import * as SocialAuthController from "../controllers/SocialAuthController";
 import mobileAuthRoutes from "./mobileAuthRoutes";
 import {
@@ -49,7 +50,7 @@ authRoutes.post(
 authRoutes.get(
   "/impersonate/:companyId",
   isAuth,
-  isAdmin,
+  isSuper,
   SessionController.impersonate
 );
 /**
