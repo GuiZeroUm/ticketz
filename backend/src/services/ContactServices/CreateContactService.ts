@@ -1,8 +1,12 @@
-import { Op, WhereOptions } from "sequelize";
+import { Op } from "sequelize";
 import AppError from "../../errors/AppError";
 import Contact from "../../models/Contact";
 import { isValidBirthday } from "../ScheduleServices/recurrence";
 import ContactCustomField from "../../models/ContactCustomField";
+import {
+  canonicalBrazilNumber,
+  contactNumberLookupValues
+} from "../../helpers/BrazilPhone";
 import {
   contactNameLockOnCreate,
   ContactNameSource
@@ -26,6 +30,10 @@ interface Request {
   birthdayDay?: number | null;
   birthdayMonth?: number | null;
   nameSource?: ContactNameSource;
+  isGroup?: boolean;
+  isLid?: boolean;
+  // Set when the number comes from a WhatsApp id (always with country code).
+  requireCountryCode?: boolean;
 }
 
 const CreateContactService = async ({
@@ -39,29 +47,29 @@ const CreateContactService = async ({
   nickname = "",
   birthdayDay,
   birthdayMonth,
-  nameSource = "manual"
+  nameSource = "manual",
+  isGroup = false,
+  isLid = false,
+  requireCountryCode = false
 }: Request): Promise<Contact> => {
   const normalizedBirthdayDay = birthdayDay ? Number(birthdayDay) : null;
   const normalizedBirthdayMonth = birthdayMonth ? Number(birthdayMonth) : null;
   if (!isValidBirthday(normalizedBirthdayDay, normalizedBirthdayMonth)) {
     throw new AppError("ERR_INVALID_BIRTHDAY", 400);
   }
-  const where: WhereOptions = { number, companyId };
+  // Brazilian numbers with a DDD are stored canonically (55 + DDD + 9th digit
+  // for mobiles); anything else (no DDD, groups, LIDs, foreign) is kept as is.
+  const phoneOptions = { isGroup, isLid, requireCountryCode };
+  const storedNumber = canonicalBrazilNumber(number, phoneOptions) || number;
 
-  if (number.startsWith("55") && number.length === 13 && number[4] === "9") {
-    const brEightDigitsNumber = `${number.slice(0, 4)}${number.slice(5)}`;
-    where.number = {
-      [Op.or]: [number, brEightDigitsNumber]
-    };
-  } else if (number.startsWith("55") && number.length === 12) {
-    const brNineDigitsNumber = `${number.slice(0, 4)}9${number.slice(4)}`;
-    where.number = {
-      [Op.or]: [number, brNineDigitsNumber]
-    };
-  }
-
+  // Exact equivalent formats only (same DDD, with/without 55 and 9th digit).
   const numberExists = await Contact.findOne({
-    where
+    where: {
+      companyId,
+      number: {
+        [Op.in]: contactNumberLookupValues(storedNumber, phoneOptions)
+      }
+    }
   });
 
   if (numberExists) {
@@ -77,7 +85,7 @@ const CreateContactService = async ({
   const contact = await Contact.create(
     {
       name,
-      number,
+      number: storedNumber,
       email,
       extraInfo: extraInfo.map(info => ({
         name: info.name,

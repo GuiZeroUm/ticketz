@@ -1,6 +1,7 @@
 import { Mutex } from "async-mutex";
 import { Op } from "sequelize";
 import normalizePhone from "../../helpers/NormalizePhone";
+import { brazilNumberVariants } from "../../helpers/BrazilPhone";
 import Contact from "../../models/Contact";
 import CreateOrUpdateContactService, {
   updateContact
@@ -25,7 +26,15 @@ const FindOrCreateMetaContactService = async ({
 }: Request): Promise<Contact> =>
   metaContactMutex.runExclusive(async () => {
     const normalized = normalizePhone(number);
-    const candidates = unique([number, normalized.phone, normalized.wphone]);
+    // wa_id may come without the 9th digit; also match contacts stored in
+    // national format. Exact same-DDD variants only, never by last 8 digits.
+    // wa_id always carries the country code, so foreign ids are untouched.
+    const candidates = unique([
+      number,
+      normalized.phone,
+      normalized.wphone,
+      ...brazilNumberVariants(number, { requireCountryCode: true })
+    ]);
     const contacts = await Contact.findAll({
       where: {
         companyId,
