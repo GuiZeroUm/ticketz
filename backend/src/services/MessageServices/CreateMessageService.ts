@@ -104,7 +104,14 @@ export const websocketCreateMessage = async (message: Message) => {
 
   // O push vai depois do emit: quem está com o app aberto já foi notificado
   // pelo websocket, e o push atende justamente quem está com o app fechado.
-  await NotifyNewMessageService(message);
+  // Fire-and-forget: the push is an accessory, its recipient lookups and the
+  // push provider round trip must not hold message creation or the webhook.
+  NotifyNewMessageService(message).catch(error => {
+    logger.warn(
+      { ticket: message.ticketId, error: error?.message },
+      "web push notification failed"
+    );
+  });
 };
 
 const CreateMessageService = async ({

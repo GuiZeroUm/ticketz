@@ -4,6 +4,7 @@ import Message from "../../models/Message";
 import { logger } from "../../utils/logger";
 import { getIO } from "../../libs/socket";
 import HandleMetaInboundMessageService from "./HandleMetaInboundMessageService";
+import { logMetaWebhookProcessed } from "./metaLatency";
 
 // Mesma escala que MessagesList usa pra renderizar os checks (1=pendente,
 // 2=enviado, 3=entregue, 4=lido/azul) - precisa bater com o que o Baileys
@@ -52,20 +53,37 @@ const ProcessMetaWebhookEventService = async (payload: any): Promise<void> => {
       }
 
       const contacts = value?.contacts || [];
+      const field = change.field || "messages";
+      const messages = value?.messages || [];
 
-      for (const message of value?.messages || []) {
+      const messagesStartedAt = Date.now();
+      let messagesOk = true;
+      for (const message of messages) {
         const metaContact = contacts.find((c: any) => c.wa_id === message.from);
         try {
           await HandleMetaInboundMessageService(whatsapp, metaContact, message);
         } catch (err) {
+          messagesOk = false;
           logger.error(
             { err, whatsappId: whatsapp.id, messageId: message.id },
             "Failed to process Meta inbound message"
           );
         }
       }
+      if (messages.length) {
+        logMetaWebhookProcessed({
+          field,
+          kind: "messages",
+          itemCount: messages.length,
+          startedAt: messagesStartedAt,
+          ok: messagesOk
+        });
+      }
 
-      for (const status of value?.statuses || []) {
+      const statuses = value?.statuses || [];
+      const statusesStartedAt = Date.now();
+      let statusesOk = true;
+      for (const status of statuses) {
         const ack = STATUS_TO_ACK[status.status];
 
         // A Meta so conta o motivo real da falha aqui (131047 = fora da
@@ -112,11 +130,21 @@ const ProcessMetaWebhookEventService = async (payload: any): Promise<void> => {
               message: messageToUpdate
             });
         } catch (err) {
+          statusesOk = false;
           logger.error(
             { err, wamid: status.id },
             "Failed to update Meta message delivery status"
           );
         }
+      }
+      if (statuses.length) {
+        logMetaWebhookProcessed({
+          field,
+          kind: "statuses",
+          itemCount: statuses.length,
+          startedAt: statusesStartedAt,
+          ok: statusesOk
+        });
       }
     }
   }

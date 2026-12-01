@@ -2,11 +2,13 @@ import axios from "axios";
 import { getMetaGraphApiClient } from "../MetaGraphApiClient";
 import { logger } from "../../../utils/logger";
 jest.mock("axios", () => ({ create: jest.fn() }));
-jest.mock("../../../utils/logger", () => ({ logger: { error: jest.fn() } }));
+jest.mock("../../../utils/logger", () => ({
+  logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() }
+}));
 it("keeps only numeric Graph error identifiers and discards query strings, echoed messages and payloads", async () => {
   const use = jest.fn();
   (axios.create as jest.Mock).mockReturnValue({
-    interceptors: { response: { use } }
+    interceptors: { request: { use: jest.fn() }, response: { use } }
   });
   getMetaGraphApiClient();
   const reject = use.mock.calls[0][1];
@@ -33,6 +35,9 @@ it("keeps only numeric Graph error identifiers and discards query strings, echoe
     graphSubcode: 463
   });
   expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain(
+    secret
+  );
+  expect(JSON.stringify((logger.warn as jest.Mock).mock.calls)).not.toContain(
     secret
   );
   await expect(
