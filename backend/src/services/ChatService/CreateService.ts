@@ -21,7 +21,9 @@ const CreateService = async (data: Data): Promise<Chat> => {
   if (Array.isArray(users) && users.length > 0) {
     await ChatUser.create({ chatId: record.id, userId: ownerId });
     await Promise.all(
-      users.map(user => ChatUser.create({ chatId: record.id, userId: user.id }))
+      users
+        .filter(user => +user.id !== ownerId)
+        .map(user => ChatUser.create({ chatId: record.id, userId: user.id }))
     );
   }
 
