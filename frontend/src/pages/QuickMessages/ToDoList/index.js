@@ -11,7 +11,7 @@ import DeleteIcon from "@material-ui/icons/Delete";
 import EditIcon from "@material-ui/icons/Edit";
 import { i18n } from "../../translate/i18n";
 
-const useStyles = makeStyles({
+const useStyles = makeStyles(theme => ({
   root: {
     display: "flex",
     flexDirection: "column",
@@ -31,13 +31,13 @@ const useStyles = makeStyles({
     width: "100%",
     height: "100%",
     marginTop: "1rem",
-    backgroundColor: "#f5f5f5",
+    backgroundColor: theme.palette.action.hover,
     borderRadius: "5px"
   },
   list: {
     marginBottom: "5px"
   }
-});
+}));
 
 const ToDoList = () => {
   const classes = useStyles();

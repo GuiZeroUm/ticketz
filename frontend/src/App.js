@@ -10,7 +10,9 @@ import "react-toastify/dist/ReactToastify.css";
 import { QueryClient, QueryClientProvider } from "react-query";
 
 import { ptBR } from "@material-ui/core/locale";
+import CssBaseline from "@material-ui/core/CssBaseline";
 import { createTheme, ThemeProvider } from "@material-ui/core/styles";
+import GlobalThemeVars from "./theme/GlobalThemeVars";
 import ColorModeContext from "./layout/themeContext";
 import { PhoneCallProvider } from "./context/PhoneCall/PhoneCallContext";
 import { VoiceCallProvider } from "./context/VoiceCall/VoiceCallContext";
@@ -344,6 +346,8 @@ const App = () => {
       <ColorModeContext.Provider value={{ colorMode }}>
         <PhoneCallProvider>
           <ThemeProvider theme={theme}>
+            <CssBaseline />
+            <GlobalThemeVars />
             <QueryClientProvider client={queryClient}>
               <SocketContext.Provider value={socketManager}>
                 <VoiceCallProvider>
