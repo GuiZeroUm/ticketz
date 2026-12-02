@@ -23,6 +23,11 @@ import UpdateTicketService from "./UpdateTicketService";
 // (once a minute). The rest wait for the next run while still in the window.
 export const INACTIVITY_MAX_WARNINGS_PER_RUN = 20;
 
+// Anti-burst for unofficial (Baileys) connections: at most this many warnings
+// per connection on each run, so a single session never fires a burst of
+// identical messages. Official connections only follow the per-company limit.
+export const INACTIVITY_MAX_WARNINGS_PER_UNOFFICIAL_CONNECTION_PER_RUN = 5;
+
 // Strict warning window: a ticket is only warned while its silence is at most
 // this many minutes past the warning time. After an outage or a deploy, older
 // silences are not warned all at once; they simply close at the close time.
@@ -37,7 +42,30 @@ export type InactivityOutcome = "warned" | "closed" | "skipped";
 
 export interface InactivityRunBudget {
   warningsLeft: number;
+  // Warnings already sent on this run, per unofficial connection id.
+  unofficialWarningsByConnection?: Map<number, number>;
 }
+
+const unofficialConnectionHasRoom = (
+  budget: InactivityRunBudget,
+  connection: Whatsapp
+): boolean => {
+  if (connection.apiMode === "official") return true;
+  const sent = budget.unofficialWarningsByConnection?.get(connection.id) ?? 0;
+  return sent < INACTIVITY_MAX_WARNINGS_PER_UNOFFICIAL_CONNECTION_PER_RUN;
+};
+
+const countUnofficialWarning = (
+  budget: InactivityRunBudget,
+  connection: Whatsapp
+): void => {
+  if (connection.apiMode === "official") return;
+  if (!budget.unofficialWarningsByConnection) {
+    budget.unofficialWarningsByConnection = new Map();
+  }
+  const sent = budget.unofficialWarningsByConnection.get(connection.id) ?? 0;
+  budget.unofficialWarningsByConnection.set(connection.id, sent + 1);
+};
 
 export interface CompanyInactivityResult {
   companyId: number;
@@ -61,6 +89,13 @@ export const isPrivateChat = (ticket: Ticket): boolean =>
  * measured while it is down is not the customer's. Such tickets are left alone
  * until the connection is back.
  */
+/**
+ * Automation stays away from contacts with the bot disabled and from tickets
+ * still being served by the chatbot: no warning and no automatic close.
+ */
+export const isAutomationAllowed = (ticket: Ticket): boolean =>
+  !ticket.contact?.disableBot && !ticket.chatbot;
+
 export const isConnectionReady = (connection?: Whatsapp | null): boolean => {
   if (!connection || connection.status !== "CONNECTED") return false;
   if (connection.apiMode === "official") return true;
@@ -88,6 +123,7 @@ export const processInactiveTicket = async (
   now: Date = new Date()
 ): Promise<InactivityOutcome> => {
   if (ticket.status !== "open" || !isPrivateChat(ticket)) return "skipped";
+  if (!isAutomationAllowed(ticket)) return "skipped";
   if (!ticket.lastOutboundAt) return "skipped";
 
   const lastOutboundAt = new Date(ticket.lastOutboundAt);
@@ -123,6 +159,7 @@ export const processInactiveTicket = async (
     return "skipped";
   }
   if (budget.warningsLeft <= 0) return "skipped";
+  if (!unofficialConnectionHasRoom(budget, ticket.whatsapp)) return "skipped";
 
   if (ticket.whatsapp.apiMode === "official") {
     // Outside the 24h window Meta rejects free text (131047): no warning, the
@@ -149,6 +186,7 @@ export const processInactiveTicket = async (
   if (!claimed) return "skipped";
 
   budget.warningsLeft -= 1;
+  countUnofficialWarning(budget, ticket.whatsapp);
   markAutomaticOutbound(ticket.id);
   try {
     await SendWhatsAppMessage({ body: config.warningMessage, ticket });
@@ -195,7 +233,8 @@ export const processCompanyInactivity = async (
   });
 
   const budget: InactivityRunBudget = {
-    warningsLeft: INACTIVITY_MAX_WARNINGS_PER_RUN
+    warningsLeft: INACTIVITY_MAX_WARNINGS_PER_RUN,
+    unofficialWarningsByConnection: new Map()
   };
 
   // eslint-disable-next-line no-restricted-syntax

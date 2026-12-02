@@ -374,9 +374,11 @@ const UpdateTicketService = async ({
       whatsappId: transferTarget.whatsappId,
       chatbot,
       queueOptionId,
-      // A reopened ticket starts a fresh inactivity cycle: the last outbound
-      // message of the previous service must not close it right away.
-      ...(oldStatus === "closed" && status && status !== "closed"
+      // A reopened or just accepted ticket starts a fresh inactivity cycle:
+      // an outbound message from before (previous service, or a silence
+      // spent waiting in pending) must not warn or close it right away.
+      ...((oldStatus === "closed" && status && status !== "closed") ||
+      (oldStatus === "pending" && status === "open")
         ? { lastOutboundAt: null, inactivityWarningSentAt: null }
         : {})
     });

@@ -13,6 +13,7 @@ import {
 } from "../TicketInactivityTracking";
 import TicketInactivityService, {
   INACTIVITY_MAX_WARNINGS_PER_RUN,
+  INACTIVITY_MAX_WARNINGS_PER_UNOFFICIAL_CONNECTION_PER_RUN,
   INACTIVITY_WARNING_MAX_LATENESS_MINUTES,
   processCompanyInactivity
 } from "../TicketInactivityService";
@@ -436,7 +437,7 @@ describe("anti-burst", () => {
   it(`sends at most ${INACTIVITY_MAX_WARNINGS_PER_RUN} warnings per run`, async () => {
     findTickets.mockResolvedValue(
       Array.from({ length: INACTIVITY_MAX_WARNINGS_PER_RUN + 5 }, () =>
-        fakeTicket()
+        fakeTicket({ whatsapp: officialConnection })
       )
     );
 
@@ -447,6 +448,45 @@ describe("anti-burst", () => {
       warned: INACTIVITY_MAX_WARNINGS_PER_RUN,
       skipped: 5
     });
+  });
+
+  it(`sends at most ${INACTIVITY_MAX_WARNINGS_PER_UNOFFICIAL_CONNECTION_PER_RUN} warnings per unofficial connection per run`, async () => {
+    findTickets.mockResolvedValue(
+      Array.from({ length: 7 }, () => fakeTicket())
+    );
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(INACTIVITY_MAX_WARNINGS_PER_UNOFFICIAL_CONNECTION_PER_RUN).toBe(5);
+    expect(send).toHaveBeenCalledTimes(5);
+    expect(result).toMatchObject({ warned: 5, skipped: 2 });
+    // The leftovers were not claimed: they can still be warned next run.
+    expect(claimTicket).toHaveBeenCalledTimes(5);
+  });
+
+  it("counts the unofficial cap per connection, not per company", async () => {
+    const otherBaileys = { ...baileysConnection, id: 7 };
+    findTickets.mockResolvedValue([
+      ...Array.from({ length: 7 }, () => fakeTicket()),
+      ...Array.from({ length: 7 }, () => fakeTicket({ whatsapp: otherBaileys }))
+    ]);
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(result).toMatchObject({ warned: 10, skipped: 4 });
+  });
+
+  it("does not apply the unofficial cap to official connections", async () => {
+    findTickets.mockResolvedValue(
+      Array.from({ length: 7 }, () =>
+        fakeTicket({ whatsapp: officialConnection })
+      )
+    );
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(result).toMatchObject({ warned: 7, skipped: 0 });
+    expect(send).toHaveBeenCalledTimes(7);
   });
 
   it("does not warn silences far past the warning time", async () => {
@@ -485,6 +525,69 @@ describe("anti-burst", () => {
 
     expect(result.closed).toBe(1);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("bot disabled and chatbot", () => {
+  it("does not warn nor close a contact with the bot disabled", async () => {
+    findTickets.mockResolvedValue([
+      fakeTicket({
+        contact: {
+          id: 9,
+          isGroup: false,
+          number: "5500000000001",
+          disableBot: true
+        }
+      }),
+      fakeTicket({
+        lastOutboundAt: minutesAgo(90),
+        contact: {
+          id: 9,
+          isGroup: false,
+          number: "5500000000001",
+          disableBot: true
+        }
+      })
+    ]);
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(result).toMatchObject({ skipped: 2, warned: 0, closed: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(claimTicket).not.toHaveBeenCalled();
+    expect(closeTicket).not.toHaveBeenCalled();
+  });
+
+  it("does not warn nor close a ticket being served by the chatbot", async () => {
+    findTickets.mockResolvedValue([
+      fakeTicket({ chatbot: true }),
+      fakeTicket({ chatbot: true, lastOutboundAt: minutesAgo(90) })
+    ]);
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(result).toMatchObject({ skipped: 2, warned: 0, closed: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(claimTicket).not.toHaveBeenCalled();
+    expect(closeTicket).not.toHaveBeenCalled();
+  });
+
+  it("still warns a contact with the bot enabled outside the chatbot", async () => {
+    findTickets.mockResolvedValue([
+      fakeTicket({
+        chatbot: false,
+        contact: {
+          id: 9,
+          isGroup: false,
+          number: "5500000000001",
+          disableBot: false
+        }
+      })
+    ]);
+
+    const result = await processCompanyInactivity(1, NOW);
+
+    expect(result.warned).toBe(1);
   });
 });
 
