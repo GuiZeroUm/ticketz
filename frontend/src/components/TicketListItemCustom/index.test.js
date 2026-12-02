@@ -71,6 +71,10 @@ test("selects by UUID and separates tags, assignment and action buttons", () => 
       .closest(".ticket-card-assignment")
   ).toBeNull();
   expect(container.querySelectorAll("button button")).toHaveLength(0);
+  const attendant = screen.getByTitle("Guilherme");
+  expect(attendant.className).toBe("ticket-card-attendant");
+  expect(attendant.textContent).toBe("Guilherme");
+  expect(screen.getAllByText("Guilherme")).toHaveLength(1);
   fireEvent.click(
     screen.getByRole("button", { name: "chatExperience.preview" })
   );
@@ -161,4 +165,30 @@ test("abre o ticket usando o UUID recebido somente depois do aceite", async () =
   });
   expect(window.location.pathname).not.toContain("undefined");
   expect(tab).toHaveBeenCalledWith("open");
+});
+
+test("does not render the attendant line for pending tickets", () => {
+  setup({ ...base, status: "pending" });
+  expect(screen.queryByTitle("Guilherme")).toBeNull();
+  expect(screen.queryByText("Guilherme")).toBeNull();
+});
+
+test("claim-only card never shows the attendant name", () => {
+  setup(
+    {
+      ...base,
+      status: "pending",
+      claimOnly: true,
+      queueId: 11,
+      queue: { id: 11, name: "Atendimento" }
+    },
+    {
+      id: 7,
+      profile: "user",
+      queues: [{ id: 11 }],
+      company: { settings: { ticketAccessMode: "owner" } }
+    }
+  );
+  expect(screen.queryByTitle("Guilherme")).toBeNull();
+  expect(screen.queryByText("Guilherme")).toBeNull();
 });
