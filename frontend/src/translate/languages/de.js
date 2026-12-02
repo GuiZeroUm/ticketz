@@ -1,6 +1,69 @@
 const messages = {
   de: {
     translations: {
+      ticketInactivity: {
+        settings: {
+          description:
+            "Wenn die letzte Nachricht des Gesprächs vom Unternehmen stammt und der Kunde nicht antwortet, sendet das System einen Hinweis und schließt das Ticket danach ohne Bewertungsanfrage und ohne Abschiedsnachricht.",
+          loading: "Wird geladen…",
+          loadError: "Die Einstellungen konnten nicht geladen werden.",
+          retry: "Erneut versuchen",
+          unavailable:
+            "Diese Automatisierung wurde für Ihr Unternehmen noch nicht freigegeben.",
+          unavailableTooltip:
+            "Erst verfügbar, nachdem der Plattform-Administrator die Automatisierung für Ihr Unternehmen freigegeben hat.",
+          metaWindowNotice:
+            "Außerhalb des 24-Stunden-Fensters von Meta wird der automatische Hinweis nicht gesendet; das Gespräch wird ohne Nachricht geschlossen.",
+          metaWindowTooltip:
+            "Offizielle Verbindungen (Meta Cloud API) akzeptieren freien Text nur bis 24 Stunden nach der letzten Kundennachricht.",
+          enabled: "Inaktivitäts-Automatisierung aktivieren",
+          warningMessage: "Hinweistext",
+          warningMessagePlaceholder: "Hallo, sind Sie noch da?",
+          warningMessageHelp:
+            "Wird nur einmal pro Schweigephase des Kunden gesendet.",
+          warningMinutes: "Minuten bis zum Hinweis",
+          warningMinutesHelp:
+            "Zeit ohne Kundenantwort, bis der Hinweis gesendet wird.",
+          closeMinutes: "Minuten bis zum Schließen",
+          closeMinutesHelp:
+            "Zeit ohne Kundenantwort, bis das Ticket geschlossen wird.",
+          rules:
+            "Gilt nur für Einzelgespräche in Bearbeitung. Gruppen und wartende Tickets sind nie betroffen.",
+          save: "Speichern",
+          saving: "Wird gespeichert…",
+          saved: "Inaktivitäts-Einstellungen gespeichert.",
+          errors: {
+            messageRequired: "Geben Sie den Hinweistext ein.",
+            messageTooLong: "Verwenden Sie höchstens {{max}} Zeichen.",
+            minutes: "Geben Sie eine ganze Minutenzahl größer als null ein.",
+            closeAfterWarning: "Das Schließen muss nach dem Hinweis erfolgen."
+          }
+        },
+        tenants: {
+          title: "Inaktivitäts-Automatisierung pro Unternehmen",
+          description:
+            "Die Funktion ist für alle Unternehmen zunächst ausgeschaltet. Beim Ausschalten finden keine automatischen Hinweise oder Schließungen mehr statt; die Einstellungen des Unternehmens bleiben erhalten.",
+          companies: "Unternehmen",
+          search: "Unternehmen suchen",
+          companyId: "Unternehmen #{{id}}",
+          enabled: "Aktiviert",
+          disabled: "Deaktiviert",
+          metaNote:
+            "Cloud-API-Verbindungen erhalten den Hinweis außerhalb des 24-Stunden-Fensters nicht.",
+          loading: "Wird geladen…",
+          noCompanies: "Keine Unternehmen gefunden.",
+          more: "Mehr laden",
+          retry: "Erneut versuchen",
+          loadError: "Unternehmen konnten nicht geladen werden.",
+          saveError:
+            "Speichern fehlgeschlagen. Die Änderung wurde rückgängig gemacht.",
+          forbidden:
+            "Sie haben keine Berechtigung, diese Einstellung zu ändern.",
+          savedEnabled: "Inaktivitäts-Automatisierung für {{name}} aktiviert.",
+          savedDisabled:
+            "Inaktivitäts-Automatisierung für {{name}} deaktiviert."
+        }
+      },
       visual: {
         visualizar: "Ansehen",
         centralAtendimento: "Support center",
@@ -108,6 +171,16 @@ const messages = {
         administracao: "Administration",
         voltar: "Back to settings",
         itens: {
+          inatividade: {
+            titulo: "Inaktivität im Service",
+            descricao:
+              "Automatischer Hinweis und Schließen von Gesprächen ohne Kundenantwort."
+          },
+          inatividadeEmpresas: {
+            titulo: "Inaktivität pro Unternehmen",
+            descricao:
+              "Inaktivitäts-Automatisierung für jedes Unternehmen freigeben."
+          },
           filas: {
             titulo: "Support queues",
             descricao: "Organize teams, channels and opening hours."
@@ -1667,6 +1740,16 @@ const messages = {
           "Das Backend startet noch und ist noch nicht bereit. Automatischer neuer Versuch."
       },
       backendErrors: {
+        ERR_INACTIVITY_NOT_AVAILABLE:
+          "Die Inaktivitäts-Automatisierung ist für Ihr Unternehmen nicht freigegeben.",
+        ERR_INACTIVITY_INVALID_CONFIG: "Ungültige Inaktivitäts-Einstellungen.",
+        ERR_INACTIVITY_INVALID_MESSAGE:
+          "Geben Sie einen Hinweistext mit höchstens 1000 Zeichen ein.",
+        ERR_INACTIVITY_INVALID_MINUTES:
+          "Die Zeiten müssen ganze Minutenzahlen größer als null sein.",
+        ERR_INACTIVITY_CLOSE_BEFORE_WARNING:
+          "Die Schließzeit muss größer als die Hinweiszeit sein.",
+        ERR_INACTIVITY_INVALID_REQUEST: "Ungültige Anfrage.",
         ERR_PROSPECCAO_SEM_CONEXAO:
           "Keine WhatsApp-Verbindung verfügbar, um das Gespräch zu öffnen.",
         ERR_PROSPECCAO_LEAD_NAO_ENCONTRADO:

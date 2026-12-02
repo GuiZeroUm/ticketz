@@ -373,7 +373,12 @@ const UpdateTicketService = async ({
       userId,
       whatsappId: transferTarget.whatsappId,
       chatbot,
-      queueOptionId
+      queueOptionId,
+      // A reopened ticket starts a fresh inactivity cycle: the last outbound
+      // message of the previous service must not close it right away.
+      ...(oldStatus === "closed" && status && status !== "closed"
+        ? { lastOutboundAt: null, inactivityWarningSentAt: null }
+        : {})
     });
 
     const transferred =

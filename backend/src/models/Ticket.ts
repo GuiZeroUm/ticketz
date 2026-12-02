@@ -11,7 +11,8 @@ import {
   AutoIncrement,
   Default,
   BeforeCreate,
-  BelongsToMany
+  BelongsToMany,
+  DataType
 } from "sequelize-typescript";
 import { v4 as uuidv4 } from "uuid";
 
@@ -58,6 +59,18 @@ class Ticket extends Model<Ticket> {
 
   @Column
   closedAt: Date | null;
+
+  // Inactivity tracking: last real message from the customer, last real
+  // message sent to the customer (the automatic warning does not count) and
+  // when the warning of the current silence cycle went out.
+  @Column(DataType.DATE)
+  lastInboundAt: Date | null;
+
+  @Column(DataType.DATE)
+  lastOutboundAt: Date | null;
+
+  @Column(DataType.DATE)
+  inactivityWarningSentAt: Date | null;
 
   @ForeignKey(() => User)
   @Column

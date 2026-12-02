@@ -13,6 +13,7 @@ import { unassignedTicketRoom } from "../../helpers/TicketSocketRooms";
 import NotifyNewMessageService from "../PushNotificationServices/NotifyNewMessageService";
 import { usesOwnerTicketAccess } from "../TicketServices/TicketAccessPolicy";
 import { serializeClaimOnlyTicket } from "../TicketServices/ClaimOnlyTicket";
+import { recordTicketMessageActivity } from "../TicketServices/TicketInactivityTracking";
 
 interface MessageData {
   id: string;
@@ -176,6 +177,9 @@ const CreateMessageService = async ({
 
   if (!existed) {
     await incrementGroupUnread(message.ticket, messageData.userId);
+    // Edits and re-deliveries reuse the id and must not move the inactivity
+    // reference; only the first persistence of a message counts.
+    await recordTicketMessageActivity(message.ticket, message.fromMe === true);
   }
 
   if (!(await checkCompanyCompliant(companyId))) {

@@ -20,7 +20,8 @@ import {
   Phone,
   ChevronDown,
   ArrowUpRight,
-  CircleDot
+  CircleDot,
+  Timer
 } from "lucide-react";
 import { i18n } from "../../translate/i18n";
 import { useIdentidade } from "../interface";
@@ -32,7 +33,8 @@ export default function CentralConfiguracoes({
   superusuario,
   administrador,
   horarios,
-  voz
+  voz,
+  perfilAdmin
 }) {
   const identidade = useIdentidade();
   const grupos = [
@@ -46,6 +48,9 @@ export default function CentralConfiguracoes({
           ? [{ chave: "horarios", icone: Clock, aba: "schedules" }]
           : []),
         { chave: "mensagens", icone: MessageSquare, to: "/quick-messages" },
+        ...(perfilAdmin
+          ? [{ chave: "inatividade", icone: Timer, aba: "inactivity" }]
+          : []),
         { chave: "opcoes", icone: SlidersHorizontal, aba: "options" }
       ]
     },
@@ -83,6 +88,11 @@ export default function CentralConfiguracoes({
                 chave: "statusWhatsapp",
                 icone: CircleDot,
                 aba: "whatsappStatus"
+              },
+              {
+                chave: "inatividadeEmpresas",
+                icone: Timer,
+                aba: "inactivityTenants"
               },
               { chave: "planos", icone: CreditCard, aba: "plans" },
               { chave: "parceiros", icone: Handshake, aba: "partners" },

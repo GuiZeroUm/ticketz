@@ -103,6 +103,12 @@ class Company extends Model<Company> {
   @Column(DataType.BOOLEAN)
   whatsappStatusEnabled: boolean;
 
+  // Ticket inactivity automation (warning + auto close) stays off for every
+  // tenant until a super admin switches it on.
+  @Default(false)
+  @Column(DataType.BOOLEAN)
+  inactivityAutomationEnabled: boolean;
+
   @Column
   platformStatus: string;
 
