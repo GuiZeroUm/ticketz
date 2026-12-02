@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { i18n } from "../../translate/i18n";
+import "./inactivity-automation.css";
 
 const ENDPOINT = "/ticket-inactivity/settings";
 const MAX_MESSAGE_LENGTH = 1000;
@@ -227,6 +228,7 @@ export default function InactivityAutomationSettings() {
         <WithTooltip title={unavailableTip}>
           <TextField
             id="inactivity-warning-minutes"
+            className="inactivity-field"
             label={t("warningMinutes")}
             type="number"
             value={form.warningMinutes}
@@ -247,6 +249,7 @@ export default function InactivityAutomationSettings() {
         <WithTooltip title={unavailableTip}>
           <TextField
             id="inactivity-close-minutes"
+            className="inactivity-field"
             label={t("closeMinutes")}
             type="number"
             value={form.closeMinutes}

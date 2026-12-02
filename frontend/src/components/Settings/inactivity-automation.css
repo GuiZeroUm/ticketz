@@ -1,0 +1,7 @@
+/*
+ * `.ew-ui * { box-sizing: border-box }` collapses MUI single-line inputs,
+ * whose height (1.1876em) assumes content-box. Restore it only here.
+ */
+.inactivity-field input.MuiInputBase-input {
+  box-sizing: content-box;
+}

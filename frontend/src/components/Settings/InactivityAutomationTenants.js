@@ -13,6 +13,7 @@ import { AuthContext } from "../../context/Auth/AuthContext";
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
 import "./whatsapp-status-tenants.css";
+import "./inactivity-automation.css";
 
 const ENDPOINT = "/ticket-inactivity/admin/companies";
 const t = (key, options) => i18n.t(`ticketInactivity.tenants.${key}`, options);
@@ -159,6 +160,7 @@ export default function InactivityAutomationTenants() {
       </header>
       <TextField
         id="inactivity-tenants-search"
+        className="inactivity-field"
         fullWidth
         variant="outlined"
         size="small"
