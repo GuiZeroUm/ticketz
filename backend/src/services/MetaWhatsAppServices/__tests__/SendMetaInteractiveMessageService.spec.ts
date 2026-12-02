@@ -44,9 +44,9 @@ describe("buildMetaInteractive", () => {
     expect(interactive.type).toBe("list");
     expect(interactive.action.sections[0].rows).toHaveLength(10);
     expect(interactive.action.sections[0].rows[8]).toMatchObject({ id: "9" });
-    expect(interactive.action.sections[0].rows[8].title.length).toBeLessThanOrEqual(
-      24
-    );
+    expect(
+      interactive.action.sections[0].rows[8].title.length
+    ).toBeLessThanOrEqual(24);
   });
 
   it("recusa mais itens do que a Cloud API permite", () => {

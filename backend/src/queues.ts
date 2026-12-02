@@ -468,6 +468,19 @@ export async function sleep(seconds: number) {
   });
 }
 
+// Logs only identifiers and the error message (no contact data or bodies).
+const logTimeoutItemError = (
+  step: string,
+  companyId: number,
+  ticketId: number | null,
+  error: unknown
+): void => {
+  logger.error(
+    { step, companyId, ticketId, message: (error as Error)?.message },
+    "handleEveryMinute: item failed, continuing with the next one"
+  );
+};
+
 async function setRatingExpired(tracking: TicketTraking, threshold: Date) {
   await tracking.update({
     expired: true
@@ -542,7 +555,16 @@ async function handleRatingsTimeout() {
       ratingThresholds[tracking.companyId] = subMinutes(currentTime, timeout);
     }
     if (tracking.ratingAt < ratingThresholds[tracking.companyId]) {
-      await setRatingExpired(tracking, ratingThresholds[tracking.companyId]);
+      try {
+        await setRatingExpired(tracking, ratingThresholds[tracking.companyId]);
+      } catch (error) {
+        logTimeoutItemError(
+          "handleRatingsTimeout",
+          tracking.companyId,
+          tracking.ticketId,
+          error
+        );
+      }
     }
   }
 }
@@ -622,11 +644,15 @@ async function handleNoQueueTimeout(
     );
     const userId = status === "pending" ? null : ticket.userId;
 
-    await UpdateTicketService({
-      ticketId: ticket.id,
-      ticketData: { status, userId, queueId },
-      companyId: company.id
-    });
+    try {
+      await UpdateTicketService({
+        ticketId: ticket.id,
+        ticketData: { status, userId, queueId },
+        companyId: company.id
+      });
+    } catch (error) {
+      logTimeoutItemError("handleNoQueueTimeout", company.id, ticket.id, error);
+    }
   }
 
   logger.trace(
@@ -717,11 +743,20 @@ async function handleChatbotTicketTimeout(
       "handleChatbotTicketTimeout -> UpdateTicketService"
     );
 
-    await UpdateTicketService({
-      ticketId: ticket.id,
-      ticketData,
-      companyId: company.id
-    });
+    try {
+      await UpdateTicketService({
+        ticketId: ticket.id,
+        ticketData,
+        companyId: company.id
+      });
+    } catch (error) {
+      logTimeoutItemError(
+        "handleChatbotTicketTimeout",
+        company.id,
+        ticket.id,
+        error
+      );
+    }
   }
 
   logger.trace(
@@ -764,69 +799,87 @@ async function handleOpenTicketTimeout(
 
   // eslint-disable-next-line no-restricted-syntax
   for (const ticket of tickets) {
-    await UpdateTicketService({
-      ticketId: ticket.id,
-      ticketData: {
-        status,
-        queueId: ticket.queueId,
-        userId: status !== "pending" ? ticket.userId : null
-      },
-      companyId: company.id
-    });
+    try {
+      await UpdateTicketService({
+        ticketId: ticket.id,
+        ticketData: {
+          status,
+          queueId: ticket.queueId,
+          userId: status !== "pending" ? ticket.userId : null
+        },
+        companyId: company.id
+      });
+    } catch (error) {
+      logTimeoutItemError(
+        "handleOpenTicketTimeout",
+        company.id,
+        ticket.id,
+        error
+      );
+    }
   }
 }
 
-async function handleTicketTimeouts() {
+async function handleCompanyTicketTimeouts(company: Company) {
+  logger.trace({ companyId: company?.id }, "handleTicketTimeouts -> company");
+  const noQueueTimeout = Number(
+    await GetCompanySetting(company.id, "noQueueTimeout", "0")
+  );
+  if (noQueueTimeout) {
+    const noQueueTimeoutAction = Number(
+      await GetCompanySetting(company.id, "noQueueTimeoutAction", "0")
+    );
+
+    await handleNoQueueTimeout(
+      company,
+      noQueueTimeout,
+      noQueueTimeoutAction || 0
+    );
+  }
+  const openTicketTimeout = Number(
+    await GetCompanySetting(company.id, "openTicketTimeout", "0")
+  );
+  if (openTicketTimeout) {
+    const openTicketTimeoutAction = await GetCompanySetting(
+      company.id,
+      "openTicketTimeoutAction",
+      "pending"
+    );
+
+    await handleOpenTicketTimeout(
+      company,
+      openTicketTimeout,
+      openTicketTimeoutAction
+    );
+  }
+  const chatbotTicketTimeout = Number(
+    await GetCompanySetting(company.id, "chatbotTicketTimeout", "0")
+  );
+  if (chatbotTicketTimeout) {
+    const chatbotTicketTimeoutAction =
+      Number(
+        await GetCompanySetting(company.id, "chatbotTicketTimeoutAction", "0")
+      ) || 0;
+
+    await handleChatbotTicketTimeout(
+      company,
+      chatbotTicketTimeout,
+      chatbotTicketTimeoutAction
+    );
+  }
+}
+
+export async function handleTicketTimeouts() {
   logger.trace("handleTicketTimeouts");
   const companies = await Company.findAll({ where: runtimeCompanyWhere("id") });
 
   // eslint-disable-next-line no-restricted-syntax
   for (const company of companies) {
-    logger.trace({ companyId: company?.id }, "handleTicketTimeouts -> company");
-    const noQueueTimeout = Number(
-      await GetCompanySetting(company.id, "noQueueTimeout", "0")
-    );
-    if (noQueueTimeout) {
-      const noQueueTimeoutAction = Number(
-        await GetCompanySetting(company.id, "noQueueTimeoutAction", "0")
-      );
-
-      await handleNoQueueTimeout(
-        company,
-        noQueueTimeout,
-        noQueueTimeoutAction || 0
-      );
-    }
-    const openTicketTimeout = Number(
-      await GetCompanySetting(company.id, "openTicketTimeout", "0")
-    );
-    if (openTicketTimeout) {
-      const openTicketTimeoutAction = await GetCompanySetting(
-        company.id,
-        "openTicketTimeoutAction",
-        "pending"
-      );
-
-      await handleOpenTicketTimeout(
-        company,
-        openTicketTimeout,
-        openTicketTimeoutAction
-      );
-    }
-    const chatbotTicketTimeout = Number(
-      await GetCompanySetting(company.id, "chatbotTicketTimeout", "0")
-    );
-    if (chatbotTicketTimeout) {
-      const chatbotTicketTimeoutAction =
-        Number(
-          await GetCompanySetting(company.id, "chatbotTicketTimeoutAction", "0")
-        ) || 0;
-
-      await handleChatbotTicketTimeout(
-        company,
-        chatbotTicketTimeout,
-        chatbotTicketTimeoutAction
-      );
+    try {
+      await handleCompanyTicketTimeouts(company);
+    } catch (error) {
+      // One company with bad settings or data must not stop the others.
+      logTimeoutItemError("handleTicketTimeouts", company.id, null, error);
     }
   }
 }
@@ -844,7 +897,7 @@ async function handleTicketInactivity() {
   }
 }
 
-async function handleEveryMinute(job: Job) {
+export async function handleEveryMinute(job: Job) {
   const now = Date.now();
   const delay = now - ((job.opts as { prevMillis?: number }).prevMillis || now);
 
@@ -858,18 +911,25 @@ async function handleEveryMinute(job: Job) {
 
   const executionId = makeRandomId(10);
   logger.trace(`handleEveryMinute: entering - executionId: ${executionId}`);
-  try {
-    await handleMcpAuditRetention();
-    await handleRatingsTimeout();
-    await handleTicketTimeouts();
-    logger.trace(`handleEveryMinute: exiting - executionId: ${executionId}`);
-  } catch (e) {
-    logger.error(
-      { message: e?.message },
-      `handleEveryMinute: error received - executionId: ${executionId}`
-    );
+  // Each step runs on its own: a failure in one must not skip the others.
+  const steps: [string, () => Promise<void>][] = [
+    ["handleMcpAuditRetention", handleMcpAuditRetention],
+    ["handleRatingsTimeout", handleRatingsTimeout],
+    ["handleTicketTimeouts", handleTicketTimeouts]
+  ];
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [step, run] of steps) {
+    try {
+      await run();
+    } catch (e) {
+      logger.error(
+        { step, message: e?.message },
+        `handleEveryMinute: error received - executionId: ${executionId}`
+      );
+    }
   }
   await handleTicketInactivity();
+  logger.trace(`handleEveryMinute: exiting - executionId: ${executionId}`);
 }
 
 /**

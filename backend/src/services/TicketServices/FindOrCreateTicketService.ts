@@ -1,6 +1,5 @@
 import { subMinutes } from "date-fns";
 import { Op } from "sequelize";
-import { Mutex } from "async-mutex";
 import Contact from "../../models/Contact";
 import Ticket from "../../models/Ticket";
 import ShowTicketService from "./ShowTicketService";
@@ -12,8 +11,6 @@ import Queue from "../../models/Queue";
 import User from "../../models/User";
 import { isActiveTicketUniqueConflict } from "./ActiveTicketConflict";
 import { incrementCounter } from "../CounterServices/IncrementCounter";
-
-const createTicketMutex = new Mutex();
 
 type FindOrCreateTicketOptions = {
   groupContact?: Contact;
@@ -226,35 +223,32 @@ const internalFindOrCreateTicketService = async (
   return result;
 };
 
+// No process-wide mutex here: the per-contact advisory lock taken inside the
+// transaction already serializes concurrent writers for the same contact
+// (across processes), so unrelated contacts must not wait on each other.
 const FindOrCreateTicketService = async (
   contact: Contact,
   whatsappId: number,
   companyId: number,
   options: FindOrCreateTicketOptions = {}
 ): Promise<{ ticket: Ticket; justCreated: boolean }> => {
-  const release = await createTicketMutex.acquire();
-
   try {
-    try {
-      return await internalFindOrCreateTicketService(
-        contact,
-        whatsappId,
-        companyId,
-        options
-      );
-    } catch (error) {
-      if (!isActiveTicketUniqueConflict(error)) throw error;
-      // A writer that did not take the advisory lock may have won the race.
-      // Read its committed ticket instead of exposing a database error.
-      return internalFindOrCreateTicketService(
-        contact,
-        whatsappId,
-        companyId,
-        options
-      );
-    }
-  } finally {
-    release();
+    return await internalFindOrCreateTicketService(
+      contact,
+      whatsappId,
+      companyId,
+      options
+    );
+  } catch (error) {
+    if (!isActiveTicketUniqueConflict(error)) throw error;
+    // A writer that did not take the advisory lock may have won the race.
+    // Read its committed ticket instead of exposing a database error.
+    return internalFindOrCreateTicketService(
+      contact,
+      whatsappId,
+      companyId,
+      options
+    );
   }
 };
 

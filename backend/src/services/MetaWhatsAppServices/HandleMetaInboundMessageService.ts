@@ -10,6 +10,9 @@ import HandleMetaInboundFlowService, {
   captureMetaRating
 } from "./HandleMetaInboundFlowService";
 import FindOrCreateMetaContactService from "./FindOrCreateMetaContactService";
+import Message from "../../models/Message";
+import Ticket from "../../models/Ticket";
+import { getIO } from "../../libs/socket";
 
 interface MetaContact {
   profile?: { name?: string };
@@ -56,6 +59,121 @@ interface MetaInboundMessage {
 }
 
 const MEDIA_TYPES = ["image", "audio", "video", "document", "sticker"];
+
+// How long the webhook waits for an inbound media download before persisting
+// the message without it. A slow or failed download must never drop or hold
+// back the message; a download that finishes later is attached afterwards.
+const DEFAULT_MEDIA_INLINE_TIMEOUT_MS = 15000;
+
+const mediaInlineTimeoutMs = (): number => {
+  const configured = Number(process.env.META_MEDIA_INLINE_TIMEOUT_MS);
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DEFAULT_MEDIA_INLINE_TIMEOUT_MS;
+};
+
+interface InboundMedia {
+  mediaUrl: string;
+  mimetype: string;
+  filename: string;
+}
+
+const MEDIA_TIMEOUT = Symbol("media-timeout");
+
+const waitWithTimeout = async <T>(
+  promise: Promise<T>,
+  timeoutMs: number
+): Promise<T | typeof MEDIA_TIMEOUT> => {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<typeof MEDIA_TIMEOUT>(resolve => {
+    timer = setTimeout(() => resolve(MEDIA_TIMEOUT), timeoutMs);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const downloadInboundMedia = async (
+  whatsapp: Whatsapp,
+  ticket: Ticket,
+  message: MetaInboundMessage,
+  payload: MetaMediaPayload
+): Promise<InboundMedia> => {
+  const downloaded = await DownloadMetaMediaService(whatsapp, payload.id);
+  const mimetype = payload.mime_type?.split(";")[0] || downloaded.mimetype;
+  // So documento chega com nome de verdade; nos outros tipos inventamos um a
+  // partir do wamid, que serve pra gravar em disco mas nao pode ir pra tela.
+  const filename =
+    payload.filename || `${message.id}.${mime.extension(mimetype) || "bin"}`;
+
+  return {
+    mediaUrl: await saveMediaToFile(
+      { data: downloaded.content, mimetype, filename },
+      { destination: ticket }
+    ),
+    mimetype,
+    filename
+  };
+};
+
+const mediaDataJson = (
+  type: string,
+  media: InboundMedia,
+  dataJson: Record<string, unknown>
+): Record<string, unknown> => {
+  const result: Record<string, unknown> = {
+    ...dataJson,
+    mimetype: media.mimetype
+  };
+  delete result.mediaUnavailable;
+  // Mesmo contrato do envio: o MessagesList precisa do documentMessage pra
+  // renderizar previa e botao de download em vez de um video quebrado.
+  if (type === "document") {
+    result.message = {
+      documentMessage: {
+        fileName: media.filename,
+        mimetype: media.mimetype
+      }
+    };
+  }
+  if (type === "sticker") {
+    result.message = { stickerMessage: { mimetype: media.mimetype } };
+  }
+  return result;
+};
+
+// Attaches a media file whose download finished after the message was already
+// persisted without it, then emits the same "update" event used for acks.
+const attachLateMedia = async (
+  whatsapp: Whatsapp,
+  ticketId: number,
+  message: MetaInboundMessage,
+  caption: string,
+  baseDataJson: Record<string, unknown>,
+  media: InboundMedia
+): Promise<void> => {
+  const stored = await Message.findOne({
+    where: { id: message.id, ticketId, companyId: whatsapp.companyId }
+  });
+  if (!stored) return;
+
+  await stored.update({
+    body: caption,
+    mediaUrl: media.mediaUrl,
+    mediaType: media.mimetype.split("/")[0],
+    dataJson: JSON.stringify(mediaDataJson(message.type, media, baseDataJson))
+  });
+
+  getIO()
+    .to(ticketId.toString())
+    .emit(`company-${whatsapp.companyId}-appMessage`, {
+      action: "update",
+      message: stored
+    });
+};
 
 // O atendente ve o titulo escolhido, mas o motor do fluxo precisa do id
 // estavel enviado no botao/lista ("1", "2", "#"...). Usar o titulo para os
@@ -175,32 +293,9 @@ const HandleMetaInboundMessageService = async (
     ? (message[message.type as keyof MetaInboundMessage] as MetaMediaPayload)
     : undefined;
 
-  const body = isMedia ? payload?.caption || "" : describe(message);
-  let media: {
-    mediaUrl: string;
-    mimetype: string;
-    filename: string;
-    label: string;
-  } | null = null;
-
-  if (payload?.id) {
-    const downloaded = await DownloadMetaMediaService(whatsapp, payload.id);
-    const mimetype = payload.mime_type?.split(";")[0] || downloaded.mimetype;
-    // So documento chega com nome de verdade; nos outros tipos inventamos um a
-    // partir do wamid, que serve pra gravar em disco mas nao pode ir pra tela.
-    const filename =
-      payload.filename || `${message.id}.${mime.extension(mimetype) || "bin"}`;
-
-    media = {
-      mediaUrl: await saveMediaToFile(
-        { data: downloaded.content, mimetype, filename },
-        { destination: ticket }
-      ),
-      mimetype,
-      filename,
-      label: mediaLabel(message.type, payload.filename)
-    };
-  }
+  const caption = isMedia ? payload?.caption || "" : "";
+  let body = isMedia ? caption : describe(message);
+  const label = payload?.id ? mediaLabel(message.type, payload.filename) : "";
 
   const dataJson: Record<string, unknown> = {
     wamid: message.id,
@@ -212,22 +307,47 @@ const HandleMetaInboundMessageService = async (
     dataJson.interactiveSelectionId = selectionId;
   }
 
-  if (media) {
-    dataJson.mimetype = media.mimetype;
-    // Mesmo contrato do envio: o MessagesList precisa do documentMessage pra
-    // renderizar previa e botao de download em vez de um video quebrado.
-    if (message.type === "document") {
-      dataJson.message = {
-        documentMessage: {
-          fileName: media.filename,
-          mimetype: media.mimetype
-        }
-      };
+  let media: InboundMedia | null = null;
+  let lateMedia: Promise<InboundMedia> | null = null;
+
+  if (payload?.id) {
+    const download = downloadInboundMedia(whatsapp, ticket, message, payload);
+    // Never let a late rejection surface as an unhandled promise.
+    download.catch(() => undefined);
+
+    try {
+      const outcome = await waitWithTimeout(download, mediaInlineTimeoutMs());
+      if (outcome === MEDIA_TIMEOUT) {
+        lateMedia = download;
+        logger.warn(
+          { whatsappId: whatsapp.id, ticketId: ticket.id, type: message.type },
+          "Meta inbound media download is slow, persisting message first"
+        );
+      } else {
+        media = outcome;
+      }
+    } catch (error) {
+      logger.warn(
+        {
+          whatsappId: whatsapp.id,
+          ticketId: ticket.id,
+          type: message.type,
+          error: error?.message
+        },
+        "Meta inbound media download failed, persisting message without it"
+      );
     }
-    if (message.type === "sticker") {
-      dataJson.message = { stickerMessage: { mimetype: media.mimetype } };
+
+    if (!media) {
+      // Keep the message visible as text so the agent knows something arrived.
+      body = caption ? `📎 ${label}\n${caption}` : `📎 ${label}`;
+      dataJson.mediaUnavailable = true;
     }
   }
+
+  const finalDataJson = media
+    ? mediaDataJson(message.type, media, dataJson)
+    : dataJson;
 
   const sentAt = new Date(Number(message.timestamp) * 1000);
   const validSentAt =
@@ -257,17 +377,33 @@ const HandleMetaInboundMessageService = async (
           quotedMsgId: message.reaction?.message_id
         }
       : {}),
-    dataJson: JSON.stringify(dataJson)
+    dataJson: JSON.stringify(finalDataJson)
   };
 
-  await CreateMessageService({ messageData, companyId: whatsapp.companyId });
-
+  // Ticket first: CreateMessageService emits the socket event carrying this
+  // ticket, so the list preview must already show the new last message.
   await ticket.update({
-    lastMessage: (media ? `📎 ${media.label}` : body)
+    lastMessage: (payload?.id ? `📎 ${label}` : body)
       .substring(0, 255)
       .replace(/\n/g, " "),
     ...(ticket.status === "closed" ? { status: "pending" } : {})
   });
+
+  await CreateMessageService({ messageData, companyId: whatsapp.companyId });
+
+  if (lateMedia) {
+    const ticketId = ticket.id;
+    lateMedia
+      .then(late =>
+        attachLateMedia(whatsapp, ticketId, message, caption, dataJson, late)
+      )
+      .catch(error => {
+        logger.warn(
+          { whatsappId: whatsapp.id, ticketId, error: error?.message },
+          "Meta inbound media could not be attached after timeout"
+        );
+      });
+  }
 
   await HandleMetaInboundFlowService({
     connection: whatsapp,

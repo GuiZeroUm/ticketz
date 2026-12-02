@@ -30,7 +30,17 @@ const SetTicketMessagesAsRead = async (ticket: Ticket): Promise<void> => {
       });
 
       if (newest) {
-        await MarkMetaMessageAsReadService(ticket.whatsapp, newest.id);
+        // Not awaited: the blue check is cosmetic for the contact and must not
+        // delay the reply being sent right after this. The service already
+        // swallows Graph errors; the catch only guards unexpected rejections.
+        MarkMetaMessageAsReadService(ticket.whatsapp, newest.id).catch(
+          error => {
+            logger.warn(
+              { ticketId: ticket.id, error: error?.message },
+              "Could not mark Meta message as read"
+            );
+          }
+        );
       }
     }
 
