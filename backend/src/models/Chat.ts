@@ -10,7 +10,8 @@ import {
   BelongsTo,
   ForeignKey,
   BeforeCreate,
-  Default
+  Default,
+  DataType
 } from "sequelize-typescript";
 
 import { v4 as uuidv4 } from "uuid";
@@ -40,6 +41,10 @@ class Chat extends Model<Chat> {
 
   @Column({ defaultValue: "" })
   lastMessage: string;
+
+  // "menorUserId-maiorUserId" para conversas 1:1; null em grupos.
+  @Column(DataType.STRING)
+  directKey: string | null;
 
   @ForeignKey(() => Company)
   @Column

@@ -10,6 +10,11 @@ const routes = express.Router();
 
 routes.get("/chats", isAuth, ChatController.index);
 
+// Rotas fixas antes de "/chats/:id".
+routes.get("/chats/users", isAuth, ChatController.contacts);
+
+routes.post("/chats/direct", isAuth, ChatController.direct);
+
 routes.get("/chats/:id", isAuth, ChatController.show);
 
 routes.get("/chats/:id/messages", isAuth, ChatController.messages);

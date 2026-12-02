@@ -16,6 +16,7 @@ import { FormControlLabel, Switch } from "@material-ui/core";
  * @param {function} onConfirm - Function to be called when the OK button is clicked
  * @param {boolean} rawChildren - If the children is a raw HTML or React Components
  * @param {boolean} okEnabled - If the OK button is enabled
+ * @param {Array<{label: string, onClick: function, disabled?: boolean, color?: string}>} extraActions - Optional extra buttons rendered before Cancel
  * @returns {React.Component}
  * @constructor
  * @example
@@ -37,7 +38,8 @@ const ConfirmationModal = ({
   onClose,
   onConfirm,
   okEnabled = true,
-  checkbox
+  checkbox,
+  extraActions
 }) => {
   const [checked, setChecked] = React.useState(false);
 
@@ -69,6 +71,17 @@ const ConfirmationModal = ({
         )}
       </DialogContent>
       <DialogActions>
+        {(extraActions || []).map(acao => (
+          <Button
+            key={acao.label}
+            variant="outlined"
+            color={acao.color || "primary"}
+            disabled={acao.disabled}
+            onClick={acao.onClick}
+          >
+            {acao.label}
+          </Button>
+        ))}
         <Button
           variant="contained"
           onClick={() => onClose(false)}
