@@ -25,6 +25,7 @@ jest.mock("../../components/interface", () => ({
 jest.mock("../../components/AvatarUsuario", () => () => null);
 jest.mock("../../components/Conversa/PainelMensagens", () => () => null);
 jest.mock("./ChatList", () => () => null);
+jest.mock("./ChatPeople", () => () => null);
 jest.mock("./ChatMessages", () => () => <textarea aria-label="Mensagem" />);
 jest.mock(
   "./ChatModal",

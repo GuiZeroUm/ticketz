@@ -488,3 +488,45 @@
   max-width: 100%;
   margin: 0;
 }
+.chat-abas {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px 10px;
+}
+.chat-abas button {
+  flex: 1;
+  border: 1px solid var(--ew-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ew-muted);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chat-abas button[aria-selected="true"] {
+  background: var(--ew-primary);
+  border-color: var(--ew-primary);
+  color: var(--ew-on-primary);
+}
+.chat-pessoa-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.chat-pessoa-status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--ew-surface);
+  background: var(--ew-muted);
+}
+.chat-pessoa-status.online {
+  background: #22c55e;
+}
+.chat-pessoas .chat-item-abrir:disabled {
+  cursor: progress;
+}

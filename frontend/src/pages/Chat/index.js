@@ -12,6 +12,8 @@ import {
 } from "../../components/AnimatedIcon";
 import ChatModal from "./ChatModal";
 import ChatList from "./ChatList";
+import ChatPeople from "./ChatPeople";
+import { tituloConversa } from "./tituloConversa";
 import ChatMessages from "./ChatMessages";
 import useChatInterno from "./useChatInterno";
 import useFecharConversaComEscape from "../../hooks/useFecharConversaComEscape";
@@ -30,6 +32,12 @@ export default function Chat() {
   const compacto = useMediaQuery("(max-width:959px)");
   const [modal, definirModal] = useState(null);
   const [contexto, definirContexto] = useState(null);
+  const [aba, definirAba] = useState("conversas");
+  const [buscaPessoas, definirBuscaPessoas] = useState("");
+  const emPessoas = aba === "pessoas";
+  const tituloAtual = tituloConversa(chat.conversa, chat.user.id);
+  const podeEditar =
+    chat.conversa?.ownerId === chat.user.id && !chat.conversa?.directKey;
   const fecharConversa = () => {
     definirContexto(null);
     chat.voltar();
@@ -57,28 +65,57 @@ export default function Chat() {
           <Plus size={18} />
         </BotaoIcone>
       </header>
+      <div className="chat-abas" role="tablist">
+        {[
+          ["conversas", "internalChat.tabs.conversations"],
+          ["pessoas", "internalChat.tabs.people"]
+        ].map(([valor, chave]) => (
+          <button
+            key={valor}
+            type="button"
+            role="tab"
+            aria-selected={aba === valor}
+            onClick={() => definirAba(valor)}
+          >
+            {i18n.t(chave)}
+          </button>
+        ))}
+      </div>
       <div className="chat-fila-busca">
         <label className="conversa-busca">
           <Search size={16} />
-          <input
-            value={chat.busca}
-            onChange={e => chat.definirBusca(e.target.value)}
-            aria-label={i18n.t("conversa.buscarConversas")}
-            placeholder={i18n.t("conversa.buscarConversas")}
-          />
+          {emPessoas ? (
+            <input
+              value={buscaPessoas}
+              onChange={e => definirBuscaPessoas(e.target.value)}
+              aria-label={i18n.t("internalChat.people.search")}
+              placeholder={i18n.t("internalChat.people.search")}
+            />
+          ) : (
+            <input
+              value={chat.busca}
+              onChange={e => chat.definirBusca(e.target.value)}
+              aria-label={i18n.t("conversa.buscarConversas")}
+              placeholder={i18n.t("conversa.buscarConversas")}
+            />
+          )}
         </label>
       </div>
-      <ChatList
-        chats={chat.conversas}
-        loading={chat.carregandoConversas}
-        handleSelectChat={chat.selecionar}
-        handleDeleteChat={chat.excluir}
-        handleEditChat={conversa => {
-          chat.selecionar(conversa);
-          definirModal("edit");
-        }}
-      />
-      {chat.maisConversas && (
+      {emPessoas ? (
+        <ChatPeople busca={buscaPessoas} />
+      ) : (
+        <ChatList
+          chats={chat.conversas}
+          loading={chat.carregandoConversas}
+          handleSelectChat={chat.selecionar}
+          handleDeleteChat={chat.excluir}
+          handleEditChat={conversa => {
+            chat.selecionar(conversa);
+            definirModal("edit");
+          }}
+        />
+      )}
+      {!emPessoas && chat.maisConversas && (
         <Botao
           className="chat-carregar"
           disabled={chat.carregandoConversas}
@@ -95,7 +132,7 @@ export default function Chat() {
         {compacto && <span className="chat-espaco-menu" aria-hidden="true" />}
         <AvatarUsuario usuario={usuarioAvatar} tamanho={40} />
         <div className="chat-identidade">
-          <strong>{chat.conversa.title}</strong>
+          <strong>{tituloAtual}</strong>
           <small>
             {i18n.t("conversa.participantes", {
               count: chat.conversa.users?.length || 0
@@ -158,7 +195,7 @@ export default function Chat() {
           >
             <Files size={18} />
           </BotaoIcone>
-          {chat.conversa.ownerId === chat.user.id && (
+          {podeEditar && (
             <BotaoIcone
               titulo={i18n.t("conversa.editar")}
               onClick={() => definirModal("edit")}
@@ -222,7 +259,7 @@ export default function Chat() {
           </header>
           <div className="chat-contexto-identidade">
             <AvatarUsuario usuario={usuarioAvatar} tamanho={56} />
-            <strong>{chat.conversa.title}</strong>
+            <strong>{tituloAtual}</strong>
             <small>
               {i18n.t("conversa.participantes", {
                 count: chat.conversa.users?.length || 0
@@ -251,7 +288,7 @@ export default function Chat() {
               </div>
             ))}
           </div>
-          {chat.conversa.ownerId === chat.user.id && (
+          {podeEditar && (
             <Botao onClick={() => definirModal("edit")}>
               <Users size={16} />
               {i18n.t("conversa.gerenciar")}
