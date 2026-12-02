@@ -3,6 +3,7 @@ import { getIO } from "../../libs/socket";
 import Contact from "../../models/Contact";
 import { isValidBirthday } from "../ScheduleServices/recurrence";
 import ContactCustomField from "../../models/ContactCustomField";
+import { canonicalBrazilNumber } from "../../helpers/BrazilPhone";
 import { protectContactNameUpdate } from "./ContactNamePolicy";
 
 interface ExtraInfo {
@@ -146,12 +147,18 @@ const UpdateContactService = async ({
     );
   }
 
+  // Brazilian numbers with a DDD are stored canonically; anything else (no
+  // DDD, groups, LIDs, foreign) is kept exactly as provided.
+  const storedNumber =
+    (number && canonicalBrazilNumber(number, { isGroup: !!contact.isGroup })) ||
+    number;
+
   try {
     const updateData = await protectContactNameUpdate(
       contact,
       {
         name,
-        number,
+        number: storedNumber,
         email,
         disableBot,
         language,

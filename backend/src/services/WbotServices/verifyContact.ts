@@ -2,6 +2,7 @@ import { Mutex } from "async-mutex";
 import { Op } from "sequelize";
 import { Session } from "../../libs/wbot";
 import normalizePhone from "../../helpers/NormalizePhone";
+import { brazilNumberVariants } from "../../helpers/BrazilPhone";
 import Contact from "../../models/Contact";
 import CreateOrUpdateContactService, {
   updateContact
@@ -61,7 +62,14 @@ const getPreferredContact = (
 const getPhoneCandidates = (number: string): string[] => {
   const normalized = normalizePhone(number);
 
-  return getUniqueNumbers([number, normalized.phone, normalized.wphone]);
+  // Only called for private, non-LID numbers. Brazilian variants are exact
+  // same-DDD formats (with/without 55 and 9th digit), never last-8-digits.
+  return getUniqueNumbers([
+    number,
+    normalized.phone,
+    normalized.wphone,
+    ...brazilNumberVariants(number, { requireCountryCode: true })
+  ]);
 };
 
 const mergeContacts = async (

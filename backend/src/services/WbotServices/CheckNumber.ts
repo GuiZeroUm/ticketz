@@ -1,3 +1,4 @@
+import { Op } from "sequelize";
 import AppError from "../../errors/AppError";
 import GetDefaultWhatsApp from "../../helpers/GetDefaultWhatsApp";
 import { getWbot, Session } from "../../libs/wbot";
@@ -6,7 +7,13 @@ import Whatsapp from "../../models/Whatsapp";
 import { logger } from "../../utils/logger";
 import { getJidOf } from "./getJidOf";
 import { verifyContact } from "./verifyContact";
-import CreateOrUpdateContactService from "../ContactServices/CreateOrUpdateContactService";
+import CreateOrUpdateContactService, {
+  updateContact
+} from "../ContactServices/CreateOrUpdateContactService";
+import {
+  canonicalBrazilNumber,
+  contactNumberLookupValues
+} from "../../helpers/BrazilPhone";
 
 export interface IOnWhatsapp {
   jid: string;
@@ -67,9 +74,25 @@ export const CheckNumberAndCreateContact = async (
   // Sem verificacao possivel na Cloud API, cadastra direto: o contato existe
   // no painel e a validade real aparece no envio.
   if (defaultWhatsapp.apiMode === "official") {
+    const digits = number.replace(/\D/g, "");
+    const storedNumber = canonicalBrazilNumber(digits) || digits;
+    // Reuse a contact stored in an exactly equivalent format (same DDD,
+    // with/without 55 and 9th digit) instead of creating a duplicate.
+    const existing = await Contact.findOne({
+      where: {
+        companyId,
+        number: { [Op.in]: contactNumberLookupValues(storedNumber) }
+      },
+      include: ["tags", "extraInfo"]
+    });
+
+    if (existing) {
+      return updateContact(existing, { name }, "manual");
+    }
+
     return CreateOrUpdateContactService({
       name,
-      number: number.replace(/\D/g, ""),
+      number: storedNumber,
       companyId,
       channel: "whatsapp",
       nameSource: "manual"

@@ -1,4 +1,6 @@
+import { Op } from "sequelize";
 import AppError from "../../errors/AppError";
+import { contactNumberLookupValues } from "../../helpers/BrazilPhone";
 import Contact from "../../models/Contact";
 import ContactCustomField from "../../models/ContactCustomField";
 import CreateContactService from "./CreateContactService";
@@ -23,7 +25,10 @@ const GetContactService = async ({
   companyId
 }: Request): Promise<Contact> => {
   const numberExists = await Contact.findOne({
-    where: { number, companyId }
+    where: {
+      companyId,
+      number: { [Op.in]: contactNumberLookupValues(number) }
+    }
   });
 
   if (!numberExists) {

@@ -69,17 +69,25 @@ All core data moves happen inside one DB transaction.
 For each loser contact, the service moves:
 
 - `Message.contactId`
-- `Ticket.contactId`
+- `Ticket.contactId`. The partial unique index `tickets_one_active_individual_whatsapp` allows a single `open`/`pending` individual WhatsApp ticket per (`companyId`, `contactId`, `whatsappId`), so loser active tickets whose `whatsappId` already has an active winner ticket are closed first (and their open `TicketTraking` rows finished), with one parameterized statement inside the transaction and no socket events
 - `TicketNote.contactId`
 - `Schedule.contactId`
-- `CampaignShipping.contactId`
+- `ScheduleAudienceContact.contactId` (loser rows already present for the winner in the same schedule are deleted first)
+- `ScheduleDelivery.contactId` (loser rows conflicting on schedule + occurrence are deleted first)
 - `ContactCustomField.contactId`
 
 Then it handles:
 
 - contact tags: union winner + loser tags, then remove loser tags
 - `WhatsappLidMap`: reassign maps to winner, dedupe conflicting maps
+- other contact references, filtered by `companyId`:
+  - `VoiceCalls.contactId` and `ProspeccaoLeads.contactId` (FK `ON DELETE SET NULL`: would be silently nulled)
+  - `GroupQueues.groupContactId` (FK `ON DELETE CASCADE`; unique on `groupContactId` + `queueId`, so loser rows whose queue is already linked to the winner are deleted first)
+  - `ContactFieldHistories.contactId` and `TicketNoteHistories.contactId` (no FK: would be orphaned). This runs after `TicketNote`/`ContactCustomField` are moved, so the rows written by their audit triggers for the loser are moved too
+  - `SgaBillingDeliveries.contactId` and `SgaContactLinks.contactId` (FK `ON DELETE SET NULL`; `SgaContactLinks` primary key is `companyId` + `memberId`, so no conflict)
 - `mergeRelatedData` hook for caller-specific transactional logic
+
+`CampaignShipping` is intentionally not touched: its `contactId` references `ContactListItems`, not `Contacts`.
 
 Finally, it destroys the loser contact.
 
