@@ -26,6 +26,7 @@ import UpdateTicketService, {
   UpdateTicketData
 } from "./services/TicketServices/UpdateTicketService";
 import { handleMessage } from "./services/WbotServices/wbotMessageListener";
+import TicketInactivityService from "./services/TicketServices/TicketInactivityService";
 import formatBody from "./helpers/Mustache";
 import Setting from "./models/Setting";
 import { parseToMilliseconds } from "./helpers/parseToMilliseconds";
@@ -830,6 +831,19 @@ async function handleTicketTimeouts() {
   }
 }
 
+// Runs on its own so a failure in the other timeouts never skips it (and the
+// other way around). The service isolates each company and ticket too.
+async function handleTicketInactivity() {
+  try {
+    await TicketInactivityService({ companyWhere: runtimeCompanyWhere("id") });
+  } catch (error) {
+    logger.error(
+      { message: error?.message },
+      "handleTicketInactivity: error received"
+    );
+  }
+}
+
 async function handleEveryMinute(job: Job) {
   const now = Date.now();
   const delay = now - ((job.opts as { prevMillis?: number }).prevMillis || now);
@@ -855,6 +869,7 @@ async function handleEveryMinute(job: Job) {
       `handleEveryMinute: error received - executionId: ${executionId}`
     );
   }
+  await handleTicketInactivity();
 }
 
 /**

@@ -1,6 +1,67 @@
 const messages = {
   id: {
     translations: {
+      ticketInactivity: {
+        settings: {
+          description:
+            "Jika pesan terakhir dalam percakapan dikirim oleh perusahaan dan pelanggan tidak membalas, sistem mengirim peringatan lalu menutup tiket tanpa permintaan penilaian maupun pesan penutup.",
+          loading: "Memuat…",
+          loadError: "Tidak dapat memuat pengaturan.",
+          retry: "Coba lagi",
+          unavailable:
+            "Otomatisasi ini belum diaktifkan untuk perusahaan Anda.",
+          unavailableTooltip:
+            "Hanya tersedia setelah administrator platform mengaktifkan otomatisasi untuk perusahaan Anda.",
+          metaWindowNotice:
+            "Di luar jendela 24 jam Meta, peringatan otomatis tidak dikirim; percakapan ditutup tanpa pesan.",
+          metaWindowTooltip:
+            "Koneksi resmi (Meta Cloud API) hanya menerima teks bebas hingga 24 jam setelah pesan terakhir pelanggan.",
+          enabled: "Aktifkan otomatisasi ketidakaktifan",
+          warningMessage: "Teks peringatan",
+          warningMessagePlaceholder: "Halo, apakah Anda masih di sana?",
+          warningMessageHelp:
+            "Dikirim hanya sekali per periode diam pelanggan.",
+          warningMinutes: "Menit hingga peringatan",
+          warningMinutesHelp:
+            "Waktu tanpa balasan pelanggan sebelum peringatan dikirim.",
+          closeMinutes: "Menit hingga penutupan",
+          closeMinutesHelp:
+            "Waktu tanpa balasan pelanggan sebelum tiket ditutup.",
+          rules:
+            "Hanya berlaku untuk percakapan individu yang sedang dilayani. Grup dan tiket yang menunggu tidak pernah terpengaruh.",
+          save: "Simpan",
+          saving: "Menyimpan…",
+          saved: "Pengaturan ketidakaktifan disimpan.",
+          errors: {
+            messageRequired: "Masukkan teks peringatan.",
+            messageTooLong: "Gunakan paling banyak {{max}} karakter.",
+            minutes: "Masukkan jumlah menit bulat lebih dari nol.",
+            closeAfterWarning: "Penutupan harus setelah peringatan."
+          }
+        },
+        tenants: {
+          title: "Otomatisasi ketidakaktifan per perusahaan",
+          description:
+            "Fitur ini nonaktif untuk semua perusahaan. Saat dinonaktifkan, tidak ada peringatan atau penutupan otomatis; pengaturan perusahaan tetap disimpan.",
+          companies: "Perusahaan",
+          search: "Cari perusahaan",
+          companyId: "Perusahaan #{{id}}",
+          enabled: "Aktif",
+          disabled: "Nonaktif",
+          metaNote:
+            "Koneksi Cloud API tidak menerima peringatan di luar jendela 24 jam.",
+          loading: "Memuat…",
+          noCompanies: "Tidak ada perusahaan ditemukan.",
+          more: "Muat lebih banyak",
+          retry: "Coba lagi",
+          loadError: "Tidak dapat memuat perusahaan.",
+          saveError: "Tidak dapat menyimpan. Perubahan dibatalkan.",
+          forbidden: "Anda tidak memiliki izin untuk mengubah pengaturan ini.",
+          savedEnabled: "Otomatisasi ketidakaktifan diaktifkan untuk {{name}}.",
+          savedDisabled:
+            "Otomatisasi ketidakaktifan dinonaktifkan untuk {{name}}."
+        }
+      },
       visual: {
         visualizar: "Lihat",
         centralAtendimento: "Support center",
@@ -108,6 +169,16 @@ const messages = {
         administracao: "Administration",
         voltar: "Back to settings",
         itens: {
+          inatividade: {
+            titulo: "Ketidakaktifan layanan",
+            descricao:
+              "Peringatan otomatis dan penutupan percakapan tanpa balasan pelanggan."
+          },
+          inatividadeEmpresas: {
+            titulo: "Ketidakaktifan per perusahaan",
+            descricao:
+              "Izinkan otomatisasi ketidakaktifan untuk setiap perusahaan."
+          },
           filas: {
             titulo: "Support queues",
             descricao: "Organize teams, channels and opening hours."
@@ -1678,6 +1749,16 @@ const messages = {
           "Backend sedang memulai dan belum siap. Mencoba lagi secara otomatis."
       },
       backendErrors: {
+        ERR_INACTIVITY_NOT_AVAILABLE:
+          "Otomatisasi ketidakaktifan tidak diaktifkan untuk perusahaan Anda.",
+        ERR_INACTIVITY_INVALID_CONFIG: "Pengaturan ketidakaktifan tidak valid.",
+        ERR_INACTIVITY_INVALID_MESSAGE:
+          "Masukkan teks peringatan maksimal 1000 karakter.",
+        ERR_INACTIVITY_INVALID_MINUTES:
+          "Waktu harus berupa jumlah menit bulat lebih dari nol.",
+        ERR_INACTIVITY_CLOSE_BEFORE_WARNING:
+          "Waktu penutupan harus lebih besar dari waktu peringatan.",
+        ERR_INACTIVITY_INVALID_REQUEST: "Permintaan tidak valid.",
         ERR_PROSPECCAO_SEM_CONEXAO:
           "Tidak ada koneksi WhatsApp untuk membuka percakapan.",
         ERR_PROSPECCAO_LEAD_NAO_ENCONTRADO:

@@ -1,6 +1,66 @@
 const messages = {
   it: {
     translations: {
+      ticketInactivity: {
+        settings: {
+          description:
+            "Quando l'ultimo messaggio della conversazione è stato inviato dall'azienda e il cliente non risponde, il sistema invia un avviso e poi chiude il ticket senza richiesta di valutazione né messaggio di saluto.",
+          loading: "Caricamento…",
+          loadError: "Impossibile caricare la configurazione.",
+          retry: "Riprova",
+          unavailable:
+            "Questa automazione non è ancora stata abilitata per la tua azienda.",
+          unavailableTooltip:
+            "Disponibile solo dopo che l'amministratore della piattaforma ha abilitato l'automazione per la tua azienda.",
+          metaWindowNotice:
+            "Fuori dalla finestra di 24 ore di Meta l'avviso automatico non viene inviato; la conversazione si chiude senza messaggio.",
+          metaWindowTooltip:
+            "Le connessioni ufficiali (Meta Cloud API) accettano testo libero solo fino a 24 ore dopo l'ultimo messaggio del cliente.",
+          enabled: "Attiva l'automazione di inattività",
+          warningMessage: "Testo dell'avviso",
+          warningMessagePlaceholder: "Ciao, sei ancora lì?",
+          warningMessageHelp:
+            "Inviato una sola volta per periodo di silenzio del cliente.",
+          warningMinutes: "Minuti prima dell'avviso",
+          warningMinutesHelp:
+            "Tempo senza risposta del cliente prima di inviare l'avviso.",
+          closeMinutes: "Minuti prima della chiusura",
+          closeMinutesHelp:
+            "Tempo senza risposta del cliente prima di chiudere il ticket.",
+          rules:
+            "Vale solo per le conversazioni individuali in corso. Gruppi e ticket in attesa non sono mai interessati.",
+          save: "Salva",
+          saving: "Salvataggio…",
+          saved: "Configurazione di inattività salvata.",
+          errors: {
+            messageRequired: "Inserisci il testo dell'avviso.",
+            messageTooLong: "Usa al massimo {{max}} caratteri.",
+            minutes: "Inserisci un numero intero di minuti maggiore di zero.",
+            closeAfterWarning: "La chiusura deve avvenire dopo l'avviso."
+          }
+        },
+        tenants: {
+          title: "Automazione di inattività per azienda",
+          description:
+            "La funzione è disattivata per tutte le aziende. Disattivandola non avviene alcun avviso o chiusura automatica; la configurazione dell'azienda viene mantenuta.",
+          companies: "Aziende",
+          search: "Cerca aziende",
+          companyId: "Azienda #{{id}}",
+          enabled: "Attivato",
+          disabled: "Disattivato",
+          metaNote:
+            "Le connessioni Cloud API non ricevono l'avviso fuori dalla finestra di 24 ore.",
+          loading: "Caricamento…",
+          noCompanies: "Nessuna azienda trovata.",
+          more: "Carica altro",
+          retry: "Riprova",
+          loadError: "Impossibile caricare le aziende.",
+          saveError: "Impossibile salvare. La modifica è stata annullata.",
+          forbidden: "Non hai il permesso di modificare questa impostazione.",
+          savedEnabled: "Automazione di inattività attivata per {{name}}.",
+          savedDisabled: "Automazione di inattività disattivata per {{name}}."
+        }
+      },
       visual: {
         visualizar: "Visualizza",
         centralAtendimento: "Support center",
@@ -108,6 +168,15 @@ const messages = {
         administracao: "Administration",
         voltar: "Back to settings",
         itens: {
+          inatividade: {
+            titulo: "Inattività dell'assistenza",
+            descricao:
+              "Avviso automatico e chiusura delle conversazioni senza risposta del cliente."
+          },
+          inatividadeEmpresas: {
+            titulo: "Inattività per azienda",
+            descricao: "Abilita l'automazione di inattività per ogni azienda."
+          },
           filas: {
             titulo: "Support queues",
             descricao: "Organize teams, channels and opening hours."
@@ -1655,6 +1724,17 @@ const messages = {
           "Il backend si sta avviando e non è ancora pronto. Nuovo tentativo automatico."
       },
       backendErrors: {
+        ERR_INACTIVITY_NOT_AVAILABLE:
+          "L'automazione di inattività non è abilitata per la tua azienda.",
+        ERR_INACTIVITY_INVALID_CONFIG:
+          "Configurazione di inattività non valida.",
+        ERR_INACTIVITY_INVALID_MESSAGE:
+          "Inserisci un testo di avviso di massimo 1000 caratteri.",
+        ERR_INACTIVITY_INVALID_MINUTES:
+          "I tempi devono essere numeri interi di minuti maggiori di zero.",
+        ERR_INACTIVITY_CLOSE_BEFORE_WARNING:
+          "Il tempo di chiusura deve essere maggiore del tempo dell'avviso.",
+        ERR_INACTIVITY_INVALID_REQUEST: "Richiesta non valida.",
         ERR_PROSPECCAO_SEM_CONEXAO:
           "Nessuna connessione WhatsApp disponibile per aprire la conversazione.",
         ERR_PROSPECCAO_LEAD_NAO_ENCONTRADO:

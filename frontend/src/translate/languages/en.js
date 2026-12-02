@@ -1,6 +1,65 @@
 const messages = {
   en: {
     translations: {
+      ticketInactivity: {
+        settings: {
+          description:
+            "When the last message of the conversation was sent by the company and the customer does not reply, the system sends a warning and later closes the ticket without a rating request or farewell message.",
+          loading: "Loading…",
+          loadError: "Could not load the settings.",
+          retry: "Try again",
+          unavailable:
+            "This automation has not been enabled for your company yet.",
+          unavailableTooltip:
+            "Available only after the platform administrator enables the automation for your company.",
+          metaWindowNotice:
+            "Outside Meta's 24h window the automatic warning is not sent; the conversation closes without a message.",
+          metaWindowTooltip:
+            "Official connections (Meta Cloud API) only accept free text up to 24 hours after the customer's last message.",
+          enabled: "Enable inactivity automation",
+          warningMessage: "Warning text",
+          warningMessagePlaceholder: "Hi, are you still there?",
+          warningMessageHelp: "Sent only once per customer silence period.",
+          warningMinutes: "Minutes until the warning",
+          warningMinutesHelp:
+            "Time without a customer reply before the warning is sent.",
+          closeMinutes: "Minutes until closing",
+          closeMinutesHelp:
+            "Time without a customer reply before the ticket is closed.",
+          rules:
+            "Applies only to individual conversations being served. Groups and waiting tickets are never affected.",
+          save: "Save",
+          saving: "Saving…",
+          saved: "Inactivity settings saved.",
+          errors: {
+            messageRequired: "Enter the warning text.",
+            messageTooLong: "Use at most {{max}} characters.",
+            minutes: "Enter a whole number of minutes greater than zero.",
+            closeAfterWarning: "Closing must come after the warning."
+          }
+        },
+        tenants: {
+          title: "Inactivity automation per company",
+          description:
+            "The feature starts switched off for every company. Switching it off stops every automatic warning and closing; the company settings are kept.",
+          companies: "Companies",
+          search: "Search companies",
+          companyId: "Company #{{id}}",
+          enabled: "Enabled",
+          disabled: "Disabled",
+          metaNote:
+            "Cloud API connections do not get the warning outside the 24h window.",
+          loading: "Loading…",
+          noCompanies: "No companies found.",
+          more: "Load more",
+          retry: "Try again",
+          loadError: "Could not load companies.",
+          saveError: "Could not save. The change was undone.",
+          forbidden: "You do not have permission to change this setting.",
+          savedEnabled: "Inactivity automation enabled for {{name}}.",
+          savedDisabled: "Inactivity automation disabled for {{name}}."
+        }
+      },
       agentPreview: {
         launcher: "Espaço Agent",
         subtitle: "An extra hand in your operation",
@@ -154,6 +213,15 @@ const messages = {
         administracao: "Administration",
         voltar: "Back to settings",
         itens: {
+          inatividade: {
+            titulo: "Service inactivity",
+            descricao:
+              "Automatic warning and closing of conversations the customer stopped answering."
+          },
+          inatividadeEmpresas: {
+            titulo: "Inactivity per company",
+            descricao: "Allow each company to use the inactivity automation."
+          },
           filas: {
             titulo: "Support queues",
             descricao: "Organize teams, channels and opening hours."
@@ -2099,6 +2167,16 @@ const messages = {
           "Backend is starting up and not ready yet. Retrying automatically."
       },
       backendErrors: {
+        ERR_INACTIVITY_NOT_AVAILABLE:
+          "The inactivity automation is not enabled for your company.",
+        ERR_INACTIVITY_INVALID_CONFIG: "Invalid inactivity settings.",
+        ERR_INACTIVITY_INVALID_MESSAGE:
+          "Enter a warning text of up to 1000 characters.",
+        ERR_INACTIVITY_INVALID_MINUTES:
+          "Times must be whole numbers of minutes greater than zero.",
+        ERR_INACTIVITY_CLOSE_BEFORE_WARNING:
+          "The closing time must be greater than the warning time.",
+        ERR_INACTIVITY_INVALID_REQUEST: "Invalid request.",
         ERR_WAPP_OFFICIAL_MODE_NOT_SUPPORTED:
           "Not available yet for Meta Official API connections.",
         ERR_PROSPECCAO_SEM_CONEXAO:

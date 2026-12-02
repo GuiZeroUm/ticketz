@@ -7,6 +7,7 @@ import ListSettingsService from "../services/SettingServices/ListSettingsService
 import GetPublicSettingService from "../services/SettingServices/GetPublicSettingService";
 import { GetSettingService } from "../services/SettingServices/GetSettingService";
 import storeBrandingFile from "../helpers/brandingFiles";
+import { isInactivitySettingKey } from "../services/TicketServices/TicketInactivitySettingsService";
 import { promises as fs } from "fs";
 
 type LogoRequest = {
@@ -40,6 +41,11 @@ export const update = async (
 
   if (key.startsWith("_") && !req.user.isSuper) {
     throw new AppError("ERR_NO_PERMISSION", 403);
+  }
+
+  // Validated together (close after warning) by PUT /ticket-inactivity/settings.
+  if (isInactivitySettingKey(key)) {
+    throw new AppError("ERR_INVALID_SETTING", 400);
   }
 
   const setting = await UpdateSettingService({

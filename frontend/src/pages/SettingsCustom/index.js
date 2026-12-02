@@ -18,6 +18,8 @@ import PaymentGateway from "../../components/Settings/PaymentGateway";
 import I18nSettings from "../../components/Settings/I18nSettings";
 import AgentContextManager from "../../components/Settings/AgentContextManager";
 import WhatsappStatusTenants from "../../components/Settings/WhatsappStatusTenants";
+import InactivityAutomationTenants from "../../components/Settings/InactivityAutomationTenants";
+import InactivityAutomationSettings from "../../components/Settings/InactivityAutomationSettings";
 import VoiceSettings from "../../components/VoiceSettings";
 import api from "../../services/api";
 import { canSeeScreen } from "../../helpers/screenAccess";
@@ -292,6 +294,9 @@ const SettingsCustom = () => {
             <p role="status">{i18n.t("loginExperience.loading")}</p>
           ))}
       </TabPanel>
+      <TabPanel className={classes.container} value={tab} name={"inactivity"}>
+        {currentUser.profile === "admin" && <InactivityAutomationSettings />}
+      </TabPanel>
       <TabPanel className={classes.container} value={tab} name={"voiceCalls"}>
         <VoiceSettings />
       </TabPanel>
@@ -311,6 +316,13 @@ const SettingsCustom = () => {
               name={"whatsappStatus"}
             >
               <WhatsappStatusTenants />
+            </TabPanel>
+            <TabPanel
+              className={classes.container}
+              value={tab}
+              name={"inactivityTenants"}
+            >
+              <InactivityAutomationTenants />
             </TabPanel>
             <TabPanel
               className={classes.container}
@@ -369,6 +381,7 @@ const SettingsCustom = () => {
           administrador={isAdmin()}
           horarios={schedulesEnabled}
           voz={voiceAvailable}
+          perfilAdmin={currentUser.profile === "admin"}
         />
       </div>
     </MainContainer>
