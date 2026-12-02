@@ -212,14 +212,14 @@ export default function TicketListItemCustom({
       {!group && (
         <div className="ticket-card-details">
           <TagsLine ticket={ticket} limit={3} />
+          {ticket.user?.name && ticket.status !== "pending" && (
+            <div className="ticket-card-attendant" title={ticket.user.name}>
+              <UserRound size={14} />
+              <span>{ticket.user.name}</span>
+            </div>
+          )}
           <div className="ticket-card-footer">
             <div className="ticket-card-assignment">
-              {ticket.user?.name && ticket.status !== "pending" && (
-                <span title={ticket.user.name}>
-                  <UserRound size={12} />
-                  {ticket.user.name}
-                </span>
-              )}
               {ticket.whatsapp?.name && (
                 <span title={ticket.whatsapp.name}>
                   <Smartphone size={12} />
