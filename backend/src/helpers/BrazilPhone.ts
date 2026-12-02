@@ -183,7 +183,10 @@ export const brazilNumberVariants = (
   const national = canonical.slice(2);
   const variants = [canonical, national];
 
-  if (canonical.length === 13) {
+  // Only a mobile whose digit after the 9 is 6-9 has a legacy 8-digit form
+  // (same rule as NormalizePhone). `55DD9[0-5]...` without the 9 would be
+  // `55DD[0-5]...`, a landline that belongs to someone else.
+  if (canonical.length === 13 && /[6-9]/.test(canonical[5])) {
     const withoutNinth = `${canonical.slice(0, 4)}${canonical.slice(5)}`;
     variants.push(withoutNinth, withoutNinth.slice(2));
   }

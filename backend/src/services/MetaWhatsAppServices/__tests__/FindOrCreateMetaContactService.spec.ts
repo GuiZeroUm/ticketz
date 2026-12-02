@@ -127,6 +127,34 @@ describe("FindOrCreateMetaContactService", () => {
     expect(number[Op.in]).not.toContain("999990000");
   });
 
+  it("never looks up or merges the landline of a 9[0-5] mobile", async () => {
+    const mobile = contact(7, "5511955550000");
+
+    findAll.mockResolvedValue([mobile]);
+    merge.mockResolvedValue(mobile);
+    update.mockResolvedValue(mobile);
+
+    await expect(
+      FindOrCreateMetaContactService({
+        companyId: 9,
+        name: "Contato",
+        number: "5511955550000"
+      })
+    ).resolves.toBe(mobile);
+
+    const { number } = findAll.mock.calls[0][0].where as {
+      number: Record<symbol, string[]>;
+    };
+    expect(number[Op.in]).toEqual(["5511955550000", "11955550000"]);
+    expect(number[Op.in]).not.toContain("551155550000");
+    expect(number[Op.in]).not.toContain("1155550000");
+    expect(merge).toHaveBeenCalledWith([mobile], {
+      companyId: 9,
+      preferredWinner: mobile
+    });
+    expect(createOrUpdate).not.toHaveBeenCalled();
+  });
+
   it("keeps foreign wa_ids untouched (no national Brazilian reading)", async () => {
     findAll.mockResolvedValue([]);
     merge.mockResolvedValue(null);

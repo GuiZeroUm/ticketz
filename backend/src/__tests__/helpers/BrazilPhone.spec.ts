@@ -132,6 +132,76 @@ describe("brazilNumberVariants", () => {
     ]);
   });
 
+  describe("9 followed by 0-5 (never a landline variant)", () => {
+    const ddds = ["11", "21", "31", "68", "95"];
+    const secondDigits = ["0", "1", "2", "3", "4", "5"];
+
+    ddds.forEach(ddd => {
+      secondDigits.forEach(second => {
+        const local = `9${second}5550000`;
+        const landline = `${second}5550000`;
+
+        it(`keeps ${ddd}${local} distinct from landline ${ddd}${landline}`, () => {
+          const expected = [`55${ddd}${local}`, `${ddd}${local}`];
+
+          expect(canonicalBrazilNumber(`55${ddd}${local}`)).toBe(
+            `55${ddd}${local}`
+          );
+          expect(brazilNumberVariants(`55${ddd}${local}`)).toEqual(expected);
+          expect(brazilNumberVariants(`${ddd}${local}`)).toEqual(expected);
+          expect(
+            brazilNumberVariants(`55${ddd}${local}`, {
+              requireCountryCode: true
+            })
+          ).toEqual(expected);
+
+          const variants = brazilNumberVariants(`55${ddd}${local}`);
+          expect(variants).not.toContain(`55${ddd}${landline}`);
+          expect(variants).not.toContain(`${ddd}${landline}`);
+          expect(contactNumberLookupValues(`55${ddd}${local}`)).not.toContain(
+            `55${ddd}${landline}`
+          );
+        });
+      });
+    });
+
+    it("excludes the landline for 5511955550000 / 11955550000", () => {
+      ["5511955550000", "11955550000"].forEach(input => {
+        const variants = brazilNumberVariants(input);
+        expect(variants).toEqual(["5511955550000", "11955550000"]);
+        expect(variants).not.toContain("551155550000");
+        expect(variants).not.toContain("1155550000");
+      });
+    });
+
+    it("leaves the landline 551155550000 variants unchanged", () => {
+      expect(brazilNumberVariants("551155550000")).toEqual([
+        "551155550000",
+        "1155550000"
+      ]);
+      expect(brazilNumberVariants("551155550000")).not.toContain(
+        "5511955550000"
+      );
+    });
+
+    it("still links mobiles 9[6-9] with and without the 9th digit", () => {
+      ["6", "7", "8", "9"].forEach(second => {
+        const expected = [
+          `55119${second}6660000`,
+          `119${second}6660000`,
+          `5511${second}6660000`,
+          `11${second}6660000`
+        ];
+
+        expect(brazilNumberVariants(`55119${second}6660000`)).toEqual(expected);
+        expect(brazilNumberVariants(`5511${second}6660000`)).toEqual(expected);
+      });
+
+      expect(brazilNumberVariants("5511966660000")).toContain("551166660000");
+      expect(brazilNumberVariants("551166660000")).toContain("5511966660000");
+    });
+  });
+
   it("produces disjoint variants for different DDDs", () => {
     const ddd11 = brazilNumberVariants("11999990000");
     const ddd21 = brazilNumberVariants("21999990000");
