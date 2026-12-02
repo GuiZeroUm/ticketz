@@ -33,8 +33,8 @@ const useStyles = makeStyles(theme => ({
   ticketsListHeader: {
     color: "rgb(67, 83, 105)",
     zIndex: 2,
-    backgroundColor: "white",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
+    backgroundColor: theme.palette.background.paper,
+    borderBottom: `1px solid ${theme.palette.divider}`,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between"
@@ -256,7 +256,16 @@ const TicketsListCustom = props => {
     } else {
       dispatch({ type: "LOAD_TICKETS", payload: tickets });
     }
-  }, [tickets, queues, profile, groups, status, user, whatsappId, supplierPortal]);
+  }, [
+    tickets,
+    queues,
+    profile,
+    groups,
+    status,
+    user,
+    whatsappId,
+    supplierPortal
+  ]);
 
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
