@@ -283,7 +283,11 @@
 }
 .ews-avatar {
   border-radius: 50%;
-  background: #e3ebfd;
+  background: color-mix(
+    in srgb,
+    var(--ew-primary, #024bf4) 11%,
+    var(--ew-surface, #fff)
+  );
   color: #024bf4;
   font-weight: 700;
   display: flex;

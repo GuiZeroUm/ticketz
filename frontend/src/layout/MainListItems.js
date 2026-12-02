@@ -1,5 +1,5 @@
 import Navegacao from "./Navegacao";
-import React, { useContext, useEffect, useReducer, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 
 import { Badge } from "@material-ui/core";
 import DirectionsCarOutlinedIcon from "@material-ui/icons/DirectionsCarOutlined";
@@ -20,7 +20,6 @@ import {
   Users as PeopleIcon,
   List as ListIcon,
   Megaphone as AnnouncementIcon,
-  MessageSquare as ForumIcon,
   Banknote as LocalAtmIcon,
   ReceiptText as ReceiptIcon,
   Pencil as BorderColorIcon,
@@ -30,70 +29,12 @@ import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { podeVerCentralCobranca } from "../helpers/billingConsole";
 import { podeVerProspeccao } from "../helpers/prospeccao";
-import { SocketContext } from "../context/Socket/SocketContext";
-import { isArray } from "lodash";
 import api from "../services/api";
 import toastError from "../errors/toastError";
 import isAcNorte from "../helpers/isAcNorte";
 import { isSupplierPortal } from "../helpers/supplierPortal";
 import config from "../services/config";
 import { canSeeScreen, screenForPath } from "../helpers/screenAccess";
-
-const reducer = (state, action) => {
-  if (action.type === "LOAD_CHATS") {
-    const chats = action.payload;
-    const newChats = [];
-
-    if (isArray(chats)) {
-      chats.forEach(chat => {
-        const chatIndex = state.findIndex(u => u.id === chat.id);
-        if (chatIndex !== -1) {
-          state[chatIndex] = chat;
-        } else {
-          newChats.push(chat);
-        }
-      });
-    }
-
-    return [...state, ...newChats];
-  }
-
-  if (action.type === "UPDATE_CHATS") {
-    const chat = action.payload;
-    const chatIndex = state.findIndex(u => u.id === chat.id);
-
-    if (chatIndex !== -1) {
-      state[chatIndex] = chat;
-      return [...state];
-    } else {
-      return [chat, ...state];
-    }
-  }
-
-  if (action.type === "DELETE_CHAT") {
-    const chatId = action.payload;
-
-    const chatIndex = state.findIndex(u => u.id === chatId);
-    if (chatIndex !== -1) {
-      state.splice(chatIndex, 1);
-    }
-    return [...state];
-  }
-
-  if (action.type === "RESET") {
-    return [];
-  }
-
-  if (action.type === "CHANGE_CHAT") {
-    const changedChats = state.map(chat => {
-      if (chat.id === action.payload.chat.id) {
-        return action.payload.chat;
-      }
-      return chat;
-    });
-    return changedChats;
-  }
-};
 
 const MainListItems = props => {
   const { drawerClose, drawerOpen } = props;
@@ -120,63 +61,6 @@ const MainListItems = props => {
   const [connectionWarning, setConnectionWarning] = useState(false);
 
   const [showCampaigns, setShowCampaigns] = useState(false);
-  const [invisible, setInvisible] = useState(true);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [searchParam] = useState("");
-  const [chats, dispatch] = useReducer(reducer, []);
-
-  const socketManager = useContext(SocketContext);
-
-  useEffect(() => {
-    dispatch({ type: "RESET" });
-    setPageNumber(1);
-  }, [searchParam]);
-
-  useEffect(() => {
-    const delayDebounceFn = setTimeout(() => {
-      fetchChats();
-    }, 500);
-    return () => clearTimeout(delayDebounceFn);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParam, pageNumber]);
-
-  useEffect(() => {
-    const companyId = localStorage.getItem("companyId");
-    const socket = socketManager.GetSocket(companyId);
-
-    const onCompanyChatMainListItems = data => {
-      if (data.action === "new-message") {
-        dispatch({ type: "CHANGE_CHAT", payload: data });
-      }
-      if (data.action === "update") {
-        dispatch({ type: "CHANGE_CHAT", payload: data });
-      }
-    };
-
-    socket.on(`company-${companyId}-chat`, onCompanyChatMainListItems);
-    return () => {
-      socket.disconnect();
-    };
-  }, [socketManager]);
-
-  useEffect(() => {
-    let unreadsCount = 0;
-    if (chats.length > 0) {
-      for (let chat of chats) {
-        for (let chatUser of chat.users) {
-          if (chatUser.userId === user.id) {
-            unreadsCount += chatUser.unreads;
-          }
-        }
-      }
-    }
-    if (unreadsCount > 0) {
-      setInvisible(false);
-    } else {
-      setInvisible(true);
-    }
-  }, [chats, user.id]);
-
   useEffect(() => {
     if (localStorage.getItem("cshow")) {
       setShowCampaigns(true);
@@ -204,17 +88,6 @@ const MainListItems = props => {
     }, 2000);
     return () => clearTimeout(delayDebounceFn);
   }, [whatsApps]);
-
-  const fetchChats = async () => {
-    try {
-      const { data } = await api.get("/chats/", {
-        params: { searchParam, pageNumber }
-      });
-      dispatch({ type: "LOAD_CHATS", payload: data.records });
-    } catch (err) {
-      toastError(err);
-    }
-  };
 
   const item = (to, chave, icone) => ({
     to,
@@ -269,18 +142,9 @@ const MainListItems = props => {
             ]
           : []),
         item("/tickets", "tickets", <WhatsAppIcon />),
-        item(
-          "/chats",
-          "chats",
-          <Badge
-            color="secondary"
-            variant="dot"
-            overlap="rectangular"
-            invisible={invisible}
-          >
-            <ForumIcon />
-          </Badge>
-        ),
+        // O chat interno e acessado pelo alternador "Atendimentos / Chat
+        // interno" (layout/AtalhosAtendimento.js), que tambem mostra as nao
+        // lidas.
         item("/todolist", "tasks", <BorderColorIcon />)
       ]
     },

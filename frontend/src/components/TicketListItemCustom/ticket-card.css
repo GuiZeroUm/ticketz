@@ -125,6 +125,28 @@
   font-size: 10px;
   line-height: 1.5;
 }
+.ticket-card-attendant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--ew-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ticket-card-attendant svg {
+  flex-shrink: 0;
+  color: var(--ew-primary);
+}
+.ticket-card-attendant span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ticket-card-assignment svg {
   flex-shrink: 0;
 }

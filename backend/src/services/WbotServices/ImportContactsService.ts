@@ -1,4 +1,9 @@
+import { Op } from "sequelize";
 import { getWbot } from "../../libs/wbot";
+import {
+  canonicalBrazilNumber,
+  contactNumberLookupValues
+} from "../../helpers/BrazilPhone";
 import Contact from "../../models/Contact";
 import { logger } from "../../utils/logger";
 import ShowBaileysService from "../BaileysServices/ShowBaileysService";
@@ -45,9 +50,20 @@ const ImportContactsService = async (
           continue;
         }
 
-        const number = id.replace(/\D/g, "");
+        const isLid = id.includes("@lid");
+        const digits = id.replace(/\D/g, "");
+        // Only the phone part of a regular JID (always with country code) is
+        // canonicalized; LIDs and foreign numbers are kept exactly as before.
+        const phoneOptions = { isLid, requireCountryCode: true };
+        const number =
+          canonicalBrazilNumber(id.split("@")[0], phoneOptions) || digits;
         const existingContact = await Contact.findOne({
-          where: { number, companyId }
+          where: {
+            companyId,
+            number: {
+              [Op.in]: contactNumberLookupValues(number, phoneOptions)
+            }
+          }
         });
 
         if (existingContact) {
@@ -64,7 +80,8 @@ const ImportContactsService = async (
             number,
             name: name || notify || number,
             companyId,
-            nameSource: "external"
+            nameSource: "external",
+            ...phoneOptions
           });
         } catch (error) {
           logger.error(

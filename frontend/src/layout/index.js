@@ -640,6 +640,9 @@ const LoggedInLayout = ({ children, themeToggle }) => {
             )}
           </Button>
         )}
+        {isAcNorteLayout && !supplierPortal && (
+          <AtalhosAtendimento variante="lateral" compacto={!drawerOpen} />
+        )}
         <List component="nav" className={classes.containerWithScroll}>
           <MainListItems
             drawerClose={drawerClose}

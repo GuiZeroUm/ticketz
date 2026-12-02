@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
+import { useHistory } from "react-router-dom";
 
 import MenuItem from "@material-ui/core/MenuItem";
 import Menu from "@material-ui/core/Menu";
@@ -14,6 +15,11 @@ import { AuthContext } from "../../context/Auth/AuthContext";
 import GroupConfigModal from "../GroupConfigModal";
 
 import ScheduleModal from "../ScheduleModal";
+import { abrirConversaDireta } from "../../pages/Chat/conversaDireta";
+import {
+  mensagemPedidoAtendimento,
+  outroAtendente
+} from "../../helpers/pedidoAtendimento";
 
 const TicketOptionsMenu = ({
   ticket,
@@ -27,6 +33,9 @@ const TicketOptionsMenu = ({
   const [transferTicketModalOpen, setTransferTicketModalOpen] = useState(false);
   const isMounted = useRef(true);
   const { user } = useContext(AuthContext);
+  const history = useHistory();
+  const [pedindoAtendimento, setPedindoAtendimento] = useState(false);
+  const atendente = outroAtendente(ticket, user);
 
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [contactId, setContactId] = useState(null);
@@ -45,6 +54,25 @@ const TicketOptionsMenu = ({
       await api.delete(`/tickets/${ticket.id}`);
     } catch (err) {
       toastError(err);
+    }
+  };
+
+  // Pede o atendimento ao colega pelo chat interno (/chats), nunca por canal
+  // externo. A mensagem cita apenas "#<id>" do ticket, sem link.
+  const handleAskAgent = async () => {
+    if (!atendente || pedindoAtendimento) return;
+    setPedindoAtendimento(true);
+    try {
+      const chat = await abrirConversaDireta(atendente.id);
+      await api.post(`/chats/${chat.id}/messages`, {
+        message: mensagemPedidoAtendimento(ticket)
+      });
+      setConfirmationOpen(false);
+      history.push(`/chats/${chat.uuid}`);
+    } catch (err) {
+      toastError(err);
+    } finally {
+      if (isMounted.current) setPedindoAtendimento(false);
     }
   };
 
@@ -138,8 +166,29 @@ const TicketOptionsMenu = ({
         open={confirmationOpen}
         onClose={setConfirmationOpen}
         onConfirm={handleDeleteTicket}
+        extraActions={
+          atendente
+            ? [
+                {
+                  label: i18n.t("internalChat.askTicket.sendMessage"),
+                  onClick: handleAskAgent,
+                  disabled: pedindoAtendimento
+                }
+              ]
+            : undefined
+        }
       >
         {i18n.t("ticketOptionsMenu.confirmationModal.message")}
+        {atendente && (
+          <p style={{ marginTop: 12, marginBottom: 0, fontWeight: 500 }}>
+            {atendente.name
+              ? i18n.t("internalChat.askTicket.withAgent", {
+                  name: atendente.name,
+                  interpolation: { escapeValue: false }
+                })
+              : i18n.t("internalChat.askTicket.withAnotherAgent")}
+          </p>
+        )}
       </ConfirmationModal>
       <TransferTicketModalCustom
         modalOpen={transferTicketModalOpen}

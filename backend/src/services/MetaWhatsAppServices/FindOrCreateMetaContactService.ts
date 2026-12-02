@@ -1,4 +1,5 @@
 import { Op } from "sequelize";
+import { brazilNumberVariants } from "../../helpers/BrazilPhone";
 import KeyedMutex from "../../helpers/KeyedMutex";
 import normalizePhone, {
   NormalizedWhatsAppPhone
@@ -34,7 +35,15 @@ const findOrCreate = async (
   number: string,
   normalized: NormalizedWhatsAppPhone
 ): Promise<Contact> => {
-  const candidates = unique([number, normalized.phone, normalized.wphone]);
+  // wa_id may come without the 9th digit; also match contacts stored in
+  // national format. Exact same-DDD variants only, never by last 8 digits.
+  // wa_id always carries the country code, so foreign ids are untouched.
+  const candidates = unique([
+    number,
+    normalized.phone,
+    normalized.wphone,
+    ...brazilNumberVariants(number, { requireCountryCode: true })
+  ]);
   const contacts = await Contact.findAll({
     where: {
       companyId,

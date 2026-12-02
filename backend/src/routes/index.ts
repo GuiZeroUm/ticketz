@@ -54,6 +54,7 @@ import prospeccaoRoutes from "./prospeccaoRoutes";
 import pushRoutes from "./pushRoutes";
 import whatsappStatusAdminRoutes from "./whatsappStatusAdminRoutes";
 import whatsappStatusRoutes from "./whatsappStatusRoutes";
+import ticketInactivityRoutes from "./ticketInactivityRoutes";
 
 const routes = Router();
 routes.use(sgaRoutes);
@@ -111,5 +112,6 @@ routes.use(metaWhatsappRoutes);
 routes.use(metaWhatsappWebhookRoutes);
 routes.use(whatsappStatusAdminRoutes);
 routes.use(whatsappStatusRoutes);
+routes.use(ticketInactivityRoutes);
 
 export default routes;

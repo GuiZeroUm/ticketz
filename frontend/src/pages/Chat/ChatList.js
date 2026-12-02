@@ -7,6 +7,7 @@ import MenuAcoes from "../../components/interface/MenuAcoes";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import { i18n } from "../../translate/i18n";
 import useWritingAssistance from "../../hooks/useWritingAssistance";
+import { tituloConversa } from "./tituloConversa";
 
 export default function ChatList({
   chats,
@@ -61,7 +62,7 @@ export default function ChatList({
               <AvatarUsuario usuario={pessoa} tamanho={40} />
               <span className="chat-item-dados">
                 <span className="chat-item-topo">
-                  <strong>{chat.title}</strong>
+                  <strong>{tituloConversa(chat, user.id)}</strong>
                   <time>
                     {chat.updatedAt &&
                       new Date(chat.updatedAt).toLocaleDateString(lang, {
@@ -83,14 +84,18 @@ export default function ChatList({
                 </span>
               </span>
             </button>
-            {chat.ownerId === user.id && (
+            {(chat.ownerId === user.id || user.profile === "admin") && (
               <MenuAcoes
                 itens={[
-                  {
-                    rotulo: i18n.t("conversa.editar"),
-                    icone: Pencil,
-                    aoSelecionar: () => handleEditChat(chat)
-                  },
+                  ...(chat.directKey
+                    ? []
+                    : [
+                        {
+                          rotulo: i18n.t("conversa.editar"),
+                          icone: Pencil,
+                          aoSelecionar: () => handleEditChat(chat)
+                        }
+                      ]),
                   {
                     rotulo: i18n.t("conversa.excluir"),
                     icone: Trash2,

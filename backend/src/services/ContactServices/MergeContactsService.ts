@@ -1,15 +1,17 @@
 import { Transaction, Op, col, fn } from "sequelize";
 import sequelize from "../../database";
-import CampaignShipping from "../../models/CampaignShipping";
 import Contact from "../../models/Contact";
 import ContactCustomField from "../../models/ContactCustomField";
 import ContactTag from "../../models/ContactTag";
+import GroupQueue from "../../models/GroupQueue";
 import Message from "../../models/Message";
+import ProspeccaoLead from "../../models/ProspeccaoLead";
 import Schedule from "../../models/Schedule";
 import ScheduleAudienceContact from "../../models/ScheduleAudienceContact";
 import ScheduleDelivery from "../../models/ScheduleDelivery";
 import Ticket from "../../models/Ticket";
 import TicketNote from "../../models/TicketNote";
+import VoiceCall from "../../models/VoiceCall";
 import WhatsappLidMap from "../../models/WhatsappLidMap";
 import UpdateTicketService from "../TicketServices/UpdateTicketService";
 import { preserveLockedNameOnMerge } from "./ContactNamePolicy";
@@ -208,6 +210,85 @@ const moveWhatsappLidMaps = async (
   }
 };
 
+// Tables that reference a contact and would otherwise lose the link (FK ON
+// DELETE SET NULL), be deleted with the loser (FK CASCADE) or be orphaned (no
+// FK). Must run after TicketNotes/ContactCustomFields are moved: their audit
+// triggers write history rows for the loser, which are then moved as well.
+const moveContactReferences = async (
+  winner: Contact,
+  loser: Contact,
+  companyId: number,
+  transaction: Transaction
+): Promise<void> => {
+  const replacements = {
+    loserId: loser.id,
+    winnerId: winner.id,
+    companyId
+  };
+
+  await VoiceCall.update(
+    { contactId: winner.id },
+    {
+      where: { contactId: loser.id, companyId },
+      silent: true,
+      transaction
+    }
+  );
+
+  await ProspeccaoLead.update(
+    { contactId: winner.id },
+    {
+      where: { contactId: loser.id, companyId },
+      silent: true,
+      transaction
+    }
+  );
+
+  // GroupQueues is unique on ("groupContactId", "queueId").
+  await sequelize.query(
+    `DELETE FROM "GroupQueues" loser
+     WHERE loser."groupContactId" = :loserId
+       AND loser."companyId" = :companyId
+       AND EXISTS (
+         SELECT 1 FROM "GroupQueues" winner
+         WHERE winner."queueId" = loser."queueId"
+           AND winner."groupContactId" = :winnerId
+       )`,
+    { replacements, transaction }
+  );
+  await GroupQueue.update(
+    { groupContactId: winner.id },
+    {
+      where: { groupContactId: loser.id, companyId },
+      silent: true,
+      transaction
+    }
+  );
+
+  await sequelize.query(
+    `UPDATE "ContactFieldHistories" SET "contactId" = :winnerId
+     WHERE "contactId" = :loserId AND "companyId" = :companyId`,
+    { replacements, transaction }
+  );
+  await sequelize.query(
+    `UPDATE "TicketNoteHistories" SET "contactId" = :winnerId
+     WHERE "contactId" = :loserId AND "companyId" = :companyId`,
+    { replacements, transaction }
+  );
+
+  await sequelize.query(
+    `UPDATE "SgaBillingDeliveries" SET "contactId" = :winnerId
+     WHERE "contactId" = :loserId AND "companyId" = :companyId`,
+    { replacements, transaction }
+  );
+  // Primary key is ("companyId", "memberId"): no conflict on "contactId".
+  await sequelize.query(
+    `UPDATE "SgaContactLinks" SET "contactId" = :winnerId
+     WHERE "contactId" = :loserId AND "companyId" = :companyId`,
+    { replacements, transaction }
+  );
+};
+
 const mergeContactsInTransaction = async (
   contacts: Contact[],
   {
@@ -252,6 +333,45 @@ const mergeContactsInTransaction = async (
           companyId
         },
         silent: true,
+        transaction
+      }
+    );
+
+    // tickets_one_active_individual_whatsapp allows a single open/pending
+    // individual WhatsApp ticket per (companyId, contactId, whatsappId). Close
+    // the loser's active tickets that would collide with one of the winner's
+    // before moving them (same reconciliation as the index migration; no
+    // sockets inside the transaction).
+    await sequelize.query(
+      `WITH conflicting AS (
+         SELECT loser.id FROM "Tickets" loser
+         WHERE loser."contactId" = :loserId
+           AND loser."companyId" = :companyId
+           AND loser.channel = 'whatsapp' AND loser."isGroup" = false
+           AND loser.status IN ('open', 'pending')
+           AND loser."whatsappId" IS NOT NULL
+           AND EXISTS (
+             SELECT 1 FROM "Tickets" winner
+             WHERE winner."contactId" = :winnerId
+               AND winner."companyId" = loser."companyId"
+               AND winner."whatsappId" = loser."whatsappId"
+               AND winner.channel = 'whatsapp' AND winner."isGroup" = false
+               AND winner.status IN ('open', 'pending')
+           )
+       ), finished AS (
+         UPDATE "TicketTraking" tracking
+         SET "finishedAt" = CURRENT_TIMESTAMP, "updatedAt" = CURRENT_TIMESTAMP
+         FROM conflicting
+         WHERE tracking."ticketId" = conflicting.id
+           AND tracking."finishedAt" IS NULL
+         RETURNING tracking.id
+       )
+       UPDATE "Tickets" ticket
+       SET status = 'closed', "updatedAt" = CURRENT_TIMESTAMP
+       FROM conflicting
+       WHERE ticket.id = conflicting.id`,
+      {
+        replacements: { loserId: loser.id, winnerId: winner.id, companyId },
         transaction
       }
     );
@@ -315,15 +435,6 @@ const mergeContactsInTransaction = async (
       { where: { contactId: loser.id }, transaction }
     );
 
-    await CampaignShipping.update(
-      { contactId: winner.id },
-      {
-        where: { contactId: loser.id },
-        silent: true,
-        transaction
-      }
-    );
-
     await ContactCustomField.update(
       { contactId: winner.id },
       {
@@ -335,6 +446,7 @@ const mergeContactsInTransaction = async (
 
     await mergeContactTags(winner, loser, transaction);
     await moveWhatsappLidMaps(winner, loser, companyId, transaction);
+    await moveContactReferences(winner, loser, companyId, transaction);
 
     if (mergeRelatedData) {
       await mergeRelatedData(winner, loser, transaction);

@@ -1,6 +1,66 @@
 const messages = {
   pt_PT: {
     translations: {
+      ticketInactivity: {
+        settings: {
+          description:
+            "Quando a última mensagem da conversa foi enviada pela empresa e o cliente não responde, o sistema envia um aviso e depois fecha o atendimento sem pesquisa de avaliação nem mensagem de despedida.",
+          loading: "A carregar…",
+          loadError: "Não foi possível carregar a configuração.",
+          retry: "Tentar novamente",
+          unavailable:
+            "Esta automação ainda não foi liberada para a sua empresa.",
+          unavailableTooltip:
+            "Disponível somente depois que o administrador da plataforma liberar a automação para a sua empresa.",
+          metaWindowNotice:
+            "Fora da janela de 24h da Meta o aviso automático não é enviado; a conversa fecha sem mensagem.",
+          metaWindowTooltip:
+            "Conexões oficiais (Meta Cloud API) só aceitam texto livre até 24 horas após a última mensagem do cliente.",
+          enabled: "Ativar automação de inatividade",
+          warningMessage: "Texto do aviso",
+          warningMessagePlaceholder: "Olá, você ainda está aí?",
+          warningMessageHelp:
+            "Enviado uma única vez por período de silêncio do cliente.",
+          warningMinutes: "Minutos para o aviso",
+          warningMinutesHelp:
+            "Tempo sem resposta do cliente até enviar o aviso.",
+          closeMinutes: "Minutos para o fechamento",
+          closeMinutesHelp:
+            "Tempo sem resposta do cliente até fechar o atendimento.",
+          rules:
+            "Aplica-se apenas a conversas individuais em atendimento. Grupos e atendimentos em espera nunca são afetados.",
+          save: "Guardar",
+          saving: "A guardar…",
+          saved: "Configuração de inatividade guardada.",
+          errors: {
+            messageRequired: "Informe o texto do aviso.",
+            messageTooLong: "Use no máximo {{max}} caracteres.",
+            minutes: "Informe um número inteiro de minutos maior que zero.",
+            closeAfterWarning: "O fechamento precisa ser depois do aviso."
+          }
+        },
+        tenants: {
+          title: "Automação de inatividade por empresa",
+          description:
+            "A função vem desligada para todas as empresas. Ao desligar, nenhum aviso ou fechamento automático acontece, e a configuração da empresa é mantida.",
+          companies: "Empresas",
+          search: "Pesquisar empresas",
+          companyId: "Empresa #{{id}}",
+          enabled: "Ativado",
+          disabled: "Desativado",
+          metaNote:
+            "Conexões Cloud API não recebem o aviso fora da janela de 24h.",
+          loading: "A carregar…",
+          noCompanies: "Nenhuma empresa encontrada.",
+          more: "Carregar mais",
+          retry: "Tentar novamente",
+          loadError: "Não foi possível carregar as empresas.",
+          saveError: "Não foi possível guardar. A alteração foi anulada.",
+          forbidden: "Você não tem permissão para alterar esta configuração.",
+          savedEnabled: "Automação de inatividade ativada para {{name}}.",
+          savedDisabled: "Automação de inatividade desativada para {{name}}."
+        }
+      },
       agentPreview: {
         launcher: "Agente Espaço",
         subtitle: "Uma ajuda extra na operação",
@@ -148,6 +208,15 @@ const messages = {
         administracao: "Administração",
         voltar: "Voltar às configurações",
         itens: {
+          inatividade: {
+            titulo: "Inatividade do atendimento",
+            descricao:
+              "Aviso automático e fechamento de conversas sem resposta do cliente."
+          },
+          inatividadeEmpresas: {
+            titulo: "Inatividade por empresa",
+            descricao: "Libere a automação de inatividade para cada empresa."
+          },
           filas: {
             titulo: "Filas de atendimento",
             descricao: "Organize os times, canais e horários de cada fila."
@@ -1763,6 +1832,16 @@ const messages = {
           "O backend está a iniciar e ainda não está pronto. A tentar novamente automaticamente."
       },
       backendErrors: {
+        ERR_INACTIVITY_NOT_AVAILABLE:
+          "A automação de inatividade não está liberada para a sua empresa.",
+        ERR_INACTIVITY_INVALID_CONFIG: "Configuração de inatividade inválida.",
+        ERR_INACTIVITY_INVALID_MESSAGE:
+          "Informe um texto de aviso com até 1000 caracteres.",
+        ERR_INACTIVITY_INVALID_MINUTES:
+          "Os tempos precisam ser números inteiros de minutos maiores que zero.",
+        ERR_INACTIVITY_CLOSE_BEFORE_WARNING:
+          "O tempo de fechamento precisa ser maior que o tempo do aviso.",
+        ERR_INACTIVITY_INVALID_REQUEST: "Requisição inválida.",
         ERR_PROSPECCAO_SEM_CONEXAO:
           "Nenhuma ligação de WhatsApp disponível para abrir a conversa.",
         ERR_PROSPECCAO_LEAD_NAO_ENCONTRADO:
