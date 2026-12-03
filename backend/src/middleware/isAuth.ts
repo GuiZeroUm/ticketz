@@ -17,7 +17,7 @@ interface TokenPayload {
   exp: number;
 }
 
-const ensureCompanyActive = async (companyId: number): Promise<void> => {
+export const ensureCompanyActive = async (companyId: number): Promise<void> => {
   assertRuntimeCompany(companyId);
   const company = await Company.findByPk(companyId, {
     attributes: ["status", "platformStatus"]
