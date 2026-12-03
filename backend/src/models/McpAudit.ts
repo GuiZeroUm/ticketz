@@ -48,6 +48,16 @@ class McpAudit extends Model<McpAudit> {
   @Column
   status: string;
 
+  // Preenchidos quando a conexao usa chave de API (Bearer ewk_...).
+  @Column
+  apiKeyId: number;
+
+  @Column(DataType.STRING(16))
+  authKind: string;
+
+  @Column(DataType.STRING(16))
+  effectiveRole: string;
+
   @CreatedAt
   createdAt: Date;
 }

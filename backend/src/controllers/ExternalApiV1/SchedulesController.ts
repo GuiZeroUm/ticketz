@@ -5,7 +5,10 @@ import Schedule from "../../models/Schedule";
 import Whatsapp from "../../models/Whatsapp";
 import * as ScheduleController from "../ScheduleController";
 import { assertScheduleProvider } from "../../services/ScheduleServices/assertScheduleProvider";
-import { isAdminActor } from "../../services/ApiKeyServices/ticketAccess";
+import {
+  ApiActor,
+  isAdminActor
+} from "../../services/ApiKeyServices/ticketAccess";
 import { unofficialScheduleLimiter } from "../../services/ApiKeyServices/rateLimiter";
 import { actorOf, delegate, parseId } from "./helpers";
 
@@ -21,7 +24,9 @@ const cleanupFile = (req: Request): void => {
 };
 
 // Agendamento so existe no transporte nao oficial.
-const assertUnofficialCompany = async (companyId: number): Promise<void> => {
+export const assertUnofficialCompany = async (
+  companyId: number
+): Promise<void> => {
   await assertScheduleProvider(companyId);
   const official = await Whatsapp.count({
     where: { companyId, apiMode: "official" }
@@ -56,9 +61,11 @@ const assertCadence = (req: Request): void => {
 };
 
 // `user` so enxerga e altera os proprios agendamentos.
-const loadSchedule = async (req: Request): Promise<number> => {
-  const actor = actorOf(req);
-  const id = parseId(req.params.id, "ERR_NO_SCHEDULE_FOUND");
+export const assertScheduleAccess = async (
+  actor: ApiActor,
+  rawId: unknown
+): Promise<number> => {
+  const id = parseId(rawId, "ERR_NO_SCHEDULE_FOUND");
   const schedule = await Schedule.findOne({
     where: { id, companyId: actor.companyId },
     attributes: ["id", "userId"]
@@ -69,6 +76,9 @@ const loadSchedule = async (req: Request): Promise<number> => {
   }
   return id;
 };
+
+const loadSchedule = (req: Request): Promise<number> =>
+  assertScheduleAccess(actorOf(req), req.params.id);
 
 export const index = async (req: Request, res: Response): Promise<Response> => {
   const actor = actorOf(req);

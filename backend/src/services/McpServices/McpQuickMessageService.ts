@@ -3,6 +3,7 @@ import QuickMessage from "../../models/QuickMessage";
 import { getIO } from "../../libs/socket";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import CreateService from "../QuickMessageService/CreateService";
+import DeleteService from "../QuickMessageService/DeleteService";
 import FindService from "../QuickMessageService/FindService";
 import UpdateService from "../QuickMessageService/UpdateService";
 import { McpAuthContext } from "./OAuthService";
@@ -107,11 +108,14 @@ const assertShortcodeIsFree = (
 
 const emit = (
   companyId: number,
-  action: "create" | "update",
-  record: QuickMessage
+  action: "create" | "update" | "delete",
+  record: QuickMessage | { id: number }
 ): void => {
   try {
-    getIO().emit(`company-${companyId}-quickmessage`, { action, record });
+    getIO().emit(`company-${companyId}-quickmessage`, {
+      action,
+      ...(action === "delete" ? { id: record.id } : { record })
+    });
   } catch {
     // O socket não é o canal de verdade da operação: a resposta rápida já está
     // gravada e a tela recarrega a lista. Falhar aqui desfaria uma escrita boa.
@@ -159,9 +163,25 @@ export const createQuickMessage = async (
   };
 };
 
+// Com a visibilidade "company" um atendente enxerga respostas de colegas. A
+// chave de API com papel `user` so altera ou remove as proprias; admin altera
+// qualquer uma da empresa (mesmo comportamento do OAuth, que e admin).
+export type QuickMessageWriteOptions = { ownOnly?: boolean };
+
+const assertOwnership = (
+  record: QuickMessage,
+  auth: McpAuthContext,
+  options: QuickMessageWriteOptions
+): void => {
+  if (options.ownOnly && record.userId !== auth.userId) {
+    throw new AppError("ERR_NO_PERMISSION", 403);
+  }
+};
+
 export const updateQuickMessage = async (
   auth: McpAuthContext,
-  input: { quick_message_id: number; shortcode?: string; message?: string }
+  input: { quick_message_id: number; shortcode?: string; message?: string },
+  options: QuickMessageWriteOptions = {}
 ) => {
   if (input.shortcode === undefined && input.message === undefined) {
     throw new AppError("ERR_QUICKMESSAGE_NOTHING_TO_UPDATE", 400);
@@ -173,6 +193,7 @@ export const updateQuickMessage = async (
   if (!current) {
     throw new AppError("ERR_NO_QUICKMESSAGE_FOUND", 404);
   }
+  assertOwnership(current, auth, options);
 
   const shortcode =
     input.shortcode === undefined
@@ -200,6 +221,29 @@ export const updateQuickMessage = async (
   return {
     quickMessage: toView(record, auth),
     visibility: await readVisibility(auth.companyId),
+    coverage: { returnedRecords: 1 }
+  };
+};
+
+export const deleteQuickMessage = async (
+  auth: McpAuthContext,
+  input: { quick_message_id: number },
+  options: QuickMessageWriteOptions = {}
+) => {
+  const accessible = await listAccessible(auth);
+  const current = accessible.find(item => item.id === input.quick_message_id);
+
+  if (!current) {
+    throw new AppError("ERR_NO_QUICKMESSAGE_FOUND", 404);
+  }
+  assertOwnership(current, auth, options);
+
+  await DeleteService(String(current.id), auth.companyId);
+  emit(auth.companyId, "delete", { id: current.id });
+
+  return {
+    deleted: true,
+    id: current.id,
     coverage: { returnedRecords: 1 }
   };
 };

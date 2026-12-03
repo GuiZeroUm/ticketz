@@ -60,10 +60,13 @@ const applyLimit = (
   }
 };
 
-const apiKeyAuth = async (
+// Valida o Bearer ewk_..., aplica os limites por chave e por empresa e
+// preenche req.user/req.companyId/req.apiKey. Compartilhado entre a API v1 e o
+// servidor MCP (/mcp), para que as duas portas apliquem exatamente as mesmas
+// regras (revogacao, expiracao, papel relido do banco, rate limit).
+export const authenticateApiKeyRequest = async (
   req: Request,
-  res: Response,
-  next: NextFunction
+  res: Response
 ): Promise<void> => {
   const header = req.headers.authorization;
   if (!header) {
@@ -104,11 +107,21 @@ const apiKeyAuth = async (
   };
 
   touchLastUsed(apiKey.id);
+};
 
+const apiKeyAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  await authenticateApiKeyRequest(req, res);
   rejectForeignCompany(req, res, next);
 };
 
-const scopeAllowed = (scopes: string[] | null, scope?: string): boolean => {
+export const scopeAllowed = (
+  scopes: string[] | null,
+  scope?: string
+): boolean => {
   if (!scope || !scopes || !scopes.length) return true;
   const [domain] = scope.split(":");
   return (
