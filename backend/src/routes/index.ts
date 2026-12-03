@@ -55,12 +55,17 @@ import metaWhatsappWebhookRoutes from "./metaWhatsappWebhookRoutes";
 import whatsappStatusAdminRoutes from "./whatsappStatusAdminRoutes";
 import whatsappStatusRoutes from "./whatsappStatusRoutes";
 import fiscalNoteRoutes from "./fiscalNoteRoutes";
+import externalApiV1Routes, { openapiRoutes } from "./externalApiV1Routes";
+import apiKeyRoutes from "./apiKeyRoutes";
 
 const routes = Router();
 routes.use(agentRoutes);
 routes.use(fiscalNoteRoutes);
 
 routes.use(platformRoutes);
+routes.use(openapiRoutes);
+routes.use("/api/v1", externalApiV1Routes);
+routes.use(apiKeyRoutes);
 routes.use(billingAdminRoutes);
 routes.use(prospeccaoRoutes);
 routes.use(taskBoardRoutes);

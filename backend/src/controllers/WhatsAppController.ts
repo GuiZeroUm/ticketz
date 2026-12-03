@@ -17,6 +17,7 @@ import { sendWhatsappUpdate } from "../services/WhatsappService/SocketSendWhatsa
 import { UnsubscribeWabaWebhookService } from "../services/MetaWhatsAppServices/SubscribeWabaWebhookService";
 import User from "../models/User";
 import { canAccessScreen } from "../helpers/screenAccess";
+import sanitizeWhatsapp from "../helpers/sanitizeWhatsapp";
 
 interface WhatsappData {
   name: string;
@@ -87,10 +88,11 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
 export const show = async (req: Request, res: Response): Promise<Response> => {
   const { whatsappId } = req.params;
   const { companyId } = req.user;
-  const { session } = req.query;
 
+  // A sessao do Baileys (credenciais de pareamento) e os segredos Meta nunca
+  // saem do backend, qualquer que seja a query string.
   const whatsapp = await ShowWhatsAppService(whatsappId, {
-    hideSession: session === "0"
+    hideSession: true
   });
 
   if (whatsapp && whatsapp.companyId !== companyId) {
@@ -101,7 +103,7 @@ export const show = async (req: Request, res: Response): Promise<Response> => {
     throw new AppError("ERR_NO_WAPP_FOUND", 404);
   }
 
-  return res.status(200).json(whatsapp);
+  return res.status(200).json(sanitizeWhatsapp(whatsapp));
 };
 
 export const update = async (
@@ -123,7 +125,7 @@ export const update = async (
     sendWhatsappUpdate(oldDefaultWhatsapp);
   }
 
-  return res.status(200).json(whatsapp);
+  return res.status(200).json(sanitizeWhatsapp(whatsapp));
 };
 
 export const remove = async (
