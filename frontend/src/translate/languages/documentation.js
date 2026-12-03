@@ -172,7 +172,13 @@ export const documentationMessages = {
               "Operações administrativas protegidas em /api/platform/v1. Credencial restrita, distinta do token da empresa. Mutações exigem Idempotency-Key no formato UUID v4."
           },
           {
-            name: "OAuth do MCP",
+            name: "Chave de API (API externa v1 e MCP)",
+            credential: "Authorization: Bearer ewk_SEU_TOKEN",
+            scope:
+              "Rotas /api/v1 e Servidor MCP. Criada no painel em Chaves de API com papel user, admin ou superadmin; o token aparece uma única vez. Veja a referência em /api e o capítulo Servidor MCP."
+          },
+          {
+            name: "OAuth do MCP (ChatGPT)",
             credential: "Authorization: Bearer <TOKEN_OAUTH>",
             scope:
               "Transporte /mcp existente, com consentimento e escopos próprios. Depende de habilitação e configuração."
@@ -272,8 +278,8 @@ export const documentationMessages = {
             text: "As rotas de recebimento Meta e de pagamento estão no catálogo. Elas usam a validação do provedor e não devem ser tratadas como endpoints livres de integração de clientes. A documentação não cria um novo webhook de saída."
           },
           {
-            title: "MCP e OAuth presentes no código",
-            text: "O backend já contém /mcp, metadados de descoberta e rotas OAuth. A integração é condicionada à habilitação e aos escopos da empresa. Esta referência registra esse estado atual; um futuro MCP pode ser desenvolvido separadamente, sem alterar os contratos aqui documentados."
+            title: "Servidor MCP",
+            text: "O backend expõe /mcp (Streamable HTTP) para Claude Code, Claude Desktop e outros clientes MCP, autenticado com a mesma chave ewk_ da API externa v1. As ferramentas seguem o papel da chave (user, admin ou superadmin). O conector do ChatGPT continua usando OAuth. Veja o capítulo Servidor MCP."
           },
           {
             title: "Recursos administrativos",

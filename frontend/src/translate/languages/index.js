@@ -24,6 +24,7 @@ import { whatsappStatusTenantsMessages } from "./whatsappStatusTenants";
 import { whatsappStatusMessages } from "./whatsappStatus";
 import { notaFiscalMessages } from "./notaFiscal";
 import { apiKeysMessages } from "./apiKeys";
+import { documentationApiV1Messages } from "./documentationApiV1";
 
 const mergeTranslations = (base, extra) => {
   const result = { ...base };
@@ -63,7 +64,8 @@ const messages = {
   whatsappStatusTenantsMessages,
   whatsappStatusMessages,
   notaFiscalMessages,
-  apiKeysMessages
+  apiKeysMessages,
+  documentationApiV1Messages
 ].forEach(overlay => {
   Object.entries(overlay).forEach(([language, extra]) => {
     messages[language].translations = mergeTranslations(

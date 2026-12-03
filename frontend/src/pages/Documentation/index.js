@@ -4,11 +4,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Check,
   CheckCircle2,
   ChevronRight,
   Code2,
-  Copy,
   Download,
   FileText,
   KeyRound,
@@ -16,6 +14,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Plug,
   Search,
   Sun,
   X
@@ -29,9 +28,12 @@ import {
   mediaExample,
   refreshExample
 } from "./examples";
+import CodeBlock from "./CodeBlock";
 import "./styles.css";
 
 const ApiReference = lazy(() => import("./ApiReference"));
+const ApiV1Reference = lazy(() => import("./ApiV1Reference"));
+const McpGuide = lazy(() => import("./McpGuide"));
 const t = (key, options) =>
   i18n.t(`documentation.${key}`, {
     interpolation: { escapeValue: false },
@@ -42,6 +44,7 @@ const chapters = [
   "inicio",
   "primeira-mensagem",
   "autenticacao",
+  "servidor-mcp",
   "arquivos",
   "recursos",
   "catalogo",
@@ -52,6 +55,7 @@ const chapterIcons = [
   BookOpen,
   MessageSquare,
   KeyRound,
+  Plug,
   FileText,
   Layers,
   Search,
@@ -62,46 +66,18 @@ const initialChapter = () =>
   chapters.includes(window.location.hash.slice(1))
     ? window.location.hash.slice(1)
     : "inicio";
+export const initialApiView = (
+  search = window.location.search,
+  hash = window.location.hash
+) => {
+  const params = new URLSearchParams(search);
+  return params.get("visao") === "openapi" ||
+    params.has("modulo") ||
+    hash.startsWith("#tag/")
+    ? "openapi"
+    : "v1";
+};
 const brandIcon = "/branding/espaco-whats-icon.png";
-
-function CodeBlock({ value, label = "cURL" }) {
-  const [status, setStatus] = useState("");
-  useEffect(() => {
-    setStatus("");
-  }, [value]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus("copied");
-    } catch {
-      setStatus("copyError");
-    }
-  };
-  return (
-    <div className="docs-code">
-      <div className="docs-code-toolbar">
-        <span>{label}</span>
-        <button
-          onClick={copy}
-          aria-label={t(status === "copied" ? "copied" : "copy")}
-          title={t("copy")}
-        >
-          {status === "copied" ? <Check size={15} /> : <Copy size={15} />}
-          <span>{t(status === "copied" ? "copied" : "copy")}</span>
-        </button>
-      </div>
-      <pre tabIndex={0}>
-        <code>{value}</code>
-      </pre>
-      <span
-        className={status === "copyError" ? "docs-code-error" : "docs-sr-only"}
-        role="status"
-      >
-        {status && t(status)}
-      </span>
-    </div>
-  );
-}
 
 class ReferenceBoundary extends React.Component {
   state = { error: false };
@@ -390,6 +366,18 @@ function Article({ chapter, catalog }) {
         <p>{t("authentication.tenant")}</p>
       </>
     );
+  if (chapter === "servidor-mcp")
+    return (
+      <Suspense
+        fallback={
+          <p className="docs-load" role="status">
+            {t("loading")}
+          </p>
+        }
+      >
+        <McpGuide />
+      </Suspense>
+    );
   if (chapter === "arquivos")
     return (
       <>
@@ -503,6 +491,9 @@ export default function Documentation() {
       return false;
     }
   });
+  const [apiView, setApiView] = useState(initialApiView);
+  const openapi = reference && apiView === "openapi";
+  const v1 = reference && !openapi;
   const [catalog, setCatalog] = useState(null);
   const [spec, setSpec] = useState(null);
   const [error, setError] = useState(false);
@@ -538,6 +529,7 @@ export default function Documentation() {
     };
   }, [dark]);
   useEffect(() => {
+    if (v1) return undefined;
     const controller = new AbortController();
     setError(false);
     const read = async url => {
@@ -547,13 +539,13 @@ export default function Documentation() {
     };
     Promise.all([
       read("/api-catalog.json"),
-      reference ? read("/openapi.json") : Promise.resolve(null)
+      openapi ? read("/openapi.json") : Promise.resolve(null)
     ])
       .then(([data, schema]) => {
         if (
           !Array.isArray(data.modules) ||
           !Array.isArray(data.operations) ||
-          (reference && !schema?.paths)
+          (openapi && !schema?.paths)
         )
           throw new Error("docs");
         setCatalog(data);
@@ -568,7 +560,7 @@ export default function Documentation() {
         if (err.name !== "AbortError") setError(true);
       });
     return () => controller.abort();
-  }, [reference, attempt]);
+  }, [v1, openapi, attempt]);
   const activeSpec = useMemo(() => {
     if (!spec || !catalog) return null;
     if (module === "all") return spec;
@@ -592,6 +584,34 @@ export default function Documentation() {
       )
     };
   }, [spec, catalog, module]);
+  const chooseView = next => {
+    setApiView(next);
+    setError(false);
+    window.history.replaceState(
+      null,
+      "",
+      next === "openapi" ? "/api?visao=openapi" : "/api"
+    );
+    window.scrollTo(0, 0);
+  };
+  const viewSwitch = (
+    <div
+      className="docs-view-switch"
+      role="group"
+      aria-label={t("apiViews.label")}
+    >
+      {["v1", "openapi"].map(view => (
+        <button
+          key={view}
+          type="button"
+          aria-pressed={apiView === view}
+          onClick={() => chooseView(view)}
+        >
+          {t(`apiViews.${view}`)}
+        </button>
+      ))}
+    </div>
+  );
   const chooseModule = event => {
     const next = event.target.value;
     setModule(next);
@@ -671,13 +691,35 @@ export default function Documentation() {
             {t("retry")}
           </button>
         </main>
-      ) : !catalog ? (
+      ) : v1 ? (
+        <>
+          <div className="docs-api-toolbar">
+            {viewSwitch}
+            <a className="docs-text-link" href="/documentacao#servidor-mcp">
+              <Plug size={17} />
+              {t("chapters.servidor-mcp")}
+            </a>
+          </div>
+          <main id="docs-main" className="docs-reference" tabIndex={-1}>
+            <Suspense
+              fallback={
+                <p className="docs-load" role="status">
+                  {t("loading")}
+                </p>
+              }
+            >
+              <ApiV1Reference />
+            </Suspense>
+          </main>
+        </>
+      ) : !catalog || (openapi && !spec) ? (
         <main id="docs-main" className="docs-load" role="status">
           {t("loading")}
         </main>
       ) : reference ? (
         <>
           <div className="docs-api-toolbar">
+            {viewSwitch}
             <label>
               {t("module")}
               <select value={module} onChange={chooseModule}>
