@@ -229,3 +229,4 @@ export const Mic = icon("Mic");
 export const Check = icon("Check");
 export const Eye = icon("Eye");
 export const Trash2 = icon("Trash2");
+export const KeyRound = icon("KeyRound");

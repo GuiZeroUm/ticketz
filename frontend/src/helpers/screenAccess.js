@@ -36,6 +36,7 @@ export const screenOptions = [
   { id: "settings", path: "/settings", label: "mainDrawer.listItems.settings" },
   { id: "helps", path: "/helps", label: "mainDrawer.listItems.helps" },
   { id: "chatgpt", path: "/chatgpt", label: "mainDrawer.listItems.chatgpt" },
+  { id: "api-keys", path: "/api-keys", label: "mainDrawer.listItems.apiKeys" },
   {
     id: "campaigns",
     path: "/campaigns",

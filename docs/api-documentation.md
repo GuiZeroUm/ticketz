@@ -67,3 +67,9 @@ Ao mudar rotas/controladores, regenerar os artefatos e revisar os contratos afet
 ## Biblioteca
 
 [Redoc](https://github.com/Redocly/redoc) fornece o componente React, navegação por schema e amostras de código. A série 2 declara suporte a React 17 e styled-components já usados pelo projeto. A dependência transitiva react-tabs 6 usa useId do React 18; o override restrito ao Redoc fixa react-tabs 4.3.0, que suporta React 17 e oferece os mesmos componentes de abas usados pela referência. A versão atual consultada de `@scalar/api-reference-react` exige React 18 ou 19, por isso não foi adotada. A referência carrega em chunk separado, apenas em `/api`.
+
+## API externa v1 e Servidor MCP
+
+- `/api` abre por padrão a **API externa v1** (chaves `ewk_`, matriz de papéis `user`/`admin`/`superadmin`, modos oficial × não oficial e exemplos cURL). A referência OpenAPI completa continua em `/api?visao=openapi`; links antigos com `?modulo=` ou `#tag/...` abrem direto nela.
+- `/documentacao#servidor-mcp` traz o guia do Servidor MCP (Claude Code, Claude Desktop e clientes MCP HTTP) com as ferramentas por papel.
+- Texto equivalente em Markdown: [`api-v1.md`](api-v1.md) e [`mcp-server.md`](mcp-server.md). Dados e exemplos vivem em `frontend/src/pages/Documentation/apiV1.js`; textos em `frontend/src/translate/languages/documentationApiV1.js`.
