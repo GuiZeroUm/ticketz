@@ -32,6 +32,7 @@ const Contacts = lazyWithReload(() => import("../pages/Contacts/"));
 const Queues = lazyWithReload(() => import("../pages/Queues/"));
 const Tags = lazyWithReload(() => import("../pages/Tags/"));
 const ChatGPT = lazyWithReload(() => import("../pages/ChatGPT/"));
+const ApiKeys = lazyWithReload(() => import("../pages/ApiKeys/"));
 const Helps = lazyWithReload(() => import("../pages/Helps/"));
 const ContactLists = lazyWithReload(() => import("../pages/ContactLists/"));
 const ContactListItems = lazyWithReload(
@@ -160,6 +161,12 @@ const Routes = () => {
                           exact
                           path="/chatgpt"
                           component={ChatGPT}
+                          isPrivate
+                        />
+                        <Route
+                          exact
+                          path="/api-keys"
+                          component={ApiKeys}
                           isPrivate
                         />
                         <Route
