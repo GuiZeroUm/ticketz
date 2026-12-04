@@ -96,6 +96,7 @@
   "scripts": {
     "docs:generate": "node scripts/generate-api-docs.cjs",
     "docs:check": "node scripts/generate-api-docs.cjs --check && node scripts/check-api-docs.cjs",
+    "test:entrypoint": "sh scripts/docker-entrypoint.test.sh",
     "start": "craco start",
     "legacy": "craco start",
     "build:avatar": "node scripts/build-kirby-definition.cjs && node scripts/build-kirby-bundle.cjs",
