@@ -1,21 +1,29 @@
 import { coresInterface } from "./identidadeVisual";
+import tokens from "./tokens";
+
+const { radius, spacing, typography, motion } = tokens;
 
 const criarAjustesVisuais = modo => {
   const cores = coresInterface(modo);
   return {
     MuiInputLabel: { outlined: { "&$shrink": { whiteSpace: "nowrap" } } },
     MuiButton: {
-      root: { borderRadius: 8, minHeight: 36, padding: "7px 14px" },
+      root: {
+        borderRadius: radius.sm,
+        minHeight: 36,
+        padding: `${spacing[1]}px ${spacing[2]}px`,
+        transition: `background-color ${motion.duration.fast}ms ${motion.easing.standard}`
+      },
       contained: { boxShadow: "none", "&:hover": { boxShadow: "none" } },
       outlined: { borderColor: cores.borda }
     },
     MuiPaper: {
-      rounded: { borderRadius: 12 },
+      rounded: { borderRadius: radius.md },
       elevation1: { boxShadow: "none", border: `1px solid ${cores.borda}` },
       outlined: { borderColor: cores.borda }
     },
     MuiOutlinedInput: {
-      root: { borderRadius: 8, backgroundColor: cores.superficie },
+      root: { borderRadius: radius.sm, backgroundColor: cores.superficie },
       notchedOutline: { borderColor: cores.borda },
       input: { padding: "12px 14px" },
       inputMarginDense: { paddingTop: 10, paddingBottom: 10 }
@@ -42,9 +50,13 @@ const criarAjustesVisuais = modo => {
       }
     },
     MuiTabs: { root: { minHeight: 40 } },
-    MuiChip: { root: { borderRadius: 6, fontSize: 12 } },
-    MuiDialog: { paper: { borderRadius: 16 } },
-    MuiTooltip: { tooltip: { borderRadius: 6, fontSize: 12 } },
+    MuiChip: {
+      root: { borderRadius: radius.xs, fontSize: typography.size.sm }
+    },
+    MuiDialog: { paper: { borderRadius: radius.lg } },
+    MuiTooltip: {
+      tooltip: { borderRadius: radius.xs, fontSize: typography.size.sm }
+    },
     MuiDivider: { root: { backgroundColor: cores.borda } }
   };
 };
