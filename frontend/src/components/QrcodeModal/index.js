@@ -18,7 +18,16 @@ import { SocketContext } from "../../context/Socket/SocketContext";
 const useStyles = makeStyles(theme => ({
   qrcodeFrame: {
     padding: "10px",
-    backgroundColor: "#fff"
+    backgroundColor: "#fff",
+    boxSizing: "content-box",
+    flexShrink: 0
+  },
+  // Em telas de 390px o QR de 256px precisa caber inteiro (sem reduzir o QR).
+  dialogPaper: {
+    [theme.breakpoints.down("xs")]: { margin: theme.spacing(1) }
+  },
+  dialogContent: {
+    [theme.breakpoints.down("xs")]: { padding: theme.spacing(1) }
   },
   content: {
     display: "flex",
@@ -26,7 +35,8 @@ const useStyles = makeStyles(theme => ({
     alignItems: "center",
     textAlign: "center",
     padding: theme.spacing(2),
-    gap: theme.spacing(2)
+    gap: theme.spacing(2),
+    [theme.breakpoints.down("xs")]: { padding: theme.spacing(1) }
   },
   extensionAction: {
     marginTop: theme.spacing(1)
@@ -87,8 +97,14 @@ const QrcodeModal = ({
   }, [whatsAppId, onClose, socketManager]);
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" scroll="paper">
-      <DialogContent>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="lg"
+      scroll="paper"
+      classes={{ paper: classes.dialogPaper }}
+    >
+      <DialogContent className={classes.dialogContent}>
         <Paper elevation={0} className={classes.content}>
           <Typography color="primary" gutterBottom>
             {i18n.t("qrCode.message")}
