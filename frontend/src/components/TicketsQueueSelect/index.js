@@ -16,7 +16,10 @@ const TicketsQueueSelect = ({
   };
 
   return (
-    <div style={{ width: 120, marginTop: -4 }}>
+    <div
+      className="fila-selecao-filas"
+      style={{ minWidth: 104, marginTop: -4 }}
+    >
       <FormControl fullWidth margin="dense">
         <Select
           multiple
@@ -35,7 +38,9 @@ const TicketsQueueSelect = ({
             },
             getContentAnchorEl: null
           }}
-          renderValue={() => i18n.t("ticketsQueueSelect.placeholder")}
+          renderValue={() =>
+            `${i18n.t("ticketsQueueSelect.placeholder")} (${selectedQueueIds.length})`
+          }
         >
           {userQueues?.length > 0 &&
             userQueues.map(queue => (

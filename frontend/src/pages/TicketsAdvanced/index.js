@@ -15,6 +15,7 @@ import TicketAdvancedLayout from "../../components/TicketAdvancedLayout";
 import { TicketsContext } from "../../context/Tickets/TicketsContext";
 
 import { i18n } from "../../translate/i18n";
+import "../../components/Ticket/rebrand-atendimentos.css";
 
 const useStyles = makeStyles(theme => ({
   header: {},
@@ -68,7 +69,7 @@ const TicketAdvanced = props => {
           variant="contained"
           color="primary"
         >
-          Selecionar Ticket
+          {i18n.t("rebrand.atendimentos.mobile.selectTicket")}
         </Button>
       </Box>
     );
@@ -96,9 +97,12 @@ const TicketAdvanced = props => {
           showLabels
           className={classes.root}
         >
-          <BottomNavigationAction label="Ticket" icon={<ChatIcon />} />
           <BottomNavigationAction
-            label="Atendimentos"
+            label={i18n.t("rebrand.atendimentos.mobile.ticket")}
+            icon={<ChatIcon />}
+          />
+          <BottomNavigationAction
+            label={i18n.t("rebrand.atendimentos.mobile.tickets")}
             icon={<QuestionAnswerIcon />}
           />
         </BottomNavigation>

@@ -13,6 +13,7 @@ import { BotaoIcone, useIdentidade } from "../interface";
 import { Search, PanelRight, Hash, Headphones, Radio, X } from "lucide-react";
 import { i18n } from "../../translate/i18n";
 import "../Conversa/conversa.css";
+import "./rebrand-atendimentos.css";
 import TicketHeader from "../TicketHeader";
 import TicketInfo from "../TicketInfo";
 import TicketActionButtons from "../TicketActionButtonsCustom";
