@@ -1,7 +1,7 @@
 .estrutura-app {
   padding: 10px;
   gap: 0;
-  background: var(--fundo-app, #f7f7f8);
+  background: var(--fundo-app, var(--ew-bg));
 }
 .estrutura-app--sem-header > main {
   min-height: 0;
@@ -17,9 +17,9 @@
 .estrutura-app > .MuiDrawer-docked > .MuiDrawer-paper {
   width: 100%;
   height: 100%;
-  border: 1px solid rgba(125, 125, 135, 0.2);
+  border: 1px solid var(--ew-border);
   border-radius: 18px;
-  box-shadow: 0 0 0 1px rgba(125, 125, 135, 0.025);
+  box-shadow: var(--ew-shadow-xs, none);
 }
 .estrutura-app > .MuiAppBar-root {
   top: 10px;
@@ -28,7 +28,7 @@
   margin: 0;
   width: calc(100% - var(--largura-nav) - 30px);
   border-radius: 18px;
-  border: 1px solid rgba(125, 125, 135, 0.2);
+  border: 1px solid var(--ew-border);
   overflow: visible;
 }
 .estrutura-app > .MuiAppBar-root > .MuiToolbar-root {
@@ -57,7 +57,7 @@
   text-decoration: none;
   opacity: 0.65;
   padding-left: 12px;
-  border-left: 1px solid rgba(125, 125, 135, 0.2);
+  border-left: 1px solid var(--ew-border);
 }
 .caminho-pagina strong {
   font-size: 13px;
@@ -76,7 +76,7 @@
   font-size: 11px;
   font-weight: 600;
   background: #416971;
-  color: white;
+  color: #fff;
 }
 .barra-ferramentas {
   z-index: 1500;

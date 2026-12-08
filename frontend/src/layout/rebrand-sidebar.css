@@ -1,0 +1,316 @@
+/* Navegação lateral: painel flutuante, grupos, itens e rodapé. */
+
+/* Painel (desktop fixo e gaveta móvel) */
+.ew-sb.MuiDrawer-paper {
+  background: var(--ew-surface);
+  color: var(--ew-text);
+  border: 1px solid var(--ew-border);
+  border-radius: 18px;
+  box-shadow: var(--ew-shadow-xs, none);
+  font-family: var(--ew-font-family, inherit);
+}
+.ew-sb--movel.MuiDrawer-paper {
+  position: fixed;
+  top: 10px;
+  bottom: 10px;
+  left: 10px;
+  height: auto;
+  width: min(260px, calc(100vw - 56px));
+  box-shadow: var(--ew-shadow-lg);
+  overflow-x: hidden;
+}
+.ew-sb-fundo .MuiBackdrop-root {
+  background: color-mix(in srgb, var(--ew-text) 32%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* Marca */
+.ew-sb-marca {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+  border-radius: 18px 18px 0 0;
+}
+.ew-sb-marca:focus-visible {
+  outline: 2px solid var(--ew-primary);
+  outline-offset: -4px;
+}
+
+/* Botão "Abrir atendimento" */
+.ew-sb .nav-abrir-atendimento.MuiButton-root {
+  margin: 4px 12px 8px;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: var(--ew-radius-sm);
+  background: var(--ew-primary);
+  color: var(--ew-on-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: none;
+  transition:
+    filter var(--ew-duration-fast) var(--ew-ease),
+    box-shadow var(--ew-duration-fast) var(--ew-ease),
+    transform var(--ew-duration-fast) var(--ew-ease);
+}
+.ew-sb .nav-abrir-atendimento.MuiButton-root:hover {
+  background: var(--ew-primary);
+  filter: brightness(0.96);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ew-primary) 28%, transparent);
+  transform: translateY(-1px);
+}
+.ew-sb .nav-abrir-atendimento.MuiButton-root:active {
+  transform: translateY(0);
+}
+
+/* Lista */
+.ew-sb-lista.MuiList-root {
+  flex: 1;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.ew-sb-grupo.MuiList-root {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ew-sb-titulo.MuiListSubheader-root {
+  position: static;
+  padding: 18px 12px 6px;
+  line-height: 18px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ew-muted);
+  background: transparent;
+}
+
+/* Itens */
+.ew-sb-item.MuiListItem-root {
+  position: relative;
+  min-height: 38px;
+  margin-bottom: 3px;
+  padding: 6px 10px;
+  border-radius: var(--ew-radius-sm);
+  color: var(--ew-muted);
+  background: transparent;
+  isolation: isolate;
+  transition: color var(--ew-duration-fast) var(--ew-ease);
+}
+/* Pílula do item ativo/hover: tinge e cresce de leve */
+.ew-sb-item.MuiListItem-root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ew-soft);
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--ew-duration-fast) var(--ew-ease),
+    transform var(--ew-duration-base) var(--ew-ease),
+    background-color var(--ew-duration-base) var(--ew-ease);
+}
+.ew-sb-item.MuiListItem-root:hover {
+  background: transparent;
+  color: var(--ew-text);
+}
+.ew-sb-item.MuiListItem-root:hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.ew-sb-item.MuiListItem-root.ativo {
+  color: var(--ew-primary);
+}
+.ew-sb-item.MuiListItem-root.ativo::before {
+  opacity: 1;
+  transform: scale(1);
+  background: color-mix(in srgb, var(--ew-primary) 9%, transparent);
+}
+.ew-sb-item .MuiListItemIcon-root {
+  min-width: 31px;
+  color: inherit;
+}
+.ew-sb-item .MuiListItemIcon-root svg {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.ew-sb-item .MuiListItemText-root {
+  margin: 0;
+  min-width: 0;
+}
+.ew-sb-item .MuiListItemText-primary {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ew-sb-item.ativo .MuiListItemText-primary {
+  font-weight: 600;
+}
+.ew-sb-seta.MuiSvgIcon-root {
+  margin-left: auto;
+  font-size: 16px;
+  transition: transform var(--ew-duration-base) var(--ew-ease);
+}
+.ew-sb-seta--aberta.MuiSvgIcon-root {
+  transform: rotate(180deg);
+}
+.ew-sb-sub.MuiList-root {
+  margin-left: 19px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--ew-border);
+}
+
+/* Marcadores (não lidas / problema de conexão). Com o menu aberto, o selo
+   sai do ícone e vai para a direita da linha, como no layout novo. */
+.ew-sb-item .MuiBadge-badge {
+  font-family: inherit;
+}
+.ew-sb-item .MuiBadge-dot {
+  width: 7px;
+  min-width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ew-danger);
+}
+.ew-sb-item .MuiBadge-colorError {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ew-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.ew-sb-item--aberto .MuiBadge-root {
+  position: static;
+}
+.ew-sb-item--aberto .MuiBadge-badge {
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%) scale(1);
+  transform-origin: center;
+}
+.ew-sb-item--aberto .MuiBadge-badge.MuiBadge-invisible {
+  transform: translateY(-50%) scale(0);
+}
+
+/* Rodapé: ferramentas e usuário */
+.ew-sb .nav-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-top: 1px solid var(--ew-border);
+  color: var(--ew-muted);
+}
+.ew-sb .nav-ferramentas .MuiIconButton-root {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 50%;
+  color: var(--ew-muted);
+  transition:
+    background-color var(--ew-duration-fast) var(--ew-ease),
+    color var(--ew-duration-fast) var(--ew-ease);
+}
+.ew-sb .nav-ferramentas .MuiIconButton-root:hover {
+  background: var(--ew-soft);
+  color: var(--ew-text);
+}
+.ew-sb .nav-ferramentas .MuiIconButton-root.Mui-disabled {
+  opacity: 0.45;
+}
+.ew-sb .nav-ferramentas svg {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.ew-sb .nav-perfil.MuiButton-root {
+  width: 100%;
+  padding: 14px 16px;
+  min-height: 72px;
+  border-top: 1px solid var(--ew-border);
+  border-radius: 0 0 18px 18px;
+  justify-content: flex-start;
+  text-align: left;
+  text-transform: none;
+  color: var(--ew-text);
+  transition: background-color var(--ew-duration-fast) var(--ew-ease);
+}
+.ew-sb .nav-perfil.MuiButton-root:hover {
+  background: var(--ew-soft);
+}
+.ew-sb .nav-perfil .MuiTypography-body2 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ew-text);
+}
+.ew-sb .nav-perfil .MuiTypography-caption {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ew-muted);
+}
+
+/* Botão de menu (hambúrguer) no celular */
+.ew-sb-hamburguer.MuiIconButton-root {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ew-border);
+  border-radius: 12px;
+  background: var(--ew-surface);
+  color: var(--ew-text);
+  box-shadow: var(--ew-shadow-sm);
+  transition:
+    background-color var(--ew-duration-fast) var(--ew-ease),
+    transform var(--ew-duration-fast) var(--ew-ease);
+}
+.ew-sb-hamburguer.MuiIconButton-root:hover {
+  background: var(--ew-soft);
+}
+.ew-sb-hamburguer.MuiIconButton-root:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ew-sb.MuiDrawer-paper,
+  .ew-sb *,
+  .ew-sb *::before,
+  .ew-sb-item.MuiListItem-root,
+  .ew-sb-item.MuiListItem-root::before,
+  .ew-sb-hamburguer.MuiIconButton-root {
+    transition: none !important;
+    animation: none !important;
+  }
+  .ew-sb .nav-abrir-atendimento.MuiButton-root:hover,
+  .ew-sb-hamburguer.MuiIconButton-root:active {
+    transform: none;
+  }
+}
+
+/* Celular: reserva espaço para o botão de menu flutuante */
+@media (max-width: 599px) {
+  .estrutura-app > main {
+    padding-top: 50px;
+  }
+}
