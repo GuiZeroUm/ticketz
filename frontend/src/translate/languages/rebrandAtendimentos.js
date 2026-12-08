@@ -2,8 +2,6 @@
 // Mantenha as mesmas chaves em todos os idiomas.
 
 const pt = {
-  callUnavailableOfficial:
-    "Ainda não disponível para conexões via API Oficial da Meta.",
   mobile: {
     ticket: "Conversa",
     tickets: "Atendimentos",
@@ -11,8 +9,6 @@ const pt = {
   }
 };
 const pt_PT = {
-  callUnavailableOfficial:
-    "Ainda não disponível para conexões via API Oficial da Meta.",
   mobile: {
     ticket: "Conversa",
     tickets: "Atendimentos",
@@ -20,8 +16,6 @@ const pt_PT = {
   }
 };
 const en = {
-  callUnavailableOfficial:
-    "Not yet available for connections via the official Meta API.",
   mobile: {
     ticket: "Chat",
     tickets: "Tickets",
@@ -29,8 +23,6 @@ const en = {
   }
 };
 const es = {
-  callUnavailableOfficial:
-    "Aún no disponible para conexiones mediante la API oficial de Meta.",
   mobile: {
     ticket: "Conversación",
     tickets: "Atenciones",
@@ -38,8 +30,6 @@ const es = {
   }
 };
 const fr = {
-  callUnavailableOfficial:
-    "Pas encore disponible pour les connexions via l'API officielle de Meta.",
   mobile: {
     ticket: "Conversation",
     tickets: "Tickets",
@@ -47,8 +37,6 @@ const fr = {
   }
 };
 const de = {
-  callUnavailableOfficial:
-    "Für Verbindungen über die offizielle Meta-API noch nicht verfügbar.",
   mobile: {
     ticket: "Chat",
     tickets: "Tickets",
@@ -56,8 +44,6 @@ const de = {
   }
 };
 const it = {
-  callUnavailableOfficial:
-    "Non ancora disponibile per le connessioni tramite l'API ufficiale di Meta.",
   mobile: {
     ticket: "Conversazione",
     tickets: "Ticket",
@@ -65,8 +51,6 @@ const it = {
   }
 };
 const id = {
-  callUnavailableOfficial:
-    "Belum tersedia untuk koneksi melalui API resmi Meta.",
   mobile: {
     ticket: "Percakapan",
     tickets: "Tiket",

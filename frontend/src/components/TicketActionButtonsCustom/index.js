@@ -68,11 +68,11 @@ const TicketActionButtonsCustom = ({
   const isGroupConversation =
     ticket.isGroup && ticket.contact?.groupMode !== "ticket";
   // Ligacao depende da sessao nao oficial: na API oficial fica visivel e desabilitada.
-  // Nao depende de wavoipAvailable(): a API oficial nunca tem ligacao, entao o
-  // botao aparece desabilitado mesmo quando a ligacao nao oficial esta desligada.
   const callUnavailableOfficial =
     !isGroupConversation &&
+    wavoipAvailable() &&
     isOfficialApiConnection(ticket.whatsapp) &&
+    !ticket.whatsapp?.wavoip?.token &&
     !ticket.contact?.isGroup;
 
   const customTheme = createTheme({
@@ -174,7 +174,7 @@ const TicketActionButtonsCustom = ({
 
           {callUnavailableOfficial && (
             <Tooltip
-              title={i18n.t("rebrand.atendimentos.callUnavailableOfficial")}
+              title={i18n.t("connections.toolTips.notAvailableOfficial")}
             >
               <span className="ew-rebrand-indisponivel">
                 <IconButton
