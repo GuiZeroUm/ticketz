@@ -564,4 +564,12 @@
   .ew-sign-in .ew-li-submit::after {
     display: none;
   }
+  /* Sem animacao, os elementos de entrada precisam ficar no estado final. */
+  .ew-sign-in .animate-element,
+  .ew-sign-in .animate-slide-right,
+  .ew-sign-in .animate-testimonial {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
 }
