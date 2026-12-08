@@ -2,7 +2,7 @@ import ThemeSelector from "../../components/ThemeSelector";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { MenuItem, Menu, IconButton, useTheme } from "@material-ui/core";
-import { Globe2 } from "lucide-react";
+import { Globe } from "lucide-react";
 import { i18n } from "../../translate/i18n";
 import { messages } from "../../translate/languages";
 import { AuthContext } from "../../context/Auth/AuthContext";
@@ -210,26 +210,23 @@ export default function Login() {
         onGoogleSignIn={google.ready ? google.start : undefined}
         authContent={
           google.callback ? (
-            <div className="space-y-5" aria-busy={google.busy}>
+            <div className="ew-li-flow" aria-busy={google.busy}>
               {google.busy && (
-                <p role="status" className="text-muted-foreground">
+                <p role="status" className="ew-li-status">
                   {i18n.t("socialLogin.loading")}
                 </p>
               )}
               {google.error && (
-                <p
-                  role="alert"
-                  className="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-200"
-                >
+                <p role="alert" className="ew-li-alert">
                   {google.error}
                 </p>
               )}
               {google.legal && (
-                <form onSubmit={google.accept} className="space-y-5">
-                  <p className="text-sm text-muted-foreground">
+                <form onSubmit={google.accept} className="ew-li-form">
+                  <p className="ew-li-subtitle">
                     {i18n.t("socialLogin.legalDescription")}
                   </p>
-                  <label className="flex items-start gap-3 text-sm">
+                  <label className="ew-li-check ew-li-check--top">
                     <input
                       type="checkbox"
                       required
@@ -238,12 +235,11 @@ export default function Login() {
                       onChange={event =>
                         google.setAccepted(event.target.checked)
                       }
-                      className="mt-1 accent-orange-600"
                     />
                     <span>
                       {i18n.t("socialLogin.accept")}{" "}
                       <a
-                        className="text-primary underline"
+                        className="ew-li-link"
                         href="https://espacowhats.com.br/termos/"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -252,7 +248,7 @@ export default function Login() {
                       </a>{" "}
                       {i18n.t("socialLogin.and")}{" "}
                       <a
-                        className="text-primary underline"
+                        className="ew-li-link"
                         href="https://espacowhats.com.br/privacidade/"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -265,17 +261,14 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={!google.accepted || google.busy}
-                    className="w-full rounded-2xl bg-primary py-4 font-medium text-primary-foreground disabled:opacity-60"
+                    className="ew-li-submit"
                   >
                     {i18n.t("login.buttons.continue")}
                   </button>
                 </form>
               )}
               <div id="clerk-captcha" />
-              <RouterLink
-                to="/login"
-                className="inline-block text-sm text-primary hover:underline"
-              >
+              <RouterLink to="/login" className="ew-li-link">
                 {i18n.t("socialLogin.back")}
               </RouterLink>
             </div>
@@ -305,7 +298,7 @@ export default function Login() {
                 aria-label={i18n.t("mainDrawer.appBar.i18n.language")}
                 aria-haspopup="menu"
               >
-                <Globe2 size={20} />
+                <Globe size={18} />
               </IconButton>
               <ThemeSelector />
             </div>

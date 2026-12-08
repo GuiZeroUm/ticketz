@@ -8,18 +8,51 @@
 .login-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 .login-tools .MuiIconButton-root {
-  color: var(--login-muted);
-  padding: 9px;
+  color: var(--li-text, var(--login-muted));
+  padding: 7px;
+  border-radius: 10px;
+  transition: background-color var(--ew-duration-fast, 120ms)
+    var(--ew-ease, ease);
+}
+.login-tools .MuiIconButton-root:hover {
+  background: color-mix(in srgb, var(--li-text, currentColor) 7%, transparent);
+}
+/* Nome padrao fica so para leitores de tela: o simbolo ja identifica a marca. */
+.login-toolbar--default .login-brand-logo span,
+.login-brand-content--default .login-brand-logo span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.login-toolbar-wordmark {
+  display: none;
+  width: 150px;
+  height: auto;
+}
+@media (max-width: 600px) {
+  .login-toolbar--wordmark .login-brand-logo {
+    display: none;
+  }
+  .login-toolbar--wordmark .login-toolbar-wordmark {
+    display: block;
+  }
 }
 .login-register {
   display: block;
   text-align: center;
-  margin-top: 24px;
   font-size: 13px;
-  color: var(--login-accent);
+  color: var(--ew-link, var(--login-accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .login-register {
+  color: color-mix(in srgb, var(--li-primary, var(--login-accent)) 55%, #fff);
 }
 .login-footer {
   display: flex;
@@ -48,6 +81,7 @@
   background: transparent;
 }
 .login-brand-panel--preview {
+  --li-surface: #fafafa;
   min-height: 400px;
   border-radius: 18px;
   overflow: hidden;
@@ -60,31 +94,43 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 16%);
 }
-.login-brand-panel--preview .login-brand-visual {
-  mask-image: none;
-}
+/* Imagem nítida com véu da superficie da esquerda para a direita. */
 .login-reveal-shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, #ffffff70, #ffffffc2 42%, #ffffffad);
+  background: linear-gradient(
+    90deg,
+    var(--li-surface, var(--ew-surface)) 0%,
+    color-mix(in srgb, var(--li-surface, var(--ew-surface)) 55%, transparent)
+      25%,
+    color-mix(in srgb, var(--li-surface, var(--ew-surface)) 25%, transparent)
+      60%,
+    transparent 100%
+  );
+}
+/* Mantem a foto nitida como no layout; o vidro fosco fica so como textura. */
+.login-brand-visual [data-renderer="webgl"] canvas {
+  opacity: 0.35 !important;
+}
+.login-brand-panel--preview .login-reveal-shade {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--li-surface) 35%, transparent),
+    color-mix(in srgb, var(--li-surface) 70%, transparent)
+  );
 }
 .login-brand-panel--reveal {
   --login-ink: #242426;
-  --login-muted: #4f4f55;
+  --login-muted: #45454c;
 }
 .login-brand-panel--reveal[data-theme="dark"] {
   --login-ink: #fff;
   --login-muted: #f0eeee;
 }
-.login-brand-panel--reveal[data-theme="dark"] .login-reveal-shade {
-  background: linear-gradient(180deg, #15151520, #15151588 42%, #15151599);
-}
 .login-brand-panel--reveal .login-brand-content {
   pointer-events: none;
-  padding-left: 64px;
 }
 .login-brand-panel--reveal[data-theme="dark"] .login-brand-content {
   text-shadow: 0 2px 14px #0005;
@@ -121,8 +167,23 @@
   position: relative;
   text-align: center;
   width: 100%;
-  max-width: 570px;
-  padding: 80px 38px;
+  max-width: 460px;
+  padding: var(--ew-space-4, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  animation: loginBrandIn 0.9s var(--ew-ease, ease) 0.2s both;
+}
+@keyframes loginBrandIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .login-brand-logo {
   display: flex;
@@ -136,9 +197,10 @@
   max-height: 80px;
 }
 .login-brand-logo img[src$="espaco-whats.png"] {
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
+  width: 80px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
 }
 .login-brand-logo span {
   font-size: 36px;
@@ -156,33 +218,38 @@
   max-height: 34px;
 }
 .login-brand-logo--compact img[src$="espaco-whats.png"] {
-  width: 29px;
-  height: 29px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
 }
 .login-brand-logo--compact span {
   font-size: 16px;
   white-space: nowrap;
 }
 .login-brand-content h2 {
-  font-size: clamp(28px, 2.5vw, 36px);
-  letter-spacing: -0.035em;
-  line-height: 1.28;
+  font-size: 34px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   font-weight: 500;
-  margin: 38px 0 24px;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .login-brand-content p {
   color: var(--login-muted, #747477);
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.6;
   max-width: 420px;
-  margin: auto;
+  margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 .login-brand-line {
-  display: none;
+  display: block;
+  width: 56px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ew-accent);
 }
 .login-brand-lines {
   position: absolute;
@@ -223,7 +290,6 @@
 }
 .login-brand-panel--preview .login-brand-content h2 {
   font-size: 27px;
-  margin-top: 26px;
 }
 .login-brand-panel--preview .login-brand-content p {
   font-size: 14px;
@@ -232,15 +298,16 @@
   font-size: 26px;
 }
 @media (max-width: 960px) {
-  .login-brand-content {
-    padding: 64px 30px;
+  .login-brand-content h2 {
+    font-size: 28px;
   }
   .login-brand-panel .login-brand-logo span {
     font-size: 28px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .login-brand-panel * {
+  .login-brand-panel *,
+  .login-tools .MuiIconButton-root {
     animation: none !important;
     transition: none !important;
   }

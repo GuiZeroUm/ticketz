@@ -52,15 +52,11 @@ export const GlassInputWrapper = ({
   children
 }: {
   children: React.ReactNode;
-}) => (
-  <div className="rounded-2xl border border-border bg-foreground/5 backdrop-blur-sm transition-colors focus-within:border-primary/70 focus-within:bg-primary/5">
-    {children}
-  </div>
-);
+}) => <div className="ew-li-field">{children}</div>;
 
 function GoogleIcon() {
   return (
-    <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 48 48" className="ew-li-provider-icon" aria-hidden="true">
       <path
         fill="#EA4335"
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -83,7 +79,7 @@ function GoogleIcon() {
 
 function MicrosoftIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="ew-li-provider-icon" aria-hidden="true">
       <path fill="#f35325" d="M2 2h9v9H2z" />
       <path fill="#81bc06" d="M13 2h9v9h-9z" />
       <path fill="#05a6f0" d="M2 13h9v9H2z" />
@@ -153,8 +149,7 @@ export function SignInPage({
   const [showPassword, setShowPassword] = useState(false);
   const label = (key: string, translation: string) =>
     labels[key] ?? i18n.t(translation);
-  const inputClass =
-    "w-full bg-transparent text-sm p-4 rounded-2xl focus:outline-none disabled:opacity-60";
+  const inputClass = "ew-li-input";
 
   const passwordField = (
     name: "password" | "newPassword" | "confirmPassword",
@@ -162,20 +157,17 @@ export function SignInPage({
     delay: string
   ) => (
     <div className={`animate-element ${delay}`}>
-      <label
-        htmlFor={name}
-        className="text-sm font-medium text-muted-foreground"
-      >
+      <label htmlFor={name} className="ew-li-label">
         {label(name, `login.form.${name}`)}
       </label>
       <GlassInputWrapper>
-        <div className="relative">
+        <div className="ew-li-input-wrap">
           <input
             id={name}
             name={name}
             type={showPassword ? "text" : "password"}
             placeholder={label(name, `login.form.${name}`)}
-            className={`${inputClass} pr-12`}
+            className={`${inputClass} ew-li-input--toggle`}
             value={values?.[name]}
             onChange={onFieldChange}
             required={required}
@@ -195,7 +187,7 @@ export function SignInPage({
             type="button"
             disabled={busy}
             onClick={() => setShowPassword(current => !current)}
-            className="absolute inset-y-0 right-3 flex items-center disabled:opacity-50"
+            className="ew-li-eye"
             aria-label={label(
               showPassword ? "hidePassword" : "showPassword",
               `loginExperience.${showPassword ? "hidePassword" : "showPassword"}`
@@ -203,18 +195,15 @@ export function SignInPage({
             aria-pressed={showPassword}
           >
             {showPassword ? (
-              <EyeOff className="w-5 h-5 text-muted-foreground hover:text-foreground transition-colors" />
+              <EyeOff size={20} aria-hidden="true" />
             ) : (
-              <Eye className="w-5 h-5 text-muted-foreground hover:text-foreground transition-colors" />
+              <Eye size={20} aria-hidden="true" />
             )}
           </button>
         </div>
       </GlassInputWrapper>
       {name === "confirmPassword" && (
-        <p
-          id="password-strength-hint"
-          className="mt-2 text-xs text-muted-foreground"
-        >
+        <p id="password-strength-hint" className="ew-li-hint ew-li-hint--below">
           {label("passwordStrength", "login.form.passwordStrength")}
         </p>
       )}
@@ -227,34 +216,36 @@ export function SignInPage({
     {
       name: "Apple",
       action: onAppleSignIn,
-      icon: <FaApple className="h-5 w-5 shrink-0" aria-hidden="true" />
+      icon: <FaApple className="ew-li-provider-icon" aria-hidden="true" />
     }
   ];
   const socialUnavailable = providers.every(provider => !provider.action);
 
   return (
     <div
-      className={`ew-sign-in${dark ? " dark" : ""}${className ? ` ${className}` : ""}`}
+      className={`ew-sign-in${dark ? " dark" : ""} ew-motion${className ? ` ${className}` : ""}`}
       role="main"
       style={style}
     >
-      <div className="min-h-[100dvh] flex flex-col md:flex-row font-geist w-full">
-        <section className="ew-sign-in-form flex-1 flex items-center justify-center p-8 relative">
-          <div className="w-full max-w-md">
+      <div className="ew-li-layout">
+        <section className="ew-sign-in-form">
+          <div className="ew-li-shell">
             {toolbar && (
-              <div className="ew-sign-in-toolbar mb-12">{toolbar}</div>
+              <div className="ew-sign-in-toolbar animate-element">
+                {toolbar}
+              </div>
             )}
-            <div className="flex flex-col gap-6">
-              <h1 className="animate-element animate-delay-100 text-4xl md:text-5xl font-semibold leading-tight">
+            <div className="ew-li-stack">
+              <h1 className="ew-li-title animate-element animate-delay-100">
                 {title ?? i18n.t("loginExperience.welcome")}
               </h1>
-              <p className="animate-element animate-delay-200 text-muted-foreground">
+              <p className="ew-li-subtitle animate-element animate-delay-200">
                 {description ?? i18n.t("loginExperience.emailHint")}
               </p>
               {authContent ?? (
                 <>
                   <form
-                    className="space-y-5"
+                    className="ew-li-form"
                     aria-label={i18n.t("login.title")}
                     aria-busy={busy}
                     onSubmit={event => {
@@ -264,10 +255,7 @@ export function SignInPage({
                   >
                     {step === "email" ? (
                       <div className="animate-element animate-delay-300">
-                        <label
-                          htmlFor="email"
-                          className="text-sm font-medium text-muted-foreground"
-                        >
+                        <label htmlFor="email" className="ew-li-label">
                           {label("email", "login.form.email")}
                         </label>
                         <GlassInputWrapper>
@@ -286,13 +274,15 @@ export function SignInPage({
                         </GlassInputWrapper>
                       </div>
                     ) : (
-                      <div className="animate-element animate-delay-300 flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span className="break-all">{values?.email}</span>
+                      <div className="ew-li-identity animate-element animate-delay-300">
+                        <span className="ew-li-identity-email">
+                          {values?.email}
+                        </span>
                         {onChangeEmail && (
                           <button
                             type="button"
                             disabled={busy}
-                            className="text-primary hover:underline disabled:opacity-50"
+                            className="ew-li-text-button"
                             onClick={() => {
                               setShowPassword(false);
                               onChangeEmail();
@@ -324,7 +314,7 @@ export function SignInPage({
                       )
                     )}
                     {step === "email" && (
-                      <p className="animate-element animate-delay-500 text-xs text-muted-foreground">
+                      <p className="ew-li-hint animate-element animate-delay-500">
                         {label(
                           "firstAccessHint",
                           "loginExperience.firstAccessHint"
@@ -332,9 +322,9 @@ export function SignInPage({
                       </p>
                     )}
                     {(onRememberMeChange || onResetPassword) && (
-                      <div className="animate-element animate-delay-500 flex items-center justify-between gap-4 text-sm">
+                      <div className="ew-li-options animate-element animate-delay-500">
                         {onRememberMeChange && (
-                          <label className="flex items-center gap-2">
+                          <label className="ew-li-check">
                             <input
                               type="checkbox"
                               name="rememberMe"
@@ -353,7 +343,7 @@ export function SignInPage({
                             type="button"
                             onClick={onResetPassword}
                             disabled={busy}
-                            className="text-primary hover:underline"
+                            className="ew-li-text-button"
                           >
                             {label(
                               "resetPassword",
@@ -364,31 +354,28 @@ export function SignInPage({
                       </div>
                     )}
                     {error && (
-                      <p
-                        role="alert"
-                        className="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-200"
-                      >
+                      <p role="alert" className="ew-li-alert">
                         {error}
                       </p>
                     )}
                     <button
                       type="submit"
                       disabled={busy || submitDisabled}
-                      className="animate-element animate-delay-600 w-full rounded-2xl bg-primary py-4 font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="ew-li-submit animate-element animate-delay-600"
                     >
                       {busy
                         ? label("loading", "loginExperience.loading")
                         : (submitLabel ?? i18n.t("login.buttons.submit"))}
                     </button>
                   </form>
-                  <div className="animate-element animate-delay-700 relative flex items-center justify-center">
-                    <span className="w-full border-t border-border" />
-                    <span className="px-4 text-sm text-muted-foreground bg-background absolute">
+                  <div className="ew-li-divider animate-element animate-delay-700">
+                    <span className="ew-li-divider-line" />
+                    <span className="ew-li-divider-label">
                       {label("socialDivider", "loginExperience.socialDivider")}
                     </span>
                   </div>
                   <div
-                    className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+                    className="ew-li-providers"
                     aria-describedby={
                       socialUnavailable ? "social-coming-soon" : undefined
                     }
@@ -399,7 +386,7 @@ export function SignInPage({
                         type="button"
                         onClick={provider.action}
                         disabled={busy || !provider.action}
-                        className="animate-element animate-delay-800 w-full flex items-center justify-center gap-3 border border-border rounded-2xl py-4 text-sm hover:bg-secondary transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                        className="ew-li-provider animate-element animate-delay-800"
                       >
                         {provider.icon}
                         {provider.name}
@@ -409,19 +396,19 @@ export function SignInPage({
                   {socialUnavailable && (
                     <p
                       id="social-coming-soon"
-                      className="animate-element animate-delay-900 text-center text-xs text-muted-foreground"
+                      className="ew-li-hint ew-li-hint--center animate-element animate-delay-900"
                     >
                       {label("socialSoon", "loginExperience.socialSoon")}
                     </p>
                   )}
                   {registration ??
                     (onCreateAccount && (
-                      <p className="animate-element animate-delay-900 text-center text-sm text-muted-foreground">
+                      <p className="ew-li-register animate-element animate-delay-900">
                         <button
                           type="button"
                           onClick={onCreateAccount}
                           disabled={busy}
-                          className="text-primary hover:underline"
+                          className="ew-li-text-button"
                         >
                           {label("createAccount", "login.buttons.register")}
                         </button>
@@ -434,12 +421,10 @@ export function SignInPage({
           </div>
         </section>
         {hero ? (
-          <section className="ew-sign-in-hero hidden md:flex flex-1 relative">
-            {hero}
-          </section>
+          <section className="ew-sign-in-hero ew-li-hero">{hero}</section>
         ) : (
           heroImageSrc && (
-            <section className="ew-sign-in-hero hidden md:block flex-1 relative p-4">
+            <section className="ew-sign-in-hero ew-li-hero ew-li-hero--image">
               <div
                 className="animate-slide-right animate-delay-300 absolute inset-4 rounded-3xl bg-cover bg-center"
                 style={{ backgroundImage: `url(${heroImageSrc})` }}
