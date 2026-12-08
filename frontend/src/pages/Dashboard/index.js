@@ -2,6 +2,7 @@ import StardewEmblem from "../../components/StardewEmblem";
 import React, { useState, useEffect, useContext } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
+  Download,
   RefreshCw,
   LayoutDashboard,
   Radio,
@@ -22,7 +23,7 @@ import TextField from "@material-ui/core/TextField";
 import { makeStyles } from "@material-ui/core/styles";
 import { toast } from "react-toastify";
 
-import TableAttendantsStatus from "../../components/Dashboard/TableAttendantsStatus";
+import TabelaDesempenho from "./TabelaDesempenho";
 
 import { isEmpty } from "lodash";
 import moment from "moment";
@@ -220,13 +221,18 @@ const Dashboard = () => {
     return (
       <>
         <Grid item xs={12} sm={6} md={4}>
-          <FormControl className={classes.selectContainer}>
+          <FormControl
+            variant="outlined"
+            size="small"
+            className={classes.selectContainer}
+          >
             <InputLabel id="period-selector-label">
               {i18n.t("dashboard.filter.period")}
             </InputLabel>
             <Select
               labelId="period-selector-label"
               id="period-selector"
+              label={i18n.t("dashboard.filter.period")}
               value={period}
               onChange={e => handleChangePeriod(e.target.value)}
             >
@@ -255,6 +261,8 @@ const Dashboard = () => {
               <TextField
                 label={i18n.t("dashboard.date.start")}
                 type="datetime-local"
+                variant="outlined"
+                size="small"
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
                 onBlur={fetchData}
@@ -268,6 +276,8 @@ const Dashboard = () => {
               <TextField
                 label={i18n.t("dashboard.date.end")}
                 type="datetime-local"
+                variant="outlined"
+                size="small"
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
                 onBlur={fetchData}
@@ -289,7 +299,7 @@ const Dashboard = () => {
 
   return (
     <div
-      className="ew-ui pagina-painel sv-operations sv-screen-dashboard"
+      className="ew-ui ew-motion pagina-painel sv-operations sv-screen-dashboard"
       style={identidade}
     >
       <header className="painel-cabecalho">
@@ -298,20 +308,23 @@ const Dashboard = () => {
           titulo={i18n.t("redesign.visaoGeral")}
           descricao={i18n.t("redesign.descricaoPainel")}
         />
-        <Botao onClick={() => setReportOpen(true)}>
-          {i18n.t("dashboard.contactReport.button", {
-            defaultValue: "Exportar contatos"
-          })}
-        </Botao>
-        <Botao
-          onClick={() => {
-            fetchData();
-            updateStatus();
-          }}
-        >
-          <RefreshCw size={16} />
-          {i18n.t("visual.atualizar")}
-        </Botao>
+        <div className="painel-acoes">
+          <Botao onClick={() => setReportOpen(true)}>
+            <Download size={16} aria-hidden="true" />
+            {i18n.t("dashboard.contactReport.button", {
+              defaultValue: "Exportar contatos"
+            })}
+          </Botao>
+          <Botao
+            onClick={() => {
+              fetchData();
+              updateStatus();
+            }}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {i18n.t("visual.atualizar")}
+          </Botao>
+        </div>
       </header>
       <ContactFlowReportDialog
         open={reportOpen}
@@ -382,7 +395,7 @@ const Dashboard = () => {
                 ticketCounters={ticketsData.ticketCounters}
               />
             </section>
-            <section className="painel-card">
+            <section className="painel-card painel-filas">
               <h2>{i18n.t("visual.filasAgora")}</h2>
               <p>{i18n.t("visual.distribuicaoFilas")}</p>
               <div className="painel-rosca">
@@ -402,7 +415,7 @@ const Dashboard = () => {
           </div>
           <section className="painel-card painel-tabela">
             <h2>{i18n.t("visual.desempenho")}</h2>
-            <TableAttendantsStatus
+            <TabelaDesempenho
               attendants={usersData.userReport || []}
               loading={loadingUsers}
             />
@@ -428,7 +441,7 @@ const Dashboard = () => {
           <FilasAoVivo abertas={openedChartData} pendentes={pendingChartData} />
           <section className="painel-card painel-tabela">
             <h2>{i18n.t("visual.atendentes")}</h2>
-            <TableAttendantsStatus
+            <TabelaDesempenho
               attendants={usersData.userReport || []}
               loading={loadingUsers}
             />
@@ -437,7 +450,7 @@ const Dashboard = () => {
         <Tabs.Content value="desempenho">
           <section className="painel-card painel-tabela">
             <h2>{i18n.t("visual.desempenho")}</h2>
-            <TableAttendantsStatus
+            <TabelaDesempenho
               attendants={usersData.userReport || []}
               loading={loadingUsers}
             />
