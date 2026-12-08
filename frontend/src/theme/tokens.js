@@ -32,6 +32,8 @@ const colors = {
 const brand = {
   primary: "#024BF4",
   primaryHover: "#003BD1",
+  // Variante mais clara para manter contraste sobre fundos escuros.
+  primaryDark: "#3D7BFF",
   accent: "#FF6B00",
   success: "#16A34A",
   warning: "#F59E0B",

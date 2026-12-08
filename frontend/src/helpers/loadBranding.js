@@ -1,4 +1,5 @@
 import { getBackendURL } from "../services/config";
+import tokens from "../theme/tokens";
 
 // Aplica a identidade visual (cores, logos, nome) no tema.
 //
@@ -38,8 +39,8 @@ export const loadBranding = async (setters, fetchSetting) => {
     read("appName")
   ]);
 
-  setters.setPrimaryColorLight(primaryColorLight || "#C2480A");
-  setters.setPrimaryColorDark(primaryColorDark || "#FF8A43");
+  setters.setPrimaryColorLight(primaryColorLight || tokens.brand.primary);
+  setters.setPrimaryColorDark(primaryColorDark || tokens.brand.primaryDark);
   setters.setAppLogoLight(
     appLogoLight ? toPublicUrl(appLogoLight) : defaultLogoLight
   );
