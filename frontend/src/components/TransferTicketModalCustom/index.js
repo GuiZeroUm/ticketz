@@ -28,6 +28,7 @@ import {
   filterTransferQueues,
   shouldShowConnectionSelection
 } from "./transferOptions";
+import "./transferir.css";
 
 const useStyles = makeStyles(theme => ({
   field: {
@@ -190,15 +191,22 @@ const TransferTicketModalCustom = ({
 
   return (
     <Dialog
-      className="conversa-dialogo"
+      className="conversa-dialogo transferir-dialogo"
       open={modalOpen}
       onClose={handleClose}
       maxWidth="sm"
       fullWidth
     >
       <form onSubmit={handleSaveTicket}>
-        <DialogTitle>{i18n.t("transferTicketModal.title")}</DialogTitle>
-        <DialogContent dividers>
+        <DialogTitle disableTypography className="transferir-cabecalho">
+          <Typography component="h2" variant="h6" className="transferir-titulo">
+            {i18n.t("transferTicketModal.title")}
+          </Typography>
+          <Typography variant="body2" className="transferir-lead">
+            {i18n.t("rebrand.atendimentos.transfer.lead")}
+          </Typography>
+        </DialogTitle>
+        <DialogContent className="transferir-corpo">
           {loadingOptions ? (
             <div className={classes.loading}>
               <CircularProgress size={28} />
@@ -208,6 +216,7 @@ const TransferTicketModalCustom = ({
               {showConnectionSelection && (
                 <FormControl
                   variant="outlined"
+                  margin="dense"
                   className={classes.field}
                   required
                 >
@@ -256,6 +265,7 @@ const TransferTicketModalCustom = ({
 
               <FormControl
                 variant="outlined"
+                margin="dense"
                 className={classes.field}
                 required
               >
@@ -278,6 +288,7 @@ const TransferTicketModalCustom = ({
               {!hideUserSelection && (
                 <Autocomplete
                   className={classes.field}
+                  size="small"
                   getOptionLabel={option => `${option.name}`}
                   onChange={(_event, newValue) => {
                     setSelectedUser(newValue);
@@ -321,7 +332,7 @@ const TransferTicketModalCustom = ({
             </>
           )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions className="transferir-rodape">
           <Button
             onClick={handleClose}
             color="secondary"

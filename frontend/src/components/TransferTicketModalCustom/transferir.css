@@ -1,0 +1,212 @@
+/* Modal de transferir atendimento no visual novo. So aparencia; usa --ew-*.
+   Fora do tema stardew, que tem folha propria. */
+
+html:not([data-theme="stardew"]) .transferir-dialogo .MuiBackdrop-root {
+  background-color: var(--ew-overlay);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+html:not([data-theme="stardew"]) .transferir-dialogo .MuiDialog-paper {
+  max-width: 520px;
+  border-radius: var(--ew-radius-xl);
+  background: var(--ew-surface);
+  color: var(--ew-text);
+  box-shadow:
+    0 0 0 1px var(--ew-border),
+    var(--ew-shadow-lg);
+  font-family: var(--ew-font-family);
+  overflow: hidden;
+}
+
+/* Cabecalho */
+html:not([data-theme="stardew"]) .transferir-dialogo .transferir-cabecalho {
+  padding: var(--ew-space-3) var(--ew-space-3) 0;
+}
+html:not([data-theme="stardew"]) .transferir-dialogo .transferir-titulo {
+  margin: 0;
+  font-family: var(--ew-font-family);
+  font-size: var(--ew-font-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ew-text);
+}
+html:not([data-theme="stardew"]) .transferir-dialogo .transferir-lead {
+  margin-top: var(--ew-space-0_5);
+  font-family: var(--ew-font-family);
+  font-size: var(--ew-font-base);
+  line-height: 1.5;
+  color: var(--ew-muted);
+}
+
+/* Corpo */
+html:not([data-theme="stardew"]) .transferir-dialogo .transferir-corpo {
+  padding: var(--ew-space-2) var(--ew-space-3) var(--ew-space-3);
+  border: 0;
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-corpo
+  > .MuiFormControl-root,
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-corpo
+  > .MuiAutocomplete-root {
+  margin: 0 0 var(--ew-space-2);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-corpo
+  > :last-child {
+  margin-bottom: 0;
+}
+html:not([data-theme="stardew"]) .transferir-dialogo .MuiOutlinedInput-root {
+  border-radius: var(--ew-radius-md);
+  background: var(--ew-surface);
+  font-size: var(--ew-font-md);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ew-border);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiOutlinedInput-root:hover:not(.Mui-focused):not(.Mui-disabled)
+  .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ew-border-strong);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiOutlinedInput-root.Mui-focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ew-primary) 16%, transparent);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiOutlinedInput-root.Mui-focused
+  .MuiOutlinedInput-notchedOutline {
+  border-width: 1px;
+  border-color: var(--ew-primary);
+}
+html:not([data-theme="stardew"]) .transferir-dialogo .MuiInputLabel-outlined {
+  color: var(--ew-muted);
+  font-size: var(--ew-font-md);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiInputLabel-outlined.Mui-focused {
+  color: var(--ew-text);
+}
+html:not([data-theme="stardew"]) .transferir-dialogo .MuiSelect-icon {
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .MuiTypography-caption.MuiTypography-colorTextSecondary {
+  margin-top: var(--ew-space-1);
+  font-size: var(--ew-font-sm);
+  line-height: 1.45;
+  color: var(--ew-muted);
+}
+
+/* Rodape com botoes pill */
+html:not([data-theme="stardew"]) .transferir-dialogo .transferir-rodape {
+  gap: var(--ew-space-1);
+  padding: var(--ew-space-1_5) var(--ew-space-3);
+  background: var(--ew-soft);
+  border-top: 1px solid var(--ew-border);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  > :not(:first-child) {
+  margin-left: 0;
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-root {
+  min-height: 36px;
+  padding: 0 var(--ew-space-2);
+  border-radius: var(--ew-radius-pill);
+  font-family: var(--ew-font-family);
+  font-size: var(--ew-font-md);
+  font-weight: 500;
+  text-transform: none;
+  box-shadow: none;
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-outlined {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ew-text);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-outlined:hover {
+  background: color-mix(in srgb, var(--ew-text) 6%, transparent);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-outlined.Mui-disabled {
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-contained {
+  background: var(--ew-primary);
+  color: var(--ew-on-primary);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-contained:hover {
+  background: var(--ew-primary-hover);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-contained.Mui-disabled {
+  background: var(--ew-border);
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .transferir-dialogo
+  .transferir-rodape
+  .MuiButton-root.Mui-focusVisible {
+  outline: 2px solid var(--ew-text);
+  outline-offset: 2px;
+}
+
+/* Celular: folha ocupa a largura com gutter de 16px */
+@media (max-width: 599px) {
+  html:not([data-theme="stardew"]) .transferir-dialogo .MuiDialog-paper {
+    width: calc(100% - var(--ew-space-4));
+    max-height: calc(100% - var(--ew-space-4));
+    margin: var(--ew-space-2);
+  }
+  html:not([data-theme="stardew"]) .transferir-dialogo .transferir-cabecalho {
+    padding: var(--ew-space-2_5) var(--ew-space-2) 0;
+  }
+  html:not([data-theme="stardew"]) .transferir-dialogo .transferir-corpo {
+    padding: var(--ew-space-2);
+  }
+  html:not([data-theme="stardew"]) .transferir-dialogo .transferir-rodape {
+    padding: var(--ew-space-1_5) var(--ew-space-2);
+  }
+}
+
+/* Movimento reduzido: sem transicoes nos botoes e campos */
+@media (prefers-reduced-motion: reduce) {
+  .transferir-dialogo .MuiButton-root,
+  .transferir-dialogo .MuiOutlinedInput-root,
+  .transferir-dialogo .MuiInputLabel-root {
+    transition: none !important;
+  }
+}

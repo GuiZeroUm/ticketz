@@ -42,8 +42,18 @@ const brand = {
   danger: "#E5484D",
   info: "#0EA5E9",
   link: "#1A0DAB",
-  bubbleMe: { light: "#DCF8C6", dark: "#005C4B" },
-  bubbleMeBorder: { light: "#C5EBA8", dark: "#00705C" }
+  // Bolha enviada em azul da marca. No escuro o azul e mais fechado para
+  // manter texto branco >= 4.5:1. Conteudo interno usa os tokens abaixo.
+  bubbleMe: { light: "#024BF4", dark: "#1D4ED8" },
+  bubbleMeBorder: { light: "#0241D6", dark: "#1A45C2" },
+  bubbleMeText: { light: "#FFFFFF", dark: "#FFFFFF" },
+  // Horario, encaminhada e tick nao lido.
+  bubbleMeMeta: { light: "#E3EBFF", dark: "#E3EBFF" },
+  // Tick lido: ciano claro, distinto do nao lido e legivel sobre o azul.
+  bubbleMeTickRead: { light: "#7DF9FF", dark: "#7DF9FF" },
+  bubbleMeLink: { light: "#FFFFFF", dark: "#FFFFFF" },
+  // Citacao/preview de link dentro da bolha enviada.
+  bubbleMeQuote: { light: "#0A3BB8", dark: "#1640B0" }
 };
 
 // Escala de 8pt (com meio passo de 4px para ajustes finos).
