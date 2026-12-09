@@ -10,6 +10,13 @@ export const audioTime = value => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
+// Cor do waveform vinda do CSS (ex.: bolha enviada), senao o padrao.
+const cssColor = (element, name, fallback) => {
+  if (!element || typeof window === "undefined") return fallback;
+  const value = window.getComputedStyle(element).getPropertyValue(name).trim();
+  return value || fallback;
+};
+
 function Player({ src }) {
   const audio = useRef(null);
   const waveform = useRef(null);
@@ -46,8 +53,16 @@ function Player({ src }) {
           barWidth: 2,
           barGap: 3,
           barRadius: theme.isStardew ? 0 : 2,
-          waveColor: theme.isStardew ? theme.stardew.muted : "#94a3b8",
-          progressColor: primary,
+          waveColor: cssColor(
+            waveform.current,
+            "--ew-voice-wave",
+            theme.isStardew ? theme.stardew.muted : "#94a3b8"
+          ),
+          progressColor: cssColor(
+            waveform.current,
+            "--ew-voice-progress",
+            primary
+          ),
           cursorWidth: 0,
           normalize: true
         });

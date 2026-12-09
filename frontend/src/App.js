@@ -215,7 +215,8 @@ const App = () => {
               dark: { main: mode === "light" ? "#333333" : "#666" },
               light: { main: mode === "light" ? "#F3F3F3" : "#333333" },
               chatBubbleFromMe: {
-                main: tokens.brand.bubbleMe[mode]
+                main: tokens.brand.bubbleMe[mode],
+                contrastText: tokens.brand.bubbleMeText[mode]
               },
               chatBubbleReceived: {
                 main: mode === "light" ? "#fff" : "#024481"
