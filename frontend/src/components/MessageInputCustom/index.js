@@ -1030,6 +1030,8 @@ const MessageInputCustom = props => {
     }
 
     if (replyingMessage || editingMessage) {
+      // Responder/editar e sempre mensagem ao cliente, nunca nota interna.
+      definirModo("resposta");
       inputRef.current.focus();
     }
   }, [replyingMessage, editingMessage, signMessage, user.name]);
