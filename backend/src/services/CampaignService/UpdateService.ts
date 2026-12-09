@@ -3,6 +3,7 @@ import Campaign from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
+import assertCampaignContactList from "./assertCampaignContactList";
 
 interface Data {
   id: number;
@@ -26,13 +27,15 @@ interface Data {
 }
 
 const UpdateService = async (data: Data): Promise<Campaign> => {
-  const { id } = data;
+  const { id, companyId } = data;
 
-  const record = await Campaign.findByPk(id);
+  const record = await Campaign.findOne({ where: { id, companyId } });
 
   if (!record) {
     throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
   }
+
+  await assertCampaignContactList(data);
 
   if (["INATIVA", "PROGRAMADA", "CANCELADA"].indexOf(data.status) === -1) {
     throw new AppError(

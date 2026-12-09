@@ -25,6 +25,7 @@ import authState from "../helpers/authState";
 import AppError from "../errors/AppError";
 import { assertRuntimeCompany } from "../helpers/tenantRuntime";
 import { getIO } from "./socket";
+import { emitWhatsappSession } from "../helpers/emitWhatsappSession";
 import { StartWhatsAppSession } from "../services/WbotServices/StartWhatsAppSession";
 import DeleteBaileysService from "../services/BaileysServices/DeleteBaileysService";
 import Contact from "../models/Contact";
@@ -421,13 +422,7 @@ export const initWASocket = async (
                   qrcode: ""
                 });
                 await DeleteBaileysService(whatsapp.id);
-                io.to(`company-${whatsapp.companyId}-admin`).emit(
-                  `company-${whatsapp.companyId}-whatsappSession`,
-                  {
-                    action: "update",
-                    session: whatsapp
-                  }
-                );
+                emitWhatsappSession(whatsapp);
               }
               if (
                 (lastDisconnect?.error as Boom)?.output?.statusCode !==
@@ -435,13 +430,7 @@ export const initWASocket = async (
               ) {
                 // connection dropped without logging out
                 await whatsapp.update({ status: "PENDING" });
-                io.to(`company-${whatsapp.companyId}-admin`).emit(
-                  `company-${whatsapp.companyId}-whatsappSession`,
-                  {
-                    action: "update",
-                    session: whatsapp
-                  }
-                );
+                emitWhatsappSession(whatsapp);
                 removeWbot(id, false).then(() => {
                   logger.info(`Reconnecting ${name} in 2 seconds`);
                   setTimeout(async () => {
@@ -462,13 +451,7 @@ export const initWASocket = async (
                   qrcode: ""
                 });
                 await DeleteBaileysService(whatsapp.id);
-                io.to(`company-${whatsapp.companyId}-admin`).emit(
-                  `company-${whatsapp.companyId}-whatsappSession`,
-                  {
-                    action: "update",
-                    session: whatsapp
-                  }
-                );
+                emitWhatsappSession(whatsapp);
               }
             }
 
@@ -507,13 +490,7 @@ export const initWASocket = async (
                 `Session ${name} details`
               );
 
-              io.to(`company-${whatsapp.companyId}-admin`).emit(
-                `company-${whatsapp.companyId}-whatsappSession`,
-                {
-                  action: "update",
-                  session: whatsapp
-                }
-              );
+              emitWhatsappSession(whatsapp);
               sendWhatsappUpdate(whatsapp);
 
               await checkWbotDuplicity.runExclusive(async () => {
@@ -575,10 +552,7 @@ export const initWASocket = async (
                   qrcode: ""
                 });
                 await DeleteBaileysService(whatsappUpdate.id);
-                io.emit("whatsappSession", {
-                  action: "update",
-                  session: whatsappUpdate
-                });
+                emitWhatsappSession(whatsappUpdate);
                 wsocket.ev.removeAllListeners("connection.update");
                 wsocket.ws.close();
                 wsocket = null;
@@ -601,13 +575,7 @@ export const initWASocket = async (
                   sessions.push(wsocket);
                 }
 
-                io.to(`company-${whatsapp.companyId}-admin`).emit(
-                  `company-${whatsapp.companyId}-whatsappSession`,
-                  {
-                    action: "update",
-                    session: whatsapp
-                  }
-                );
+                emitWhatsappSession(whatsapp);
               }
             }
           }
@@ -624,13 +592,7 @@ export const initWASocket = async (
             retries: 0
           });
 
-          io.to(`company-${whatsapp.companyId}-admin`).emit(
-            `company-${whatsapp.companyId}-whatsappSession`,
-            {
-              action: "update",
-              session: whatsapp
-            }
-          );
+          emitWhatsappSession(whatsapp);
 
           // Close the socket so the ongoing QR-code loop does not overwrite the
           // capture token that is now stored in the qrcode field. The capture

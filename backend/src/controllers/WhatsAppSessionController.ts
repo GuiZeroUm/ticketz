@@ -12,7 +12,7 @@ import UpdateWhatsAppService from "../services/WhatsappService/UpdateWhatsAppSer
 import ImportWhatsAppSessionService from "../services/WbotServices/ImportWhatsAppSessionService";
 import { startBuildCaptureExtension } from "../services/WbotServices/BuildCaptureExtensionService";
 import AppError from "../errors/AppError";
-import { getIO } from "../libs/socket";
+import { emitWhatsappSession } from "../helpers/emitWhatsappSession";
 import { logger } from "../utils/logger";
 import BaileysKeys from "../models/BaileysKeys";
 import { UnsubscribeWabaWebhookService } from "../services/MetaWhatsAppServices/SubscribeWabaWebhookService";
@@ -165,14 +165,7 @@ const requestCaptureToken = async (
     retries: 0
   });
 
-  const io = getIO();
-  io.to(`company-${whatsapp.companyId}-admin`).emit(
-    `company-${whatsapp.companyId}-whatsappSession`,
-    {
-      action: "update",
-      session: whatsapp
-    }
-  );
+  emitWhatsappSession(whatsapp);
 
   return res.status(200).json({ token });
 };
@@ -204,14 +197,7 @@ const reset = async (req: Request, res: Response): Promise<Response> => {
     retries: 0
   });
 
-  const io = getIO();
-  io.to(`company-${whatsapp.companyId}-admin`).emit(
-    `company-${whatsapp.companyId}-whatsappSession`,
-    {
-      action: "update",
-      session: whatsapp
-    }
-  );
+  emitWhatsappSession(whatsapp);
 
   return res.status(200).json({ message: "Session reset." });
 };
@@ -242,26 +228,13 @@ const capture = async (req: Request, res: Response): Promise<Response> => {
       qrcode: ""
     });
 
-    const io = getIO();
-    io.to(`company-${whatsapp.companyId}-admin`).emit(
-      `company-${whatsapp.companyId}-whatsappSession`,
-      {
-        action: "update",
-        session: whatsapp
-      }
-    );
+    emitWhatsappSession(whatsapp);
 
     await removeWbot(whatsapp.id, false);
     await ImportWhatsAppSessionService(whatsapp, dump);
 
     await whatsapp.update({ status: "PENDING" });
-    io.to(`company-${whatsapp.companyId}-admin`).emit(
-      `company-${whatsapp.companyId}-whatsappSession`,
-      {
-        action: "update",
-        session: whatsapp
-      }
-    );
+    emitWhatsappSession(whatsapp);
 
     // Give the browser extension time to wipe the source WhatsApp Web
     // session before this backend tries to connect with the same credentials.
@@ -283,14 +256,7 @@ const capture = async (req: Request, res: Response): Promise<Response> => {
     logger.error({ err, whatsappId: whatsapp.id }, "Failed to import dump");
     await whatsapp.update({ status: "DISCONNECTED", qrcode: "", session: "" });
     await BaileysKeys.destroy({ where: { whatsappId: whatsapp.id } });
-    const io = getIO();
-    io.to(`company-${whatsapp.companyId}-admin`).emit(
-      `company-${whatsapp.companyId}-whatsappSession`,
-      {
-        action: "update",
-        session: whatsapp
-      }
-    );
+    emitWhatsappSession(whatsapp);
     return res
       .status(500)
       .json({ message: err.message || "Failed to process dump." });

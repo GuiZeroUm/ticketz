@@ -11,6 +11,7 @@ import DeleteUserService from "../services/UserServices/DeleteUserService";
 import SimpleListService from "../services/UserServices/SimpleListService";
 import User from "../models/User";
 import Contact from "../models/Contact";
+import { companyUserEvent } from "../helpers/companyUserEvent";
 
 type IndexQuery = {
   searchParam: string;
@@ -76,10 +77,13 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   });
 
   const io = getIO();
-  io.emit(`company-${userCompanyId}-user`, {
-    action: "create",
-    user
-  });
+  io.to(`company-${newUserCompanyId}-mainchannel`).emit(
+    `company-${newUserCompanyId}-user`,
+    {
+      action: "create",
+      user: companyUserEvent(user)
+    }
+  );
 
   return res.status(200).json(user);
 };
@@ -107,9 +111,9 @@ export const update = async (
   });
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "update",
-    user
+    user: companyUserEvent(user)
   });
   io.to(`user-${user.id}`).emit("groupAccessChanged");
 
@@ -134,7 +138,7 @@ export const remove = async (
   await DeleteUserService(userId, req.user.id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "delete",
     userId
   });

@@ -243,14 +243,17 @@ function getProcessedMessage(msg: string, variables: any[], contact: any) {
 }
 
 async function verifyAndFinalizeCampaign(campaign: Campaign) {
-  const data = await ShowService(campaign.id);
+  const data = await ShowService(campaign.id, campaign.companyId);
 
   if (data.valids === data.delivered) {
     await campaign.update({ status: "FINALIZADA", completedAt: moment() });
   }
 
   const io = getIO();
-  io.emit(`company-${campaign.companyId}-campaign`, data);
+  io.to(`company-${campaign.companyId}-mainchannel`).emit(
+    `company-${campaign.companyId}-campaign`,
+    data
+  );
 }
 
 async function prepareContact(
@@ -413,7 +416,7 @@ async function handleDispatchCampaign(job) {
         { campaignId, campaignShippingId },
         "Campaign cancelled: official Meta connections require approved templates"
       );
-      await CancelService(campaign.id);
+      await CancelService(campaign.id, campaign.companyId);
       return;
     }
 
@@ -460,10 +463,13 @@ async function handleDispatchCampaign(job) {
     await verifyAndFinalizeCampaign(campaign);
 
     const io = getIO();
-    io.emit(`company-${campaign.companyId}-campaign`, {
-      action: "update",
-      record: campaign
-    });
+    io.to(`company-${campaign.companyId}-mainchannel`).emit(
+      `company-${campaign.companyId}-campaign`,
+      {
+        action: "update",
+        record: campaign
+      }
+    );
 
     logger.info(
       `Campanha enviada para: Campanha=${campaignId};Contato=${campaignShipping.contact.name}`
