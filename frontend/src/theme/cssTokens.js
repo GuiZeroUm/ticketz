@@ -13,6 +13,16 @@ const colorVars = palette =>
     )
     .join("");
 
+// Variaveis da bolha enviada: brand.bubbleMe* -> --ew-bubble-me-*.
+const bubbleVars = mode =>
+  Object.entries(tokens.brand)
+    .filter(([name]) => name.startsWith("bubbleMe"))
+    .map(
+      ([name, value]) =>
+        `--ew-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}: ${value[mode]};`
+    )
+    .join("");
+
 export const buildCssTokens = () => {
   const { colors, brand, spacing, radius, shadows, typography, motion } =
     tokens;
@@ -52,9 +62,10 @@ export const buildCssTokens = () => {
   return (
     `:root{${scales}${colorVars(colors.light)}` +
     `--ew-primary: ${brand.primary};--ew-on-primary: #fff;` +
-    `--ew-bubble-me: ${brand.bubbleMe.light};--ew-bubble-me-border: ${brand.bubbleMeBorder.light};}` +
-    `html[data-theme="dark"]{${colorVars(colors.dark)}` +
-    `--ew-bubble-me: ${brand.bubbleMe.dark};--ew-bubble-me-border: ${brand.bubbleMeBorder.dark};}` +
+    bubbleVars("light") +
+    `}html[data-theme="dark"]{${colorVars(colors.dark)}` +
+    bubbleVars("dark") +
+    `}` +
     // Movimento reduzido: neutraliza transicoes e animacoes das telas novas.
     `@media (prefers-reduced-motion: reduce){:root{--ew-duration-fast: 0ms;--ew-duration-base: 0ms;--ew-duration-slow: 0ms;}` +
     `.ew-motion,.ew-motion *,.ew-motion *::before,.ew-motion *::after{animation: none !important;transition: none !important;}}`

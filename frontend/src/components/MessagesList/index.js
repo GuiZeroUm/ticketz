@@ -1171,6 +1171,7 @@ const MessagesList = ({
               className={[
                 clsx({
                   [classes.textContentItemDeleted]: message.isDeleted,
+                  "conversa-apagada": message.isDeleted,
                   [classes.textContentItem]: !message.isDeleted
                 })
               ]}
@@ -1266,6 +1267,7 @@ const MessagesList = ({
             className={[
               clsx({
                 [classes.textContentItemDeleted]: message.isDeleted,
+                "conversa-apagada": message.isDeleted,
                 [classes.textContentItem]: !message.isDeleted
               })
             ]}
@@ -1324,22 +1326,52 @@ const MessagesList = ({
 
   const renderMessageAck = message => {
     if (message.ack === -1) {
-      return <ErrorOutline fontSize="small" className={classes.ackIcons} />;
+      return (
+        <ErrorOutline
+          fontSize="small"
+          className={clsx(classes.ackIcons, "conversa-tick")}
+        />
+      );
     }
     if (message.ack === 0) {
-      return <Warning fontSize="small" className={classes.ackIcons} />;
+      return (
+        <Warning
+          fontSize="small"
+          className={clsx(classes.ackIcons, "conversa-tick")}
+        />
+      );
     }
     if (message.ack === 1) {
-      return <AccessTime fontSize="small" className={classes.ackIcons} />;
+      return (
+        <AccessTime
+          fontSize="small"
+          className={clsx(classes.ackIcons, "conversa-tick")}
+        />
+      );
     }
     if (message.ack === 2) {
-      return <Done fontSize="small" className={classes.ackIcons} />;
+      return (
+        <Done
+          fontSize="small"
+          className={clsx(classes.ackIcons, "conversa-tick")}
+        />
+      );
     }
     if (message.ack === 3) {
-      return <DoneAll fontSize="small" className={classes.ackIcons} />;
+      return (
+        <DoneAll
+          fontSize="small"
+          className={clsx(classes.ackIcons, "conversa-tick")}
+        />
+      );
     }
     if (message.ack === 4) {
-      return <DoneAll fontSize="small" className={classes.ackDoneReadIcon} />;
+      return (
+        <DoneAll
+          fontSize="small"
+          className={clsx(classes.ackDoneReadIcon, "conversa-tick-lido")}
+        />
+      );
     }
   };
 
@@ -1440,7 +1472,12 @@ const MessagesList = ({
         ></span>
         <div className={classes.quotedMsg}>
           {!message.quotedMsg?.fromMe && (
-            <span className={classes.messageContactName}>
+            <span
+              className={clsx(
+                classes.messageContactName,
+                "conversa-citacao-autor"
+              )}
+            >
               {message.quotedMsg?.contact?.name}
             </span>
           )}
@@ -1957,7 +1994,12 @@ const MessagesList = ({
                 </>
               )}
               {dataContext?.isForwarded && (
-                <span className={classes.forwardedMessage}>
+                <span
+                  className={clsx(
+                    classes.forwardedMessage,
+                    "conversa-encaminhada"
+                  )}
+                >
                   <Forward fontSize="small" className={classes.forwardedIcon} />{" "}
                   {i18n.t("message.forwarded")}
                 </span>
@@ -2002,6 +2044,7 @@ const MessagesList = ({
                   className={[
                     clsx(classes.textContentItem, {
                       [classes.textContentItemDeleted]: message.isDeleted,
+                      "conversa-apagada": message.isDeleted,
                       [classes.textContentItemEdited]: message.isEdited
                     })
                   ]}
@@ -2096,7 +2139,12 @@ const MessagesList = ({
               )}
 
               {dataContext?.isForwarded && (
-                <span className={classes.forwardedMessage}>
+                <span
+                  className={clsx(
+                    classes.forwardedMessage,
+                    "conversa-encaminhada"
+                  )}
+                >
                   <Forward fontSize="small" className={classes.forwardedIcon} />{" "}
                   {i18n.t("message.forwarded")}
                 </span>
@@ -2112,6 +2160,7 @@ const MessagesList = ({
               <div
                 className={clsx(classes.textContentItem, {
                   [classes.textContentItemDeleted]: message.isDeleted,
+                  "conversa-apagada": message.isDeleted,
                   [classes.textContentItemEdited]: message.isEdited
                 })}
               >

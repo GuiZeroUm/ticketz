@@ -2,6 +2,9 @@
 // Mantenha as mesmas chaves em todos os idiomas.
 
 const pt = {
+  transfer: {
+    lead: "Escolha para onde esta conversa vai. Ela sai da sua lista ao transferir."
+  },
   mobile: {
     ticket: "Conversa",
     tickets: "Atendimentos",
@@ -9,6 +12,9 @@ const pt = {
   }
 };
 const pt_PT = {
+  transfer: {
+    lead: "Escolha para onde esta conversa vai. Ela sai da sua lista ao transferir."
+  },
   mobile: {
     ticket: "Conversa",
     tickets: "Atendimentos",
@@ -16,6 +22,9 @@ const pt_PT = {
   }
 };
 const en = {
+  transfer: {
+    lead: "Choose where this chat goes. It leaves your list once transferred."
+  },
   mobile: {
     ticket: "Chat",
     tickets: "Tickets",
@@ -23,6 +32,9 @@ const en = {
   }
 };
 const es = {
+  transfer: {
+    lead: "Elige a dónde va esta conversación. Sale de tu lista al transferirla."
+  },
   mobile: {
     ticket: "Conversación",
     tickets: "Atenciones",
@@ -30,6 +42,9 @@ const es = {
   }
 };
 const fr = {
+  transfer: {
+    lead: "Choisissez où va cette conversation. Elle quitte votre liste une fois transférée."
+  },
   mobile: {
     ticket: "Conversation",
     tickets: "Tickets",
@@ -37,6 +52,9 @@ const fr = {
   }
 };
 const de = {
+  transfer: {
+    lead: "Wähle, wohin dieser Chat geht. Nach der Übertragung verschwindet er aus deiner Liste."
+  },
   mobile: {
     ticket: "Chat",
     tickets: "Tickets",
@@ -44,6 +62,9 @@ const de = {
   }
 };
 const it = {
+  transfer: {
+    lead: "Scegli dove va questa conversazione. Esce dalla tua lista dopo il trasferimento."
+  },
   mobile: {
     ticket: "Conversazione",
     tickets: "Ticket",
@@ -51,6 +72,9 @@ const it = {
   }
 };
 const id = {
+  transfer: {
+    lead: "Pilih tujuan percakapan ini. Percakapan keluar dari daftar Anda setelah dipindahkan."
+  },
   mobile: {
     ticket: "Percakapan",
     tickets: "Tiket",
