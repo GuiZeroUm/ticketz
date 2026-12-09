@@ -13,6 +13,37 @@ import User from "../models/User";
 import Contact from "../models/Contact";
 import { isPlatformSuper } from "../helpers/platformSuper";
 
+// Campos lidos pelos listeners de company-X-user no frontend.
+type CompanyUserEventSource = {
+  id: number;
+  name: string;
+  email: string;
+  profile: string;
+  visibleScreens: string[] | null;
+  profilePicUrl?: string | null;
+  super?: boolean;
+  companyId?: number;
+  groupAccessIds?: number[] | null;
+  queues?: { id: number; name: string; color: string }[];
+};
+
+const companyUserEvent = (user: CompanyUserEventSource) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  profile: user.profile,
+  profilePicUrl: user.profilePicUrl,
+  super: user.super,
+  companyId: user.companyId,
+  visibleScreens: user.visibleScreens,
+  groupAccessIds: user.groupAccessIds,
+  queues: (user.queues || []).map(queue => ({
+    id: queue.id,
+    name: queue.name,
+    color: queue.color
+  }))
+});
+
 type IndexQuery = {
   searchParam: string;
   pageNumber: string;
@@ -80,10 +111,13 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   });
 
   const io = getIO();
-  io.emit(`company-${userCompanyId}-user`, {
-    action: "create",
-    user
-  });
+  io.to(`company-${userCompanyId}-mainchannel`).emit(
+    `company-${userCompanyId}-user`,
+    {
+      action: "create",
+      user: companyUserEvent(user)
+    }
+  );
 
   return res.status(200).json(user);
 };
@@ -111,9 +145,9 @@ export const update = async (
   });
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "update",
-    user
+    user: companyUserEvent(user)
   });
   io.to(`user-${user.id}`).emit("groupAccessChanged");
 
@@ -138,7 +172,7 @@ export const remove = async (
   await DeleteUserService(userId, req.user.id);
 
   const io = getIO();
-  io.emit(`company-${companyId}-user`, {
+  io.to(`company-${companyId}-mainchannel`).emit(`company-${companyId}-user`, {
     action: "delete",
     userId
   });
