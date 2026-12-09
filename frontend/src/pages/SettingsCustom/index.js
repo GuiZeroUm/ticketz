@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
+import { Redirect, useParams } from "react-router-dom";
 import CentralConfiguracoes from "../../components/Settings/CentralConfiguracoes";
 import MainContainer from "../../components/MainContainer";
 import MainHeader from "../../components/MainHeader";
@@ -15,8 +16,6 @@ import PartnersManager from "../../components/PartnersManager";
 import Options from "../../components/Settings/Options";
 import Whitelabel from "../../components/Settings/Whitelabel";
 import PaymentGateway from "../../components/Settings/PaymentGateway";
-import I18nSettings from "../../components/Settings/I18nSettings";
-import AgentContextManager from "../../components/Settings/AgentContextManager";
 import WhatsappStatusTenants from "../../components/Settings/WhatsappStatusTenants";
 import VoiceSettings from "../../components/VoiceSettings";
 import api from "../../services/api";
@@ -31,6 +30,7 @@ import useSettings from "../../hooks/useSettings";
 
 import OnlyForSuperUser from "../../components/OnlyForSuperUser";
 import OpenHoursEditor from "../../components/OpenHoursEditor";
+import { SECOES_CONFIGURACOES } from "./secoes";
 
 // Helper to check if value is OpenHours format or empty
 const isOpenHoursFormat = schedules => {
@@ -81,12 +81,16 @@ const SettingsCustom = () => {
   const [schedules, setSchedules] = useState({});
   const [company, setCompany] = useState({});
   const [loading, setLoading] = useState(false);
-  const { user: currentUser = {} } = useContext(AuthContext);
+  const { user: currentUser = {}, loading: authLoading } =
+    useContext(AuthContext);
+  const { secao } = useParams();
+  const secaoAtual = secao ? SECOES_CONFIGURACOES[secao] : null;
   const [settings, setSettings] = useState([]);
   const [settingsStatus, setSettingsStatus] = useState("loading");
   const mounted = useRef(true);
   const [schedulesEnabled, setSchedulesEnabled] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [voiceChecked, setVoiceChecked] = useState(false);
 
   const { find, updateSchedules } = useCompanies();
   const { getAll: getAllSettings } = useSettings();
@@ -140,6 +144,9 @@ const SettingsCustom = () => {
       })
       .catch(() => {
         if (active) setVoiceAvailable(false);
+      })
+      .finally(() => {
+        if (active) setVoiceChecked(true);
       });
     return () => {
       active = false;
@@ -302,25 +309,12 @@ const SettingsCustom = () => {
         user={currentUser}
         yes={() => (
           <>
-            <TabPanel className={classes.container} value={tab} name={"agent"}>
-              <AgentContextManager />
-            </TabPanel>
-            <TabPanel
-              className={classes.container}
-              value={tab}
-              name={"whatsappStatus"}
-            >
-              <WhatsappStatusTenants />
-            </TabPanel>
             <TabPanel
               className={classes.container}
               value={tab}
               name={"paymentGateway"}
             >
               <PaymentGateway settings={settings} />
-            </TabPanel>
-            <TabPanel className={classes.container} value={tab} name={"i18n"}>
-              <I18nSettings />
             </TabPanel>
             <TabPanel
               className={classes.container}
@@ -331,6 +325,9 @@ const SettingsCustom = () => {
             </TabPanel>
             <TabPanel className={classes.container} value={tab} name={"plans"}>
               <PlansManager />
+              {/* Status do WhatsApp agora fica dentro de Planos e recursos
+                  (decisao CTO, rebrand #314). Mesma API de antes. */}
+              <WhatsappStatusTenants />
             </TabPanel>
             <TabPanel
               className={classes.container}
@@ -352,6 +349,38 @@ const SettingsCustom = () => {
       </TabPanel>
     </Paper>
   );
+
+  if (secao) {
+    // Secao aberta por rota propria (/settings/<slug>), sem a central de abas.
+    // Mesmas regras de acesso das abas: enquanto os dados que decidem o
+    // acesso carregam, nao redireciona.
+    const regra = secaoAtual;
+    const aguardando =
+      authLoading ||
+      (regra?.requer === "horarios" && settingsStatus === "loading") ||
+      (regra?.requer === "voz" && !voiceChecked);
+    const permitido =
+      regra &&
+      (regra.acesso === "todos" ||
+        (regra.acesso === "admin" && isAdmin()) ||
+        (regra.acesso === "super" && isSuper())) &&
+      (regra.requer !== "horarios" || schedulesEnabled) &&
+      (regra.requer !== "voz" || voiceAvailable);
+    if (!aguardando && !permitido) return <Redirect to="/settings" />;
+    return (
+      <MainContainer className="sd-business sd-settings">
+        <MainHeader>
+          <CabecalhoPagina
+            titulo={i18n.t(`rebrand.config.secoes.${secao}.titulo`)}
+            descricao={i18n.t(`rebrand.config.secoes.${secao}.descricao`)}
+          />
+        </MainHeader>
+        <div style={{ overflow: "auto", flex: 1 }}>
+          {permitido ? renderizarSecao(regra.aba) : null}
+        </div>
+      </MainContainer>
+    );
+  }
 
   return (
     <MainContainer className="sd-business sd-settings">

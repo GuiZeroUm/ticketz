@@ -79,7 +79,7 @@ beforeEach(() => {
 async function openCompany() {
   render(panel());
   fireEvent.click(await screen.findByRole("button", { name: /Empresa A/ }));
-  await screen.findByRole("checkbox", { name: "Contatos" });
+  await screen.findByRole("switch", { name: "Contatos" });
 }
 
 test("does not render or request administrative data for ordinary admins", async () => {
@@ -93,7 +93,7 @@ test("does not render or request administrative data for ordinary admins", async
 
 test("saves the selected tenant, module controls, business text and revision", async () => {
   await openCompany();
-  fireEvent.click(screen.getByRole("checkbox", { name: "Contatos" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Contatos" }));
   fireEvent.change(
     screen.getByRole("textbox", { name: "agentManagement.business" }),
     { target: { value: "# Atendemos empresas\nTom amigável." } }

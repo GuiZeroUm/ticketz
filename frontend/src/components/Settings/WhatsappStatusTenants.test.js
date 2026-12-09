@@ -90,16 +90,25 @@ it("reverts the switch and shows an error when saving fails", async () => {
   api.put.mockRejectedValue({ response: { status: 500 } });
   render(panel());
 
-  const companyB = await screen.findByRole("checkbox", { name: "Empresa B" });
-  fireEvent.click(companyB);
+  const companyA = await screen.findByRole("checkbox", { name: "Empresa A" });
+  fireEvent.click(companyA);
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "whatsappStatusTenants.saveError"
   );
-  expect(api.put).toHaveBeenCalledWith("/whatsapp-status/admin/companies/4", {
-    enabled: true
+  expect(api.put).toHaveBeenCalledWith("/whatsapp-status/admin/companies/3", {
+    enabled: false
   });
-  expect(screen.getByRole("checkbox", { name: "Empresa B" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Empresa A" })).toBeChecked();
+});
+
+it("keeps the switch visible but disabled for official API companies", async () => {
+  render(panel());
+
+  const companyB = await screen.findByRole("checkbox", { name: "Empresa B" });
+  expect(companyB).toBeDisabled();
+  fireEvent.click(companyB);
+  expect(api.put).not.toHaveBeenCalled();
 });
 
 it("shows the Cloud API note for meta companies", async () => {

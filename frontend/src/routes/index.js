@@ -11,6 +11,11 @@ import ChunkErrorBoundary from "../components/ChunkErrorBoundary";
 import lazyWithReload from "../helpers/lazyWithReload";
 import Route from "./Route";
 import PartnerRoutes from "./PartnerRoutes";
+import {
+  PADRAO_ROTA_SECOES,
+  ROTA_AGENTE_LUIZA,
+  ROTA_IDIOMAS
+} from "../pages/SettingsCustom/secoes";
 
 const LoggedInLayout = lazyWithReload(() => import("../layout"));
 const Dashboard = lazyWithReload(() => import("../pages/Dashboard/"));
@@ -22,6 +27,8 @@ const Login = lazyWithReload(() => import("../pages/Login/"));
 const MobileLogin = lazyWithReload(() => import("../pages/MobileLogin"));
 const Connections = lazyWithReload(() => import("../pages/Connections/"));
 const SettingsCustom = lazyWithReload(() => import("../pages/SettingsCustom/"));
+const Idiomas = lazyWithReload(() => import("../pages/Idiomas/"));
+const AgenteLuiza = lazyWithReload(() => import("../pages/AgenteLuiza/"));
 const Financeiro = lazyWithReload(() => import("../pages/Financeiro/"));
 const CentralCobranca = lazyWithReload(
   () => import("../pages/CentralCobranca/")
@@ -173,6 +180,26 @@ const Routes = () => {
                           exact
                           path="/settings"
                           component={SettingsCustom}
+                          isPrivate
+                        />
+                        {/* Secoes de Configuracoes com endereco proprio
+                        (menu de Configuracoes do rebrand). */}
+                        <Route
+                          exact
+                          path={PADRAO_ROTA_SECOES}
+                          component={SettingsCustom}
+                          isPrivate
+                        />
+                        <Route
+                          exact
+                          path={ROTA_IDIOMAS}
+                          component={Idiomas}
+                          isPrivate
+                        />
+                        <Route
+                          exact
+                          path={ROTA_AGENTE_LUIZA}
+                          component={AgenteLuiza}
                           isPrivate
                         />
                         <Route
