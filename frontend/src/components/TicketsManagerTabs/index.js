@@ -278,7 +278,7 @@ const TicketsManagerTabs = () => {
 
   const applyPanelStyle = status => {
     if (tabOpen !== status) {
-      return { width: 0, height: 0 };
+      return { width: 0, height: 0, flex: "none" };
     }
   };
 

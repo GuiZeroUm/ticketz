@@ -31,7 +31,8 @@
 }
 
 /* A página ocupa a folha inteira (o conteúdo do layout rola por padrão). */
-.re .re-cv-casca {
+.re .re-cv-casca,
+.re .ew-re-conteudo > .re-cv-casca {
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
