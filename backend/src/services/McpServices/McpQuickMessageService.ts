@@ -1,6 +1,6 @@
 import AppError from "../../errors/AppError";
 import QuickMessage from "../../models/QuickMessage";
-import { getIO } from "../../libs/socket";
+import { emitCompanyQuickMessage } from "../../helpers/companyQuickMessageEvent";
 import { GetCompanySetting } from "../../helpers/CheckSettings";
 import CreateService from "../QuickMessageService/CreateService";
 import FindService from "../QuickMessageService/FindService";
@@ -111,7 +111,7 @@ const emit = (
   record: QuickMessage
 ): void => {
   try {
-    getIO().emit(`company-${companyId}-quickmessage`, { action, record });
+    emitCompanyQuickMessage(companyId, action, record.id);
   } catch {
     // O socket não é o canal de verdade da operação: a resposta rápida já está
     // gravada e a tela recarrega a lista. Falhar aqui desfaria uma escrita boa.
