@@ -2,12 +2,13 @@ import { Request, Response } from "express";
 import { saveMessage } from "../../controllers/ChatController";
 import CreateMessageService from "../../services/ChatService/CreateMessageService";
 import Chat from "../../models/Chat";
+import ChatUser from "../../models/ChatUser";
 import { getIO } from "../../libs/socket";
 
 jest.mock("../../libs/socket", () => ({ getIO: jest.fn() }));
 jest.mock("../../models/Chat", () => ({ findByPk: jest.fn() }));
 jest.mock("../../models/User", () => ({}));
-jest.mock("../../models/ChatUser", () => ({}));
+jest.mock("../../models/ChatUser", () => ({ count: jest.fn() }));
 jest.mock("../../services/ChatService/CreateService", () => jest.fn());
 jest.mock("../../services/ChatService/ListService", () => jest.fn());
 jest.mock("../../services/ChatService/ShowFromUuidService", () => jest.fn());
@@ -17,7 +18,11 @@ jest.mock("../../services/ChatService/UpdateService", () => jest.fn());
 jest.mock("../../services/ChatService/CreateMessageService", () => jest.fn());
 
 beforeEach(() => {
-  (Chat.findByPk as jest.Mock).mockResolvedValue({ users: [{ userId: 1 }] });
+  (Chat.findByPk as jest.Mock).mockResolvedValue({
+    companyId: 1,
+    users: [{ userId: 1 }]
+  });
+  (ChatUser.count as jest.Mock).mockResolvedValue(1);
   (getIO as jest.Mock).mockReturnValue({ to: () => ({ emit: jest.fn() }) });
   (CreateMessageService as jest.Mock).mockImplementation(async data => ({
     id: 1,
