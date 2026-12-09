@@ -1,21 +1,14 @@
 import React, { useContext, useEffect, useReducer, useState } from "react";
-import {
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  MenuItem,
-  TextField,
-  Tooltip,
-  Button
-} from "@material-ui/core";
-import { ChevronDown, ChevronUp, Pencil, Plus } from "lucide-react";
+import { CircularProgress, Tooltip } from "@material-ui/core";
+import { ChevronDown, ChevronUp, Info, Pencil, Plus } from "lucide-react";
 
-import { i18nToast } from "../../helpers/i18nToast";
+import { toast } from "react-toastify";
 import { i18n } from "../../translate/i18n";
 import toastError from "../../errors/toastError";
 import api from "../../services/api";
 import QueueModal from "../../components/QueueModal";
+import AbasSecao from "../../layout/AbasSecao";
+import JanelaContatos from "../Contacts/JanelaContatos";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
 import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
@@ -90,6 +83,10 @@ const Queues = () => {
   const [loading, setLoading] = useState(false);
   const [usuarios, setUsuarios] = useState([]);
   const [schedulesPorFila, setSchedulesPorFila] = useState(false);
+  // "Guardar a conversa na fila" = setting outOfHoursAction da empresa
+  // (pending mantém na fila; closed fecha a conversa).
+  const [guardarNaFila, setGuardarNaFila] = useState(true);
+  const [guardarOriginal, setGuardarOriginal] = useState(true);
 
   const [queueModalOpen, setQueueModalOpen] = useState(false);
   const [selectedQueue, setSelectedQueue] = useState(null);
@@ -133,10 +130,13 @@ const Queues = () => {
     api
       .get("/settings")
       .then(({ data }) => {
-        const tipo = Array.isArray(data)
-          ? data.find(d => d.key === "scheduleType")
-          : null;
+        const lista = Array.isArray(data) ? data : [];
+        const tipo = lista.find(d => d.key === "scheduleType");
         setSchedulesPorFila(tipo?.value === "queue");
+        const acao = lista.find(d => d.key === "outOfHoursAction");
+        const guardar = (acao?.value || "pending") !== "closed";
+        setGuardarNaFila(guardar);
+        setGuardarOriginal(guardar);
       })
       .catch(() => setSchedulesPorFila(false));
   }, []);
@@ -213,6 +213,7 @@ const Queues = () => {
     const primeira = queues[0];
     setAusenciaFilaId(primeira ? primeira.id : "");
     setAusenciaTexto(primeira?.outOfHoursMessage || "");
+    setGuardarNaFila(guardarOriginal);
     setAusenciaAberta(true);
   };
 
@@ -237,7 +238,13 @@ const Queues = () => {
         type: "UPDATE_QUEUES",
         payload: { ...fila, outOfHoursMessage: ausenciaTexto }
       });
-      i18nToast.success("queueModal.toasts.saved");
+      if (guardarNaFila !== guardarOriginal) {
+        await api.put("/settings/outOfHoursAction", {
+          value: guardarNaFila ? "pending" : "closed"
+        });
+        setGuardarOriginal(guardarNaFila);
+      }
+      toast.success(t("ausencia.salva"));
       setAusenciaAberta(false);
     } catch (err) {
       toastError(err);
@@ -348,6 +355,7 @@ const Queues = () => {
           </button>
         </div>
       </header>
+      <AbasSecao naPagina />
 
       <div className="r-cols">
         <section className="ew-filas-sec">
@@ -426,63 +434,69 @@ const Queues = () => {
         {announcement}
       </div>
 
-      <Dialog
-        open={ausenciaAberta}
-        onClose={() => setAusenciaAberta(false)}
-        maxWidth="sm"
-        fullWidth
-        className="ew-filas-dialog ew-filas-aus"
+      <JanelaContatos
+        aberta={ausenciaAberta}
+        aoFechar={() => setAusenciaAberta(false)}
+        titulo={t("ausencia.titulo")}
+        lead={t("ausencia.texto")}
+        okTxt={t("ausencia.salvar")}
+        okDesabilitado={!ausenciaFilaId}
+        ocupado={ausenciaSalvando}
+        aoConfirmar={salvarAusencia}
+        cancelarTxt={t("cancelar")}
       >
-        <div className="ew-filas-head">
-          <h2>{t("ausencia.titulo")}</h2>
-          <p>{t("ausencia.texto")}</p>
-        </div>
-        <DialogContent>
-          {queues.length > 1 && (
-            <TextField
-              select
-              variant="outlined"
-              size="small"
-              label={t("ausencia.fila")}
+        {queues.length > 1 && (
+          <label className="r-field" style={{ flex: "1 1 100%" }}>
+            {t("ausencia.fila")}
+            <select
+              className="r-sel"
               value={ausenciaFilaId}
-              onChange={e => trocarFilaAusencia(e.target.value)}
+              onChange={e => trocarFilaAusencia(Number(e.target.value))}
             >
               {queues.map(queue => (
-                <MenuItem key={queue.id} value={queue.id}>
+                <option key={queue.id} value={queue.id}>
                   {queue.name}
-                </MenuItem>
+                </option>
               ))}
-            </TextField>
-          )}
-          <TextField
-            variant="outlined"
-            multiline
-            minRows={4}
-            label={t("ausencia.mensagem")}
+            </select>
+          </label>
+        )}
+        <label className="r-field" style={{ flex: "1 1 100%" }}>
+          {t("ausencia.mensagem")}
+          <textarea
+            className="r-ta"
+            rows={3}
             value={ausenciaTexto}
             onChange={e => setAusenciaTexto(e.target.value)}
           />
-          {!schedulesPorFila && (
-            <div className="ew-filas-aviso">{t("ausencia.avisoHorario")}</div>
-          )}
-          {temOficial && (
-            <div className="ew-filas-aviso">{t("ausencia.avisoOficial")}</div>
-          )}
-        </DialogContent>
-        <DialogActions className="ew-filas-foot">
-          <Button onClick={() => setAusenciaAberta(false)}>
-            {t("cancelar")}
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            disabled={ausenciaSalvando || !ausenciaFilaId}
-            onClick={salvarAusencia}
-          >
-            {t("ausencia.salvar")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </label>
+        <div className="r-f" style={{ flex: "1 1 100%" }}>
+          <span className="r-sp">
+            <span className="ew-filas-chave">{t("ausencia.guardar")}</span>
+            <span className="r-hint">{t("ausencia.guardarDica")}</span>
+          </span>
+          <button
+            type="button"
+            className={"r-sw" + (guardarNaFila ? " on" : "")}
+            role="switch"
+            aria-checked={guardarNaFila}
+            aria-label={t("ausencia.guardar")}
+            onClick={() => setGuardarNaFila(v => !v)}
+          />
+        </div>
+        {!schedulesPorFila && (
+          <div className="r-note" style={{ flex: "1 1 100%" }}>
+            <Info size={16} aria-hidden="true" className="ew-filas-nota-ic" />
+            <span>{t("ausencia.avisoHorario")}</span>
+          </div>
+        )}
+        {temOficial && (
+          <div className="r-note" style={{ flex: "1 1 100%" }}>
+            <Info size={16} aria-hidden="true" className="ew-filas-nota-ic" />
+            <span>{t("ausencia.avisoOficial")}</span>
+          </div>
+        )}
+      </JanelaContatos>
     </div>
   );
 };

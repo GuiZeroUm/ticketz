@@ -300,8 +300,8 @@ const QueueModal = ({ open, onClose, queueId }) => {
         <DialogTitle disableTypography className="ew-filas-head">
           <h2>
             {queueId
-              ? `${i18n.t("queueModal.title.edit")}`
-              : `${i18n.t("queueModal.title.add")}`}
+              ? i18n.t("rebrand.filas.editar")
+              : i18n.t("rebrand.filas.nova")}
           </h2>
           <p>{i18n.t("rebrand.filas.modal.lead")}</p>
           <div style={{ display: "none" }}>
@@ -519,44 +519,49 @@ const QueueModal = ({ open, onClose, queueId }) => {
                   </DialogContent>
                   <DialogActions className="ew-filas-foot">
                     {queueId && (
-                      <Button
-                        className="ew-filas-excluir"
+                      <button
+                        type="button"
+                        className="r-btn ghost danger ew-filas-excluir"
                         onClick={() => setDeleteQueueOpen(true)}
                         disabled={isSubmitting}
                       >
                         {i18n.t("rebrand.filas.modal.excluir")}
-                      </Button>
+                      </button>
                     )}
                     {!attachment && !queue.mediaPath && queueEditable && (
-                      <Button
-                        color="primary"
+                      <button
+                        type="button"
+                        className="r-btn ghost"
                         onClick={() => attachmentFile.current.click()}
                         disabled={isSubmitting}
-                        variant="outlined"
                       >
+                        <AttachFile fontSize="small" aria-hidden="true" />
                         {i18n.t("queueModal.buttons.attach")}
-                      </Button>
+                      </button>
                     )}
-                    <Button onClick={handleClose} disabled={isSubmitting}>
-                      {i18n.t("queueModal.buttons.cancel")}
-                    </Button>
-                    <Button
-                      type="submit"
-                      color="primary"
+                    <button
+                      type="button"
+                      className="r-btn ghost"
+                      onClick={handleClose}
                       disabled={isSubmitting}
-                      variant="contained"
-                      className={classes.btnWrapper}
+                    >
+                      {i18n.t("queueModal.buttons.cancel")}
+                    </button>
+                    <button
+                      type="submit"
+                      className={`r-btn pri ${classes.btnWrapper}`}
+                      disabled={isSubmitting}
                     >
                       {queueId
-                        ? `${i18n.t("queueModal.buttons.okEdit")}`
-                        : `${i18n.t("queueModal.buttons.okAdd")}`}
+                        ? i18n.t("rebrand.filas.modal.salvar")
+                        : i18n.t("rebrand.filas.modal.criar")}
                       {isSubmitting && (
                         <CircularProgress
                           size={24}
                           className={classes.buttonProgress}
                         />
                       )}
-                    </Button>
+                    </button>
                   </DialogActions>
                 </Form>
               )}

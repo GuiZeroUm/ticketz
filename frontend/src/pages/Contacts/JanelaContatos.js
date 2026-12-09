@@ -1,12 +1,15 @@
 // Janela .r-dialog do design (cabeçalho, corpo, rodapé) usada pelas
 // janelas próprias da tela Contatos: Importar planilha, Pôr numa lista e
-// Excluir contato. O Dialog do MUI dá portal, foco e Esc; o visual é o do
-// re.css. O modal de novo/editar contato NÃO passa por aqui (é da F2).
+// Excluir contato. Também usada pelas janelas próprias de Filas e Canais
+// (textos do rodapé por prop). O Dialog do MUI dá portal, foco e Esc; o
+// visual é o do re.css. O modal de novo/editar contato NÃO passa por aqui
+// (é da F2).
 import React from "react";
 import Dialog from "@material-ui/core/Dialog";
 import { X } from "lucide-react";
 import { t } from "./contatosDados";
 import useClasseRe from "./useClasseRe";
+import "./contatos.css";
 
 const papel = {
   style: {
@@ -36,7 +39,10 @@ export default function JanelaContatos({
   okDesabilitado,
   aoConfirmar,
   perigo,
-  ocupado
+  ocupado,
+  cancelarTxt,
+  fecharTxt,
+  extra
 }) {
   const classeRe = useClasseRe();
   return (
@@ -57,7 +63,7 @@ export default function JanelaContatos({
             <button
               type="button"
               className="r-ib"
-              aria-label={t("janela.fechar")}
+              aria-label={fecharTxt || t("janela.fechar")}
               onClick={aoFechar}
             >
               <X size={18} aria-hidden="true" />
@@ -70,8 +76,21 @@ export default function JanelaContatos({
             {children}
           </div>
           <div className="r-dialog-foot">
+            {extra && (
+              <button
+                type="button"
+                className="r-btn ghost danger"
+                style={{ marginRight: "auto" }}
+                onClick={extra.aoClicar}
+                disabled={!!ocupado}
+              >
+                {extra.txt}
+              </button>
+            )}
             <button type="button" className="r-btn ghost" onClick={aoFechar}>
-              {okTxt ? t("janela.cancelar") : t("janela.fechar")}
+              {okTxt
+                ? cancelarTxt || t("janela.cancelar")
+                : fecharTxt || t("janela.fechar")}
             </button>
             {okTxt && (
               <button

@@ -462,8 +462,94 @@ const id = {
   }
 };
 
+// Chaves da F3-B (janela de fila e mensagem fora do horário no r-dialog).
+const extras = {
+  pt: {
+    modal: { criar: "Criar fila", salvar: "Salvar fila" },
+    ausencia: {
+      guardar: "Guardar a conversa na fila",
+      guardarDica: "Ela aparece para a equipe quando o expediente começar.",
+      salva: "Mensagem salva."
+    }
+  },
+  pt_PT: {
+    modal: { criar: "Criar fila", salvar: "Guardar fila" },
+    ausencia: {
+      guardar: "Guardar a conversa na fila",
+      guardarDica: "Aparece à equipa quando o expediente começar.",
+      salva: "Mensagem guardada."
+    }
+  },
+  en: {
+    modal: { criar: "Create queue", salvar: "Save queue" },
+    ausencia: {
+      guardar: "Keep the conversation in the queue",
+      guardarDica: "It shows up for the team when business hours start.",
+      salva: "Message saved."
+    }
+  },
+  es: {
+    modal: { criar: "Crear cola", salvar: "Guardar cola" },
+    ausencia: {
+      guardar: "Guardar la conversación en la cola",
+      guardarDica: "Aparece para el equipo cuando empiece el horario.",
+      salva: "Mensaje guardado."
+    }
+  },
+  fr: {
+    modal: { criar: "Créer la file", salvar: "Enregistrer la file" },
+    ausencia: {
+      guardar: "Garder la conversation dans la file",
+      guardarDica: "Elle apparaît pour l'équipe à l'ouverture.",
+      salva: "Message enregistré."
+    }
+  },
+  de: {
+    modal: {
+      criar: "Warteschlange erstellen",
+      salvar: "Warteschlange speichern"
+    },
+    ausencia: {
+      guardar: "Unterhaltung in der Warteschlange behalten",
+      guardarDica:
+        "Sie erscheint für das Team, sobald die Arbeitszeit beginnt.",
+      salva: "Nachricht gespeichert."
+    }
+  },
+  it: {
+    modal: { criar: "Crea coda", salvar: "Salva coda" },
+    ausencia: {
+      guardar: "Tieni la conversazione nella coda",
+      guardarDica: "Compare al team quando inizia l'orario di lavoro.",
+      salva: "Messaggio salvato."
+    }
+  },
+  id: {
+    modal: { criar: "Buat antrean", salvar: "Simpan antrean" },
+    ausencia: {
+      guardar: "Simpan percakapan di antrean",
+      guardarDica: "Muncul untuk tim saat jam kerja dimulai.",
+      salva: "Pesan disimpan."
+    }
+  }
+};
+
+const juntar = (base, extra) => {
+  const r = { ...base };
+  Object.entries(extra || {}).forEach(([k, v]) => {
+    r[k] =
+      v && typeof v === "object" && !Array.isArray(v)
+        ? juntar(r[k] || {}, v)
+        : v;
+  });
+  return r;
+};
+
 export const rebrandFilasMessages = Object.fromEntries(
   Object.entries({ pt, pt_PT, en, es, fr, de, it, id }).map(
-    ([language, values]) => [language, { rebrand: { filas: values } }]
+    ([language, values]) => [
+      language,
+      { rebrand: { filas: juntar(values, extras[language]) } }
+    ]
   )
 );
