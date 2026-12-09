@@ -1,0 +1,29 @@
+/* Início (ReMain): só ajustes próprios desta tela. As classes do design
+   (.r-*) vêm de theme/re.css e não são redefinidas aqui. */
+.re .re-inicio-row {
+  cursor: pointer;
+}
+.re .re-inicio-tip {
+  display: flex;
+}
+.re .re-inicio-tip > .r-key {
+  flex: 1;
+}
+/* Item visível mas indisponível (motivo no tooltip). */
+.re .re-inicio-off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .r-key.re-inicio-off:hover,
+.re .r-key.re-inicio-off:active {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 5px 0 var(--line);
+}
+.re .r-stat > small.re-inicio-semcmp {
+  color: var(--muted);
+}
+.re .re-inicio-vazio {
+  padding: 12px 0;
+}
