@@ -243,7 +243,7 @@ function getProcessedMessage(msg: string, variables: any[], contact: any) {
 }
 
 async function verifyAndFinalizeCampaign(campaign: Campaign) {
-  const data = await ShowService(campaign.id);
+  const data = await ShowService(campaign.id, campaign.companyId);
 
   if (data.valids === data.delivered) {
     await campaign.update({ status: "FINALIZADA", completedAt: moment() });
@@ -416,7 +416,7 @@ async function handleDispatchCampaign(job) {
         { campaignId, campaignShippingId },
         "Campaign cancelled: official Meta connections require approved templates"
       );
-      await CancelService(campaign.id);
+      await CancelService(campaign.id, campaign.companyId);
       return;
     }
 

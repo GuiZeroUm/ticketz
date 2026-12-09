@@ -1,4 +1,5 @@
 import AppError from "../../errors/AppError";
+import ContactList from "../../models/ContactList";
 import ContactListItem from "../../models/ContactListItem";
 import { logger } from "../../utils/logger";
 import CheckContactNumber from "../WbotServices/CheckNumber";
@@ -8,15 +9,24 @@ interface Data {
   name: string;
   number: string;
   email?: string;
+  companyId: number;
+  contactListId?: number;
 }
 
 const UpdateService = async (data: Data): Promise<ContactListItem> => {
-  const { id, name, number, email } = data;
+  const { id, name, number, email, companyId, contactListId } = data;
 
-  const record = await ContactListItem.findByPk(id);
+  const record = await ContactListItem.findOne({ where: { id, companyId } });
 
   if (!record) {
     throw new AppError("ERR_NO_CONTACTLISTITEM_FOUND", 404);
+  }
+
+  if (
+    contactListId &&
+    !(await ContactList.findOne({ where: { id: contactListId, companyId } }))
+  ) {
+    throw new AppError("ERR_NO_CONTACTLIST_FOUND", 404);
   }
 
   await record.update({
