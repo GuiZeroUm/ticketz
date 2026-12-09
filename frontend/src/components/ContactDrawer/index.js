@@ -1,160 +1,151 @@
-import * as Tabs from "@radix-ui/react-tabs";
-import { UserRound, ClipboardList, History, StickyNote } from "lucide-react";
-import { useIdentidade } from "../interface";
-import HistoricoContato from "./HistoricoContato";
-import "./contexto.css";
-import React, { useEffect, useState } from "react";
-
-import { makeStyles } from "@material-ui/core/styles";
-import Typography from "@material-ui/core/Typography";
-import IconButton from "@material-ui/core/IconButton";
-import CloseIcon from "@material-ui/icons/Close";
-import Drawer from "@material-ui/core/Drawer";
-import Link from "@material-ui/core/Link";
-import AvatarContato from "../AvatarContato";
-import Button from "@material-ui/core/Button";
-import Paper from "@material-ui/core/Paper";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import Tooltip from "@material-ui/core/Tooltip";
 import CircularProgress from "@material-ui/core/CircularProgress";
-import List from "@material-ui/core/List";
-import ListItem from "@material-ui/core/ListItem";
-import ListItemAvatar from "@material-ui/core/ListItemAvatar";
-import ListItemText from "@material-ui/core/ListItemText";
-import Chip from "@material-ui/core/Chip";
+import { Phone, Pencil, X } from "lucide-react";
 
 import { i18n } from "../../translate/i18n";
 import {
   formatWhatsappContactName,
   formatWhatsappContactNumber
 } from "../../helpers/formatWhatsappDisplay";
-
 import ContactDrawerSkeleton from "../ContactDrawerSkeleton";
-import WhatsMarked from "react-whatsmarked";
-import { CardHeader } from "@material-ui/core";
 import ContactModal from "../ContactModal";
-import ExtraInfoDialog from "./ExtraInfoDialog";
-import { TicketNotes } from "../TicketNotes";
-import { corAvatar as generateColor } from "../../helpers/coresAvatar";
-import { getInitials } from "../../helpers/getInitials";
+import ConfirmationModal from "../ConfirmationModal";
 import { TagsContainer } from "../TagsContainer";
 import useSettings from "../../hooks/useSettings";
+import useTicketNotes from "../../hooks/useTicketNotes";
 import api from "../../services/api";
+import toastError from "../../errors/toastError";
+import { AuthContext } from "../../context/Auth/AuthContext";
+import { PhoneCallContext } from "../../context/PhoneCall/PhoneCallContext";
+import { wavoipAvailable, wavoipCall } from "../../helpers/wavoipCallManager";
+import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
+import { reAvClass, reIniciais } from "../Conversa/reAvatar";
+import HistoricoContato from "./HistoricoContato";
 
-const drawerWidth = 300;
-
-const useStyles = makeStyles(theme => ({
-  drawer: {
-    width: drawerWidth,
-    flexShrink: 0,
-    [theme.breakpoints.down(1400)]: {
-      position: "absolute",
-      top: 0,
-      right: 0,
-      bottom: 0
-    }
-  },
-
-  drawerHidden: {
-    display: "none"
-  },
-
-  drawerPaper: {
-    width: drawerWidth,
-    display: "flex",
-    borderTop: `1px solid ${theme.palette.divider}`,
-    borderRight: `1px solid ${theme.palette.divider}`,
-    borderBottom: `1px solid ${theme.palette.divider}`,
-    borderRadius: 16,
-    border: `1px solid ${theme.palette.divider}`
-  },
-  header: {
-    display: "flex",
-    borderBottom: `1px solid ${theme.palette.divider}`,
-    alignItems: "center",
-    padding: theme.spacing(0, 1),
-    minHeight: "54px",
-    justifyContent: "flex-start"
-  },
-  content: {
-    display: "flex",
-    minWidth: 0,
-    flexDirection: "column",
-    padding: "16px",
-    height: "100%",
-    overflowY: "scroll",
-    overflowX: "hidden",
-    ...theme.scrollbarStyles
-  },
-
-  contactAvatar: {
-    margin: 15,
-    width: 100,
-    height: 100
-  },
-
-  contactHeader: {
-    display: "flex",
-    padding: 8,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    "& > *": {
-      margin: 4
-    }
-  },
-
-  contactDetails: {
-    marginTop: 8,
-    padding: 8,
-    display: "flex",
-    flexDirection: "column"
-  },
-  contactExtraInfo: {
-    marginTop: 4,
-    padding: 6
-  },
-  participants: {
-    marginTop: 8,
-    padding: 8
-  },
-  participantsHeader: {
-    padding: theme.spacing(0, 1, 1)
-  },
-  participantItem: {
-    borderTop: "1px solid rgba(0, 0, 0, 0.08)"
-  },
-  participantRole: {
-    height: 22,
-    fontSize: 11
-  },
-  participantsStatus: {
-    display: "flex",
-    justifyContent: "center",
-    padding: theme.spacing(3),
-    color: theme.palette.text.secondary
+const idiomaIntl = () => (i18n.language || "pt").replace("_", "-");
+const dataLonga = valor => {
+  try {
+    return new Date(valor).toLocaleDateString(idiomaIntl(), {
+      day: "numeric",
+      month: "long"
+    });
+  } catch (e) {
+    return "";
   }
-}));
+};
+const mesAno = valor => {
+  try {
+    return new Date(valor).toLocaleDateString(idiomaIntl(), {
+      month: "long",
+      year: "numeric"
+    });
+  } catch (e) {
+    return "";
+  }
+};
 
+// Notas internas do contato no estilo do design (bloco --signal-wash com
+// "autor, data"). Novas notas entram pelo modo "Nota interna" do compositor.
+function NotasDoContato({ ticket, versaoNotas }) {
+  const { user } = useContext(AuthContext);
+  const { listNotes, deleteNote } = useTicketNotes();
+  const [notas, definirNotas] = useState([]);
+  const [carregando, definirCarregando] = useState(true);
+  const [apagar, definirApagar] = useState(null);
+
+  const carregar = () => {
+    let ativo = true;
+    definirCarregando(true);
+    listNotes({ ticketId: ticket.id, scope: "contact" })
+      .then(dados => ativo && definirNotas(dados || []))
+      .catch(() => ativo && definirNotas([]))
+      .finally(() => ativo && definirCarregando(false));
+    return () => {
+      ativo = false;
+    };
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(carregar, [ticket.id, versaoNotas]);
+
+  if (carregando) return <CircularProgress size={18} />;
+  if (!notas.length)
+    return <p className="r-sub">{i18n.t("reF2B.contato.semNotas")}</p>;
+  return (
+    <>
+      {notas.map(nota => (
+        <p
+          key={nota.id}
+          className="ref2b-nota r-f"
+          style={{ alignItems: "flex-start" }}
+        >
+          <span
+            className="r-sp"
+            style={{
+              display: "block",
+              margin: 0,
+              opacity: 1,
+              fontSize: "inherit"
+            }}
+          >
+            {nota.note}
+            <span>
+              {nota.user?.name || "—"}, {dataLonga(nota.createdAt)}
+              {nota.ticketId && nota.ticketId !== ticket.id
+                ? ` · #${nota.ticketId}`
+                : ""}
+            </span>
+          </span>
+          {user?.profile === "admin" && (
+            <button
+              type="button"
+              className="r-ib"
+              style={{ width: 26, height: 26, color: "inherit" }}
+              aria-label={i18n.t("common.delete")}
+              onClick={() => definirApagar(nota)}
+            >
+              <X size={14} strokeWidth={1.75} />
+            </button>
+          )}
+        </p>
+      ))}
+      <ConfirmationModal
+        title={i18n.t("common.delete")}
+        open={Boolean(apagar)}
+        onClose={() => definirApagar(null)}
+        onConfirm={async () => {
+          try {
+            await deleteNote(apagar.id);
+            carregar();
+          } catch (err) {
+            toastError(err);
+          }
+        }}
+      />
+    </>
+  );
+}
+
+// Painel do contato (aside .r-pane.cv-ctx, 300px) do ReAtendimentos:
+// topo com avatar, nome, telefone, Ligar/Editar; dados; etiquetas; notas
+// internas; conversas anteriores. Sem abas, rolagem unica.
 const ContactDrawer = ({
   open,
   handleDrawerClose,
   contact,
   ticket,
   loading,
-  aba,
-  aoAlterarAba,
+  foco,
   versaoNotas = 0
 }) => {
-  const classes = useStyles();
-  const identidade = useIdentidade();
   const { getSetting } = useSettings();
+  const phoneContext = useContext(PhoneCallContext);
   const formattedContactName = formatWhatsappContactName(contact, ticket);
   const isWhatsappGroup = !!ticket.isGroup;
   const isGroupConversation = ticket.isGroup && contact?.groupMode !== "ticket";
+  const corpoRef = useRef(null);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [extraInfoOpen, setExtraInfoOpen] = useState(false);
-  const [displayFields, setDisplayFields] = useState([]);
-  const [openForm, setOpenForm] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const [tagsTicket, definirTagsTicket] = useState(true);
   const [participants, setParticipants] = useState([]);
@@ -163,17 +154,18 @@ const ContactDrawer = ({
   const [participantContactId, setParticipantContactId] = useState(null);
 
   useEffect(() => {
-    setDisplayFields(contact?.extraInfo || []);
-  }, [contact?.id, contact?.extraInfo]);
-
-  useEffect(() => {
     getSetting("tagsMode").then(res => {
       setShowTags(["contact", "both"].includes(res));
       definirTagsTicket(["ticket", "both"].includes(res));
     });
-
-    setOpenForm(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, contact]);
+
+  useEffect(() => {
+    if (!open || !foco?.secao || !corpoRef.current) return;
+    const alvo = corpoRef.current.querySelector(`[data-secao="${foco.secao}"]`);
+    alvo && alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [open, foco]);
 
   useEffect(() => {
     if (!open || !isWhatsappGroup || !ticket?.id) {
@@ -202,341 +194,222 @@ const ContactDrawer = ({
     };
   }, [open, isWhatsappGroup, ticket?.id]);
 
-  return (
-    <>
-      <Drawer
-        className={open ? classes.drawer : classes.drawerHidden}
-        variant="persistent"
-        anchor="right"
-        open={open}
-        PaperProps={{
-          className: "conversa-contato",
-          style: { position: "absolute" }
-        }}
-        BackdropProps={{ style: { position: "absolute" } }}
-        ModalProps={{
-          container: document.getElementById("drawer-container"),
-          style: { position: "absolute" }
-        }}
-        classes={{
-          paper: classes.drawerPaper
-        }}
-      >
-        <div className={`${classes.header} conversa-contato-cabecalho`}>
-          <IconButton
-            aria-label={i18n.t("fluxos.fechar")}
-            onClick={handleDrawerClose}
-            style={{ order: 2, marginLeft: "auto" }}
-          >
-            <CloseIcon />
-          </IconButton>
-          <Typography style={{ justifySelf: "center" }}>
-            {i18n.t(
-              isWhatsappGroup ? "contactDrawer.groupHeader" : "visual.contexto"
-            )}
-          </Typography>
-        </div>
-        {loading ? (
-          <ContactDrawerSkeleton classes={classes} />
-        ) : (
-          <div className={`ew-ui ${classes.content}`} style={identidade}>
-            <Tabs.Root
-              value={aba}
-              onValueChange={aoAlterarAba}
-              defaultValue="contato"
-              className="contexto-tabs"
-            >
-              <Tabs.List
-                className="ew-tabs"
-                aria-label={i18n.t("contexto.titulo")}
-              >
-                <Tabs.Trigger className="ew-tab" value="contato">
-                  <UserRound size={14} />
-                  {i18n.t("contexto.contato")}
-                </Tabs.Trigger>
-                <Tabs.Trigger className="ew-tab" value="atendimento">
-                  <ClipboardList size={14} />
-                  {i18n.t("contexto.atendimento")}
-                </Tabs.Trigger>
-                <Tabs.Trigger className="ew-tab" value="historico">
-                  <History size={14} />
-                  {i18n.t("contexto.historico")}
-                </Tabs.Trigger>
-                {!isGroupConversation && (
-                  <Tabs.Trigger className="ew-tab" value="notas">
-                    <StickyNote size={14} />
-                    {i18n.t("conversa.notas")}
-                  </Tabs.Trigger>
-                )}
-              </Tabs.List>
-              <Tabs.Content value="contato">
-                <div className={`${classes.contactHeader} contexto-perfil`}>
-                  <CardHeader
-                    onClick={() => {}}
-                    style={{ cursor: "pointer", width: "100%", padding: 0 }}
-                    titleTypographyProps={{ noWrap: true }}
-                    subheaderTypographyProps={{ noWrap: true }}
-                    avatar={
-                      <AvatarContato
-                        contact={contact}
-                        preview
-                        alt={formattedContactName}
-                        style={{
-                          width: 44,
-                          height: 44,
-                          backgroundColor: generateColor(contact?.number),
-                          color: "white",
-                          fontWeight: "bold"
-                        }}
-                      >
-                        {getInitials(formattedContactName)}
-                      </AvatarContato>
-                    }
-                    title={
-                      <>
-                        <Typography>{formattedContactName}</Typography>
-                      </>
-                    }
-                    subheader={
-                      <>
-                        <Typography style={{ fontSize: 12 }}>
-                          {formatWhatsappContactNumber(contact)}
-                        </Typography>
-                        <Typography style={{ fontSize: 12 }}>
-                          <Link href={`mailto:${contact.email}`}>
-                            {contact.email}
-                          </Link>
-                        </Typography>
-                      </>
-                    }
-                  />
-                </div>
+  if (!open) return null;
 
-                {!isGroupConversation && (
-                  <Button
-                    variant="outlined"
-                    color="primary"
-                    onClick={() => setExtraInfoOpen(true)}
-                    style={{ fontSize: 12, marginTop: 8 }}
-                  >
-                    {i18n.t("contactDrawer.addExtraInfo", {
-                      defaultValue: "Informações adicionais"
-                    })}
-                  </Button>
-                )}
-                {!isGroupConversation && (
-                  <Button
-                    variant="outlined"
-                    color="primary"
-                    onClick={() => setModalOpen(!openForm)}
-                    style={{ fontSize: 12, marginTop: 8 }}
-                  >
-                    {i18n.t("contactDrawer.buttons.edit")}
-                  </Button>
-                )}
-                <section className="contexto-grupo">
-                  <h4>{i18n.t("conversa.cadastro")}</h4>
-                  <dl className="contexto-cadastro">
-                    <div>
-                      <dt>{i18n.t("contactModal.form.number")}</dt>
-                      <dd>{formatWhatsappContactNumber(contact) || "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>{i18n.t("contactModal.form.email")}</dt>
-                      <dd>{contact.email || "—"}</dd>
-                    </div>
-                    {contact.createdAt && (
-                      <div>
-                        <dt>{i18n.t("conversa.cadastradoEm")}</dt>
-                        <dd>
-                          {new Date(contact.createdAt).toLocaleDateString(
-                            i18n.language
-                          )}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </section>
-                {showTags && (
-                  <section className="contexto-grupo">
-                    <h4>{i18n.t("conversa.etiquetas")}</h4>
-                    <TagsContainer contact={contact} />
-                  </section>
-                )}
-                {displayFields.length > 0 && (
-                  <div className={classes.contactExtraInfo}>
-                    <Typography variant="subtitle1">
-                      {i18n.t("contactModal.form.extraInfo")}
-                    </Typography>
-                    {displayFields.map(info => (
-                      <WhatsMarked
-                        key={info.id || info.name}
-                      >{`*${info?.name}:* ${info?.value}`}</WhatsMarked>
-                    ))}
-                  </div>
-                )}
-                {isWhatsappGroup && (
-                  <Paper
-                    square
-                    variant="outlined"
-                    className={classes.participants}
-                  >
-                    <Typography
-                      variant="subtitle1"
-                      className={classes.participantsHeader}
-                    >
-                      {i18n.t("contactDrawer.participants")} (
-                      {participants.length})
-                    </Typography>
-                    {participantsLoading ? (
-                      <div className={classes.participantsStatus}>
-                        <CircularProgress size={24} />
-                      </div>
-                    ) : participantsError ? (
-                      <Typography className={classes.participantsStatus}>
-                        {i18n.t("contactDrawer.participantsUnavailable")}
-                      </Typography>
-                    ) : (
-                      <List disablePadding>
-                        {participants.map(participant => (
-                          <ListItem
-                            className={classes.participantItem}
-                            key={participant.id}
-                            button={!!participant.contactId}
-                            onClick={() => {
-                              if (!participant.contactId) return;
-                              setParticipantContactId(participant.contactId);
-                              setModalOpen(true);
-                            }}
-                          >
-                            <ListItemAvatar>
-                              <AvatarContato
-                                contact={{
-                                  ...participant,
-                                  id: participant.contactId
-                                }}
-                                style={{
-                                  backgroundColor: generateColor(
-                                    participant.number
-                                  ),
-                                  color: "white",
-                                  fontWeight: "bold"
-                                }}
-                              >
-                                {getInitials(participant.name)}
-                              </AvatarContato>
-                            </ListItemAvatar>
-                            <ListItemText
-                              primary={`${participant.name}${
-                                participant.isMe
-                                  ? ` (${i18n.t("contactDrawer.you")})`
-                                  : ""
-                              }`}
-                              secondary={formatWhatsappContactNumber(
-                                participant
-                              )}
-                            />
-                            {participant.admin && (
-                              <Chip
-                                className={classes.participantRole}
-                                variant="outlined"
-                                color="primary"
-                                label={i18n.t(
-                                  participant.admin === "superadmin"
-                                    ? "contactDrawer.owner"
-                                    : "contactDrawer.admin"
-                                )}
-                              />
-                            )}
-                          </ListItem>
-                        ))}
-                      </List>
-                    )}
-                  </Paper>
-                )}
-              </Tabs.Content>
-              <Tabs.Content value="atendimento">
-                <dl className="contexto-dados">
-                  <div>
-                    <dt>{i18n.t("contexto.protocolo")}</dt>
-                    <dd>#{ticket.id}</dd>
-                  </div>
-                  <div>
-                    <dt>{i18n.t("contexto.responsavel")}</dt>
-                    <dd>{ticket.user?.name || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{i18n.t("contexto.fila")}</dt>
-                    <dd>{ticket.queue?.name || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{i18n.t("conversa.conexao")}</dt>
-                    <dd>{ticket.whatsapp?.name || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{i18n.t("conversa.abertoEm")}</dt>
-                    <dd>
-                      {ticket.createdAt
-                        ? new Date(ticket.createdAt).toLocaleString(
-                            i18n.language
-                          )
-                        : "—"}
-                    </dd>
-                  </div>
-                </dl>
-                {(tagsTicket || showTags) && (
-                  <section className="contexto-grupo">
-                    <h4>{i18n.t("conversa.etiquetas")}</h4>
-                    <TagsContainer
-                      ticket={tagsTicket && ticket}
-                      contact={!tagsTicket && contact}
-                    />
-                  </section>
-                )}
-              </Tabs.Content>
-              <Tabs.Content value="historico">
-                <HistoricoContato contactId={contact.id} ticketId={ticket.id} />
-              </Tabs.Content>
-              {!isGroupConversation && (
-                <Tabs.Content value="notas">
-                  <Paper
-                    square
-                    variant="outlined"
-                    className={classes.contactDetails}
-                  >
-                    <Typography
-                      variant="subtitle1"
-                      style={{ marginBottom: 10 }}
-                    >
-                      {i18n.t("conversa.notas")}
-                    </Typography>
-                    <TicketNotes
-                      key={`${ticket.id}-${versaoNotas}`}
-                      ticket={ticket}
-                      contactWide
-                    />
-                  </Paper>
-                </Tabs.Content>
-              )}
-            </Tabs.Root>
-            <ContactModal
-              open={modalOpen}
-              onClose={() => {
-                setModalOpen(false);
-                setParticipantContactId(null);
+  const podeLigar =
+    !isGroupConversation &&
+    wavoipAvailable() &&
+    phoneContext &&
+    !phoneContext.currentCall &&
+    ticket.whatsapp?.wavoip?.token &&
+    !contact?.isGroup;
+  const ligarTooltip = isOfficialApiConnection(ticket.whatsapp)
+    ? i18n.t("connections.toolTips.notAvailableOfficial")
+    : i18n.t("reF2B.contato.ligarIndisponivel");
+  const ligar = () =>
+    wavoipCall(ticket, () => phoneContext.disconnect())
+      .then(instancia => {
+        phoneContext.updateCurrentCall({
+          contact: ticket.contact,
+          whatsapp: ticket.whatsapp,
+          disconnect: () => {
+            window.wavoipCallingSound.stop();
+            instancia.endCall();
+          }
+        });
+      })
+      .catch(err => toastError(err));
+
+  const semCampo = i18n.t("reF2B.contato.semCampo");
+  const extras = contact?.extraInfo || [];
+
+  return (
+    <aside
+      className="r-pane cv-ctx ref2b-ctx conversa-contato"
+      aria-label={i18n.t("reF2B.contato.titulo")}
+    >
+      {loading ? (
+        <ContactDrawerSkeleton />
+      ) : (
+        <div className="ref2b-ctx-corpo" ref={corpoRef}>
+          <div
+            className="r-col"
+            style={{ alignItems: "center", textAlign: "center", gap: 4 }}
+          >
+            <span
+              className={`r-av xl ${reAvClass(contact?.number || contact?.id)}`}
+            >
+              {reIniciais(formattedContactName)}
+            </span>
+            <b
+              style={{
+                fontSize: 16,
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+                marginTop: 10,
+                overflowWrap: "anywhere"
               }}
-              contactId={participantContactId || contact.id}
-            ></ContactModal>
-            <ExtraInfoDialog
-              open={extraInfoOpen}
-              onClose={() => setExtraInfoOpen(false)}
-              contact={contact}
-              onSave={updated => setDisplayFields(updated.extraInfo || [])}
-            />
+            >
+              {formattedContactName}
+            </b>
+            <span className="r-sub num">
+              {formatWhatsappContactNumber(contact)}
+            </span>
+            {!isGroupConversation && (
+              <div className="r-f" style={{ gap: 6, marginTop: 12 }}>
+                <Tooltip title={podeLigar ? "" : ligarTooltip}>
+                  <span>
+                    <button
+                      type="button"
+                      className="r-btn sm"
+                      disabled={!podeLigar}
+                      onClick={ligar}
+                    >
+                      <Phone size={14} strokeWidth={1.75} />
+                      {i18n.t("reF2B.contato.ligar")}
+                    </button>
+                  </span>
+                </Tooltip>
+                <button
+                  type="button"
+                  className="r-btn sm"
+                  onClick={() => setModalOpen(true)}
+                >
+                  <Pencil size={14} strokeWidth={1.75} />
+                  {i18n.t("reF2B.contato.editar")}
+                </button>
+              </div>
+            )}
           </div>
-        )}
-      </Drawer>
-    </>
+
+          <dl className="r-dl">
+            <dt>{i18n.t("reF2B.contato.email")}</dt>
+            <dd className={contact.email ? "" : "ref2b-vazio"}>
+              {contact.email ? (
+                <a href={`mailto:${contact.email}`} className="r-link">
+                  {contact.email}
+                </a>
+              ) : (
+                "—"
+              )}
+            </dd>
+            <dt>{i18n.t("reF2B.contato.empresa")}</dt>
+            <Tooltip title={semCampo}>
+              <dd className="ref2b-vazio">—</dd>
+            </Tooltip>
+            <dt>{i18n.t("reF2B.contato.cidade")}</dt>
+            <Tooltip title={semCampo}>
+              <dd className="ref2b-vazio">—</dd>
+            </Tooltip>
+            <dt>{i18n.t("reF2B.contato.clienteDesde")}</dt>
+            <dd className={contact.createdAt ? "" : "ref2b-vazio"}>
+              {contact.createdAt ? mesAno(contact.createdAt) : "—"}
+            </dd>
+            {extras.map(info => (
+              <React.Fragment key={info.id || info.name}>
+                <dt>{info.name}</dt>
+                <dd title={info.value}>{info.value}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+
+          {(tagsTicket || showTags) && (
+            <div data-secao="etiquetas">
+              <h3 className="r-h3" style={{ marginBottom: 10 }}>
+                {i18n.t("reF2B.contato.etiquetas")}
+              </h3>
+              <TagsContainer
+                ticket={tagsTicket && ticket}
+                contact={!tagsTicket && contact}
+              />
+            </div>
+          )}
+
+          {!isGroupConversation && (
+            <div data-secao="notas">
+              <h3 className="r-h3" style={{ marginBottom: 10 }}>
+                {i18n.t("reF2B.contato.notas")}
+              </h3>
+              <NotasDoContato ticket={ticket} versaoNotas={versaoNotas} />
+            </div>
+          )}
+
+          {isWhatsappGroup && (
+            <div>
+              <h3 className="r-h3" style={{ marginBottom: 6 }}>
+                {i18n.t("contactDrawer.participants")} ({participants.length})
+              </h3>
+              {participantsLoading ? (
+                <CircularProgress size={18} />
+              ) : participantsError ? (
+                <p className="r-sub">
+                  {i18n.t("contactDrawer.participantsUnavailable")}
+                </p>
+              ) : (
+                <div className="r-list div">
+                  {participants.map(participant => (
+                    <button
+                      type="button"
+                      className="r-row"
+                      key={participant.id}
+                      disabled={!participant.contactId}
+                      onClick={() => {
+                        if (!participant.contactId) return;
+                        setParticipantContactId(participant.contactId);
+                        setModalOpen(true);
+                      }}
+                    >
+                      <span className={`r-av ${reAvClass(participant.number)}`}>
+                        {reIniciais(participant.name)}
+                      </span>
+                      <span className="r-sp">
+                        <span
+                          className="r-trunc"
+                          style={{ display: "block", fontSize: 13.5 }}
+                        >
+                          {participant.name}
+                          {participant.isMe
+                            ? ` (${i18n.t("contactDrawer.you")})`
+                            : ""}
+                        </span>
+                        <span className="r-sub num" style={{ fontSize: 12.5 }}>
+                          {formatWhatsappContactNumber(participant)}
+                        </span>
+                      </span>
+                      {participant.admin && (
+                        <span className="r-badge acc">
+                          {i18n.t(
+                            participant.admin === "superadmin"
+                              ? "contactDrawer.owner"
+                              : "contactDrawer.admin"
+                          )}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div data-secao="historico">
+            <h3 className="r-h3" style={{ marginBottom: 6 }}>
+              {i18n.t("reF2B.contato.anteriores")}
+            </h3>
+            <HistoricoContato contactId={contact.id} ticketId={ticket.id} />
+          </div>
+
+          <ContactModal
+            open={modalOpen}
+            onClose={() => {
+              setModalOpen(false);
+              setParticipantContactId(null);
+            }}
+            contactId={participantContactId || contact.id}
+          ></ContactModal>
+        </div>
+      )}
+    </aside>
   );
 };
 

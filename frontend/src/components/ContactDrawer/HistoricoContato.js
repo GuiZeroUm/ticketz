@@ -1,10 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clock, ArrowUpRight } from "lucide-react";
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
 import LinhaDoTempoContato from "./LinhaDoTempoContato";
+import "./contexto.css";
 
+const dataLonga = valor => {
+  try {
+    return new Date(valor).toLocaleDateString(
+      (i18n.language || "pt").replace("_", "-"),
+      { day: "numeric", month: "long" }
+    );
+  } catch (e) {
+    return "";
+  }
+};
+
+// "Conversas anteriores" do design: linhas .r-row com titulo, "data, com
+// atendente" e o selo "Resolvida". O ticket nao tem assunto; o titulo e a
+// ultima mensagem (ou a fila, se nao houver).
 export default function HistoricoContato({ contactId, ticketId }) {
   const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -45,44 +59,55 @@ export default function HistoricoContato({ contactId, ticketId }) {
         onBack={() => setConversaCompleta(false)}
       />
     );
-  if (carregando || erro || !itens.length)
-    return (
-      <div className="contexto-historico">
-        <button type="button" onClick={() => setConversaCompleta(true)}>
-          {i18n.t("contexto.conversaCompleta")}
-        </button>
-        <p className="ew-muted">
+  return (
+    <>
+      {carregando || erro || !itens.length ? (
+        <p className="r-sub">
           {i18n.t(
             carregando
-              ? "contexto.carregando"
+              ? "reF2B.contato.carregando"
               : erro
-                ? "contexto.erroHistorico"
-                : "contexto.semHistorico"
+                ? "reF2B.contato.erro"
+                : "reF2B.contato.semAnteriores"
           )}
         </p>
-      </div>
-    );
-  return (
-    <div className="contexto-historico">
-      <button type="button" onClick={() => setConversaCompleta(true)}>
-        {i18n.t("contexto.conversaCompleta")}
-      </button>
-      {itens.map(item => (
-        <article key={item.id}>
-          <Clock size={16} />
-          <div>
-            <strong>
-              #{item.id} · {item.queue?.name || i18n.t("contexto.semFila")}
-            </strong>
-            <p>{item.user?.name}</p>
-            <time>{new Date(item.updatedAt).toLocaleDateString()}</time>
-            <p className="contexto-ultima">{item.lastMessage}</p>
-            <Link to={`/tickets/${item.uuid}`}>
-              {i18n.t("contexto.verConversa")} <ArrowUpRight size={13} />
+      ) : (
+        <div className="r-list div">
+          {itens.map(item => (
+            <Link key={item.id} className="r-row" to={`/tickets/${item.uuid}`}>
+              <span className="r-sp">
+                <span
+                  className="r-trunc"
+                  style={{ display: "block", fontSize: 13.5 }}
+                >
+                  {item.lastMessage ||
+                    item.queue?.name ||
+                    i18n.t("contexto.semFila")}
+                </span>
+                <span className="r-sub" style={{ fontSize: 12.5 }}>
+                  {item.user?.name
+                    ? i18n.t("reF2B.contato.comAtendente", {
+                        data: dataLonga(item.updatedAt),
+                        nome: item.user.name
+                      })
+                    : dataLonga(item.updatedAt)}
+                </span>
+              </span>
+              <span className="r-badge ok">
+                {i18n.t("reF2B.contato.resolvida")}
+              </span>
             </Link>
-          </div>
-        </article>
-      ))}
-    </div>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className="ref2b-link"
+        style={{ marginTop: 10 }}
+        onClick={() => setConversaCompleta(true)}
+      >
+        {i18n.t("reF2B.contato.verTudo")}
+      </button>
+    </>
   );
 }

@@ -6,60 +6,16 @@ import React, {
   useRef
 } from "react";
 
-import { makeStyles } from "@material-ui/core/styles";
-import List from "@material-ui/core/List";
+import { CircleCheck } from "lucide-react";
 import TicketListSurface from "./TicketListSurface";
 
 import TicketListItem from "../TicketListItemCustom";
-import TicketsListSkeleton from "../TicketsListSkeleton";
 
 import useTickets from "../../hooks/useTickets";
 import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import toastError from "../../errors/toastError";
-
-const useStyles = makeStyles(theme => ({
-  ticketsListHeader: {
-    color: "rgb(67, 83, 105)",
-    zIndex: 2,
-    backgroundColor: "white",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between"
-  },
-
-  ticketsCount: {
-    fontWeight: "normal",
-    color: "rgb(104, 121, 146)",
-    marginLeft: "8px",
-    fontSize: "14px"
-  },
-
-  noTicketsText: {
-    textAlign: "center",
-    color: "rgb(104, 121, 146)",
-    fontSize: "14px",
-    lineHeight: "1.4"
-  },
-
-  noTicketsTitle: {
-    textAlign: "center",
-    fontSize: "16px",
-    fontWeight: "600",
-    margin: "0px"
-  },
-
-  noTicketsDiv: {
-    display: "flex",
-    height: "100px",
-    margin: 40,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center"
-  }
-}));
 
 const reducer = (state, action) => {
   if (action.type === "LOAD_TICKETS") {
@@ -174,7 +130,6 @@ const TicketsListCustom = props => {
     setTabOpen,
     showTabGroups
   } = props;
-  const classes = useStyles();
   const [paginationCursor, setPaginationCursor] = useState({
     nextUpdatedAt: null,
     nextTicketId: null
@@ -471,32 +426,45 @@ const TicketsListCustom = props => {
     }
   };
 
+  const vazia = ticketsList.length === 0 && !loading;
+
   return (
-    <TicketListSurface style={style} onScroll={handleScroll}>
-      <List style={{ paddingTop: 0 }}>
-        {ticketsList.length === 0 && !loading ? (
-          <div className={classes.noTicketsDiv}>
-            <span className={classes.noTicketsTitle}>
-              {i18n.t("ticketsList.noTicketsTitle")}
-            </span>
-            <p className={classes.noTicketsText}>
-              {i18n.t("ticketsList.noTicketsMessage")}
-            </p>
-          </div>
-        ) : (
-          <>
-            {ticketsList.map(ticket => (
-              <TicketListItem
-                ticket={ticket}
-                setTabOpen={setTabOpen}
-                key={ticket.id}
-                groupActionButtons={!groups || groupMode === "ticket"}
-              />
-            ))}
-          </>
-        )}
-        {loading && <TicketsListSkeleton />}
-      </List>
+    <TicketListSurface
+      style={style}
+      onScroll={handleScroll}
+      className="re-cv-superficie"
+      scrollClassName="re-cv-rolagem"
+    >
+      {vazia ? (
+        <div className="r-empty">
+          <CircleCheck size={24} strokeWidth={1.75} />
+          {i18n.t("reF2A.vazio")}
+        </div>
+      ) : (
+        <ul className="re-cv-itens">
+          {ticketsList.map(ticket => (
+            <TicketListItem
+              ticket={ticket}
+              setTabOpen={setTabOpen}
+              key={ticket.id}
+              groupActionButtons={!groups || groupMode === "ticket"}
+            />
+          ))}
+        </ul>
+      )}
+      {loading && (
+        <div role="status" aria-label={i18n.t("reF2A.carregando")}>
+          {[0, 1, 2, 3, 4, 5].map(n => (
+            <div className="re-cv-skel" key={n} aria-hidden="true">
+              <span className="r-skel av" />
+              <span className="r-sp">
+                <span className="r-skel l1" style={{ display: "block" }} />
+                <span className="r-skel l2" style={{ display: "block" }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </TicketListSurface>
   );
 };
