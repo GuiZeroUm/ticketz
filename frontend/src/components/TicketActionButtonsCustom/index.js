@@ -1,95 +1,79 @@
 import React, { useContext, useState } from "react";
 import { useHistory } from "react-router-dom";
-
 import {
-  makeStyles,
-  createTheme,
-  ThemeProvider
-} from "@material-ui/core/styles";
-import { IconButton } from "@material-ui/core";
-import { MoreVert, Replay } from "@material-ui/icons";
+  ArrowRightLeft,
+  Check,
+  Ellipsis,
+  Tag,
+  CalendarClock,
+  Paperclip,
+  Phone,
+  PhoneOff,
+  CornerUpLeft,
+  Printer,
+  Search,
+  History,
+  StickyNote,
+  Users,
+  RotateCcw,
+  SquarePen,
+  Trash2
+} from "lucide-react";
 
 import { i18n } from "../../translate/i18n";
 import api from "../../services/api";
 import TicketOptionsMenu from "../TicketOptionsMenu";
-import ButtonWithSpinner from "../ButtonWithSpinner";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { TicketsContext } from "../../context/Tickets/TicketsContext";
-import CheckCircleIcon from "@material-ui/icons/CheckCircle";
-import UndoRoundedIcon from "@material-ui/icons/UndoRounded";
-import AddBoxIcon from "@material-ui/icons/AddBox";
-import { Call, CallEnd } from "@material-ui/icons";
-import Tooltip from "@material-ui/core/Tooltip";
-import { green } from "@material-ui/core/colors";
 import { PhoneCallContext } from "../../context/PhoneCall/PhoneCallContext";
 import { wavoipAvailable, wavoipCall } from "../../helpers/wavoipCallManager";
-import {
-  ArrowRightLeft,
-  CalendarClock,
-  Tags,
-  History,
-  StickyNote,
-  Files,
-  Users,
-  Printer
-} from "../AnimatedIcon";
-import { BotaoIcone } from "../interface";
 import canReopenTicket from "./canReopenTicket";
 import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
+import rules from "../../rules";
+import ReMenu from "../Conversa/ReMenu";
 
-const useStyles = makeStyles(theme => ({
-  actionButtons: {
-    marginRight: 6,
-    flex: "none",
-    alignSelf: "center",
-    marginLeft: "auto",
-    "& > *": {
-      margin: theme.spacing(0.5)
-    }
-  }
-}));
+const podeExcluir = profile =>
+  !!rules[profile]?.static?.includes("ticket-options:deleteTicket");
 
+// Acoes do cabecalho da conversa (ReAtendimentos): "Transferir" e "Resolver"
+// quando a conversa esta em atendimento, e o menu "Mais acoes" com o que o
+// sistema ja fazia (etiquetas, agendar, arquivos, ligar, devolver, imprimir...).
 const TicketActionButtonsCustom = ({
   ticket,
   showTabGroups,
-  lateral = false,
   aoAbrirContexto,
-  aoAbrirArquivos
+  aoAbrirArquivos,
+  aoPesquisar,
+  aoAtualizarStatus
 }) => {
-  const classes = useStyles();
   const history = useHistory();
-  const [anchorEl, setAnchorEl] = useState(null);
+  const [menuEl, setMenuEl] = useState(null);
   const [loading, setLoading] = useState(false);
-  const ticketOptionsMenuOpen = Boolean(anchorEl);
   const { user } = useContext(AuthContext);
   const { setCurrentTicket } = useContext(TicketsContext);
   const phoneContext = useContext(PhoneCallContext);
   const isGroupConversation =
     ticket.isGroup && ticket.contact?.groupMode !== "ticket";
-  // Ligacao depende da sessao nao oficial: na API oficial fica visivel e desabilitada.
-  const callUnavailableOfficial =
+  const emAtendimento = ticket.status === "open" || isGroupConversation;
+  const podeLigar =
     !isGroupConversation &&
     wavoipAvailable() &&
-    isOfficialApiConnection(ticket.whatsapp) &&
-    !ticket.whatsapp?.wavoip?.token &&
+    phoneContext &&
+    !phoneContext.currentCall &&
+    ticket.whatsapp?.wavoip?.token &&
     !ticket.contact?.isGroup;
+  const emLigacao =
+    wavoipAvailable() &&
+    phoneContext?.currentCall &&
+    phoneContext.currentCall.contact?.id === ticket.contact?.id &&
+    phoneContext.currentCall.whatsapp?.id === ticket.whatsapp?.id;
+  // Ligacao depende da sessao nao oficial: na API oficial fica visivel e desabilitada.
+  const ligarTooltip = isOfficialApiConnection(ticket.whatsapp)
+    ? i18n.t("connections.toolTips.notAvailableOfficial")
+    : i18n.t("reF2B.contato.ligarIndisponivel");
 
-  const customTheme = createTheme({
-    palette: {
-      primary: green
-    }
-  });
-
-  const handleOpenTicketOptionsMenu = e => {
-    setAnchorEl(e.currentTarget);
-  };
-
-  const handleCloseTicketOptionsMenu = e => {
-    setAnchorEl(null);
-  };
-
-  const handleUpdateTicketStatus = async (e, status, userId) => {
+  const handleUpdateTicketStatus = async (status, userId) => {
     setLoading(true);
     try {
       await api.put(`/tickets/${ticket.id}`, {
@@ -98,6 +82,7 @@ const TicketActionButtonsCustom = ({
       });
 
       setLoading(false);
+      aoAtualizarStatus && aoAtualizarStatus(status);
       if (status === "open") {
         setCurrentTicket({ ...ticket, code: "#open" });
       } else {
@@ -129,195 +114,165 @@ const TicketActionButtonsCustom = ({
       });
   };
 
+  const itensMenu = acoes => [
+    ticket.status === "closed" &&
+      !isGroupConversation &&
+      canReopenTicket(user, ticket) && {
+        id: "reabrir",
+        icone: RotateCcw,
+        rotulo: i18n.t("reF2B.reabrir"),
+        onClick: () => handleUpdateTicketStatus("open", user?.id)
+      },
+    ticket.status === "closed" &&
+      !isGroupConversation && {
+        id: "nova",
+        icone: SquarePen,
+        rotulo: i18n.t("reF2B.menu.novaConversa"),
+        onClick: () =>
+          window.mentionClick({
+            contactId: ticket.contactId,
+            name: ticket.contact?.name,
+            number: ticket.contact?.number
+          })
+      },
+    {
+      id: "etiquetas",
+      icone: Tag,
+      rotulo: i18n.t("reF2B.menu.etiquetas"),
+      onClick: () => aoAbrirContexto("etiquetas")
+    },
+    !ticket.isGroup && {
+      id: "agendar",
+      icone: CalendarClock,
+      rotulo: i18n.t("reF2B.menu.agendar"),
+      onClick: acoes.agendar
+    },
+    {
+      id: "arquivos",
+      icone: Paperclip,
+      rotulo: i18n.t("reF2B.menu.arquivos"),
+      onClick: aoAbrirArquivos
+    },
+    !isGroupConversation &&
+      (emLigacao
+        ? {
+            id: "encerrar",
+            icone: PhoneOff,
+            rotulo: i18n.t("reF2B.menu.encerrarLigacao"),
+            onClick: phoneContext.disconnect
+          }
+        : {
+            id: "ligar",
+            icone: Phone,
+            rotulo: i18n.t("reF2B.menu.ligar"),
+            disabled: !podeLigar,
+            tooltip: podeLigar ? null : ligarTooltip,
+            onClick: handleCall
+          }),
+    ticket.status === "open" &&
+      !isGroupConversation && {
+        id: "devolver",
+        icone: CornerUpLeft,
+        rotulo: i18n.t("reF2B.menu.devolver"),
+        onClick: () => handleUpdateTicketStatus("pending", null)
+      },
+    {
+      id: "imprimir",
+      icone: Printer,
+      rotulo: i18n.t("reF2B.menu.imprimir"),
+      onClick: () => window.print()
+    },
+    {
+      id: "pesquisar",
+      icone: Search,
+      rotulo: i18n.t("reF2B.menu.pesquisar"),
+      onClick: aoPesquisar
+    },
+    {
+      id: "historico",
+      icone: History,
+      rotulo: i18n.t("reF2B.menu.historico"),
+      onClick: () => aoAbrirContexto("historico")
+    },
+    !isGroupConversation && {
+      id: "notas",
+      icone: StickyNote,
+      rotulo: i18n.t("reF2B.menu.notas"),
+      onClick: () => aoAbrirContexto("notas")
+    },
+    ticket.isGroup &&
+      acoes.canConfigureGroup && {
+        id: "grupo",
+        icone: Users,
+        rotulo: i18n.t("reF2B.menu.configurarGrupo"),
+        onClick: acoes.configurarGrupo
+      },
+    !isGroupConversation &&
+      podeExcluir(user?.profile) && {
+        id: "excluir",
+        icone: Trash2,
+        rotulo: i18n.t("reF2B.menu.excluir"),
+        danger: true,
+        onClick: acoes.excluir
+      }
+  ];
+
+  if (!ticket.contact) return null;
+
   return (
-    <div className={lateral ? "conversa-acoes" : classes.actionButtons}>
-      {ticket.status === "closed" && !isGroupConversation && (
+    <TicketOptionsMenu
+      ticket={ticket}
+      anchorEl={null}
+      menuOpen={false}
+      handleClose={() => {}}
+      showTabGroups={showTabGroups}
+    >
+      {acoes => (
         <>
-          <Tooltip title={i18n.t("ticketsManager.buttons.newTicket")}>
-            <IconButton
-              onClick={() =>
-                window.mentionClick({
-                  contactId: ticket.contactId,
-                  name: ticket.contact?.name,
-                  number: ticket.contact?.number
-                })
-              }
-            >
-              <AddBoxIcon />
-            </IconButton>
-          </Tooltip>
-          {canReopenTicket(user, ticket) && (
-            <Tooltip title={i18n.t("messagesList.header.buttons.reopen")}>
-              <IconButton
-                onClick={e => handleUpdateTicketStatus(e, "open", user?.id)}
-              >
-                <Replay />
-              </IconButton>
-            </Tooltip>
-          )}
-        </>
-      )}
-      {(ticket.status === "open" || isGroupConversation) && (
-        <>
-          {!isGroupConversation &&
-            wavoipAvailable() &&
-            phoneContext &&
-            !phoneContext.currentCall &&
-            ticket.whatsapp?.wavoip?.token &&
-            !ticket.contact.isGroup && (
-              <Tooltip title={i18n.t("messagesList.header.buttons.call")}>
-                <IconButton onClick={handleCall}>
-                  <Call />
-                </IconButton>
-              </Tooltip>
-            )}
-
-          {callUnavailableOfficial && (
-            <Tooltip
-              title={i18n.t("connections.toolTips.notAvailableOfficial")}
-            >
-              <span className="ew-rebrand-indisponivel">
-                <IconButton
-                  disabled
-                  aria-label={i18n.t("messagesList.header.buttons.call")}
-                >
-                  <Call />
-                </IconButton>
-              </span>
-            </Tooltip>
-          )}
-
-          {wavoipAvailable() &&
-            phoneContext &&
-            phoneContext.currentCall &&
-            phoneContext.currentCall.contact.id === ticket.contact.id &&
-            phoneContext.currentCall.whatsapp.id === ticket.whatsapp.id && (
-              <Tooltip title={i18n.t("messagesList.header.buttons.endCall")}>
-                <IconButton onClick={phoneContext.disconnect}>
-                  <CallEnd />
-                </IconButton>
-              </Tooltip>
-            )}
-
-          {!isGroupConversation && (
+          {emAtendimento && !isGroupConversation && (
             <>
-              <Tooltip title={i18n.t("messagesList.header.buttons.return")}>
-                <IconButton
-                  onClick={e => handleUpdateTicketStatus(e, "pending", null)}
-                >
-                  <UndoRoundedIcon />
-                </IconButton>
-              </Tooltip>
-              <ThemeProvider theme={customTheme}>
-                <Tooltip title={i18n.t("messagesList.header.buttons.resolve")}>
-                  <IconButton
-                    onClick={e =>
-                      handleUpdateTicketStatus(e, "closed", user?.id)
-                    }
-                    color="primary"
-                  >
-                    <CheckCircleIcon />
-                  </IconButton>
-                </Tooltip>
-              </ThemeProvider>
+              <button
+                type="button"
+                className="r-btn sm ghost"
+                aria-label={i18n.t("reF2B.transferir")}
+                onClick={acoes.transferir}
+              >
+                <ArrowRightLeft size={16} strokeWidth={1.75} />
+                <span className="cv-hide">{i18n.t("reF2B.transferir")}</span>
+              </button>
+              <button
+                type="button"
+                className="r-btn sm pri"
+                aria-label={i18n.t("reF2B.resolver")}
+                disabled={loading}
+                onClick={() => handleUpdateTicketStatus("closed", user?.id)}
+              >
+                <Check size={16} strokeWidth={1.75} />
+                <span className="ref2b-estreito-oculto">
+                  {i18n.t("reF2B.resolver")}
+                </span>
+              </button>
             </>
           )}
-
-          <IconButton
-            aria-label={i18n.t("conversa.maisAcoes")}
-            onClick={handleOpenTicketOptionsMenu}
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={i18n.t("reF2B.maisAcoes")}
+            aria-haspopup="menu"
+            onClick={e => setMenuEl(e.currentTarget)}
           >
-            <MoreVert />
-          </IconButton>
+            <Ellipsis size={18} strokeWidth={1.75} />
+          </button>
+          <ReMenu
+            anchorEl={menuEl}
+            open={Boolean(menuEl)}
+            onClose={() => setMenuEl(null)}
+            label={i18n.t("reF2B.maisAcoes")}
+            itens={itensMenu(acoes)}
+          />
         </>
       )}
-      {ticket.status === "pending" && !isGroupConversation && (
-        <ButtonWithSpinner
-          loading={loading}
-          size="small"
-          variant="contained"
-          color="primary"
-          onClick={e => handleUpdateTicketStatus(e, "open", user?.id)}
-        >
-          {i18n.t("messagesList.header.buttons.accept")}
-        </ButtonWithSpinner>
-      )}
-      {ticket.contact && (
-        <TicketOptionsMenu
-          ticket={ticket}
-          anchorEl={anchorEl}
-          menuOpen={ticketOptionsMenuOpen}
-          handleClose={handleCloseTicketOptionsMenu}
-          showTabGroups={showTabGroups}
-        >
-          {lateral
-            ? acoes => (
-                <>
-                  <span className="conversa-separador" />
-                  {!isGroupConversation && (
-                    <BotaoIcone
-                      titulo={i18n.t("ticketOptionsMenu.transfer")}
-                      onClick={acoes.transferir}
-                    >
-                      <ArrowRightLeft size={18} />
-                    </BotaoIcone>
-                  )}
-                  {ticket.isGroup && acoes.canConfigureGroup && (
-                    <BotaoIcone
-                      titulo={i18n.t("whatsappGroups.configure")}
-                      onClick={acoes.configurarGrupo}
-                    >
-                      <Users size={18} />
-                    </BotaoIcone>
-                  )}
-                  <BotaoIcone
-                    titulo={i18n.t("conversa.etiquetas")}
-                    onClick={() => aoAbrirContexto("atendimento")}
-                  >
-                    <Tags size={18} />
-                  </BotaoIcone>
-                  {!isGroupConversation && (
-                    <BotaoIcone
-                      titulo={i18n.t("conversa.notas")}
-                      onClick={() => aoAbrirContexto("notas")}
-                    >
-                      <StickyNote size={18} />
-                    </BotaoIcone>
-                  )}
-                  <span className="conversa-separador" />
-                  <BotaoIcone
-                    titulo={i18n.t("conversa.arquivos")}
-                    onClick={aoAbrirArquivos}
-                  >
-                    <Files size={18} />
-                  </BotaoIcone>
-                  <BotaoIcone
-                    titulo={i18n.t("contexto.historico")}
-                    onClick={() => aoAbrirContexto("historico")}
-                  >
-                    <History size={18} />
-                  </BotaoIcone>
-                  {!ticket.isGroup && (
-                    <BotaoIcone
-                      titulo={i18n.t("ticketOptionsMenu.schedule")}
-                      onClick={acoes.agendar}
-                    >
-                      <CalendarClock size={18} />
-                    </BotaoIcone>
-                  )}
-                  <span className="conversa-separador" />
-                  <BotaoIcone
-                    titulo={i18n.t("conversa.imprimir")}
-                    onClick={() => window.print()}
-                  >
-                    <Printer size={18} />
-                  </BotaoIcone>
-                </>
-              )
-            : null}
-        </TicketOptionsMenu>
-      )}
-    </div>
+    </TicketOptionsMenu>
   );
 };
 

@@ -81,7 +81,8 @@ const TicketOptionsMenu = ({
         transferir: handleOpenTransferModal,
         agendar: handleOpenScheduleModal,
         configurarGrupo: () => setGroupConfigOpen(true),
-        canConfigureGroup
+        canConfigureGroup,
+        excluir: () => setConfirmationOpen(true)
       })}
       <Menu
         className="conversa-menu"

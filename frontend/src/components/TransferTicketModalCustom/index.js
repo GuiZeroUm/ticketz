@@ -1,52 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useHistory } from "react-router-dom";
 
-import {
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  TextField,
-  Typography,
-  makeStyles
-} from "@material-ui/core";
-import Autocomplete, {
-  createFilterOptions
-} from "@material-ui/lab/Autocomplete";
+import { Tooltip } from "@material-ui/core";
+import { ArrowRightLeft } from "lucide-react";
 
 import { i18n } from "../../translate/i18n";
 import api from "../../services/api";
-import ButtonWithSpinner from "../ButtonWithSpinner";
 import toastError from "../../errors/toastError";
+import { toast } from "react-toastify";
+import ReDialog, { ReButton } from "./ReDialog";
+import { avatarClass, firstName, initialsOf } from "../../helpers/reF2CHelpers";
 import {
   filterTransferQueues,
   shouldShowConnectionSelection
 } from "./transferOptions";
-import "./transferir.css";
-
-const useStyles = makeStyles(theme => ({
-  field: {
-    width: "100%",
-    marginBottom: theme.spacing(2)
-  },
-  hint: {
-    display: "block",
-    marginTop: theme.spacing(0.5)
-  },
-  loading: {
-    display: "flex",
-    justifyContent: "center",
-    padding: theme.spacing(3)
-  }
-}));
-
-const filterOptions = createFilterOptions({ trim: true });
 
 const TransferTicketModalCustom = ({
   modalOpen,
@@ -55,21 +22,26 @@ const TransferTicketModalCustom = ({
   hideUserSelection = false
 }) => {
   const history = useHistory();
-  const classes = useStyles();
   const isMounted = useRef(true);
   const [users, setUsers] = useState([]);
   const [connections, setConnections] = useState([]);
   const [currentWhatsappId, setCurrentWhatsappId] = useState(null);
   const [selectedWhatsappId, setSelectedWhatsappId] = useState("");
   const [isGroup, setIsGroup] = useState(false);
-  const [searchParam, setSearchParam] = useState("");
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [ticketInfo, setTicketInfo] = useState({
+    contactName: "",
+    queueId: null
+  });
+  const [mode, setMode] = useState("person");
+  const [selectedUserId, setSelectedUserId] = useState(null);
   const [selectedQueue, setSelectedQueue] = useState("");
+  const [note, setNote] = useState("");
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    isMounted.current = true;
     return () => {
       isMounted.current = false;
     };
@@ -99,7 +71,23 @@ const TransferTicketModalCustom = ({
       }
     };
 
+    // Nome do contato (lead) e fila atual (fila usada ao transferir so para
+    // uma pessoa). Se falhar, o lead fica sem o nome.
+    const loadTicketInfo = async () => {
+      try {
+        const { data } = await api.get(`/tickets/${ticketid}`);
+        if (!active || !isMounted.current) return;
+        setTicketInfo({
+          contactName: data?.contact?.name || "",
+          queueId: data?.queueId ?? null
+        });
+      } catch (err) {
+        // sem o nome o lead usa o texto generico
+      }
+    };
+
     loadTransferOptions();
+    loadTicketInfo();
 
     return () => {
       active = false;
@@ -107,46 +95,69 @@ const TransferTicketModalCustom = ({
   }, [modalOpen, ticketid]);
 
   useEffect(() => {
-    if (hideUserSelection || !modalOpen || searchParam.length < 3) {
-      setLoadingUsers(false);
-      return undefined;
-    }
+    if (!modalOpen) return;
+    setMode(hideUserSelection ? "queue" : "person");
+  }, [modalOpen, hideUserSelection]);
+
+  useEffect(() => {
+    if (hideUserSelection || !modalOpen) return undefined;
 
     let active = true;
 
-    const delayDebounceFn = setTimeout(async () => {
+    const loadUsers = async () => {
       setLoadingUsers(true);
       try {
         const { data } = await api.get("/users/", {
-          params: { searchParam }
+          params: { searchParam: "" }
         });
-        if (active && isMounted.current) setUsers(data.users);
+        if (active && isMounted.current) setUsers(data.users || []);
       } catch (err) {
         if (active) toastError(err);
       } finally {
         if (active && isMounted.current) setLoadingUsers(false);
       }
-    }, 500);
+    };
+
+    loadUsers();
 
     return () => {
       active = false;
-      clearTimeout(delayDebounceFn);
     };
-  }, [searchParam, modalOpen, hideUserSelection]);
+  }, [modalOpen, hideUserSelection]);
 
-  const queues = useMemo(
-    () => filterTransferQueues(connections, selectedWhatsappId, selectedUser),
-    [connections, selectedWhatsappId, selectedUser]
+  const connectionQueues = useMemo(
+    () => filterTransferQueues(connections, selectedWhatsappId, null),
+    [connections, selectedWhatsappId]
+  );
+
+  // Fila usada ao transferir so para uma pessoa: a fila atual da conversa se
+  // a pessoa a atende neste canal; senao a primeira fila em comum.
+  const queueForUser = user => {
+    const common = filterTransferQueues(connections, selectedWhatsappId, user);
+    return (
+      common.find(queue => queue.id === ticketInfo.queueId) || common[0] || null
+    );
+  };
+
+  const people = useMemo(
+    () =>
+      users.map(user => ({
+        user,
+        queue: queueForUser(user)
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [users, connections, selectedWhatsappId, ticketInfo.queueId]
   );
 
   const resetForm = () => {
-    setSearchParam("");
-    setSelectedUser(null);
+    setSelectedUserId(null);
     setSelectedQueue("");
+    setNote("");
     setConnections([]);
     setCurrentWhatsappId(null);
     setSelectedWhatsappId("");
     setIsGroup(false);
+    setTicketInfo({ contactName: "", queueId: null });
   };
 
   const handleClose = () => {
@@ -155,25 +166,47 @@ const TransferTicketModalCustom = ({
     onClose();
   };
 
+  const chosenPerson =
+    mode === "person"
+      ? people.find(item => item.user.id === selectedUserId) || null
+      : null;
+  const chosenQueue =
+    mode === "queue"
+      ? connectionQueues.find(queue => queue.id === selectedQueue) || null
+      : null;
+
+  const targetQueueId =
+    mode === "person" ? chosenPerson?.queue?.id : chosenQueue?.id;
+
   const handleSaveTicket = async event => {
     event.preventDefault();
-    if (!ticketid || !selectedQueue || !selectedWhatsappId) return;
+    if (!ticketid || !targetQueueId || !selectedWhatsappId) return;
 
     setSubmitting(true);
     try {
       const data = {
-        queueId: selectedQueue,
+        queueId: targetQueueId,
         whatsappId: selectedWhatsappId
       };
 
-      if (selectedUser?.id) {
-        data.userId = selectedUser.id;
+      if (mode === "person" && chosenPerson?.user?.id) {
+        data.userId = chosenPerson.user.id;
       } else {
         data.status = "pending";
         data.userId = null;
       }
 
       await api.put(`/tickets/${ticketid}`, data);
+
+      const text = note.trim();
+      if (text) {
+        try {
+          await api.post("/ticket-notes", { note: text, ticketId: ticketid });
+        } catch (err) {
+          toast.warn(i18n.t("reF2C.transfer.noteFailed"));
+        }
+      }
+
       resetForm();
       onClose();
       history.push("/tickets");
@@ -189,170 +222,238 @@ const TransferTicketModalCustom = ({
     isGroup
   );
 
-  return (
-    <Dialog
-      className="conversa-dialogo transferir-dialogo"
-      open={modalOpen}
-      onClose={handleClose}
-      maxWidth="sm"
-      fullWidth
+  const actionLabel = chosenPerson
+    ? i18n.t("reF2C.transfer.actionPerson", {
+        name: firstName(chosenPerson.user.name)
+      })
+    : chosenQueue
+      ? i18n.t("reF2C.transfer.actionQueue", { queue: chosenQueue.name })
+      : i18n.t("reF2C.transfer.action");
+
+  const lead = ticketInfo.contactName
+    ? i18n.t("reF2C.transfer.lead", { name: ticketInfo.contactName })
+    : i18n.t("reF2C.transfer.leadNoName");
+
+  const seg = (
+    <div
+      className="r-seg block"
+      style={{ "--n": 2, "--i": mode === "person" ? 0 : 1 }}
+      role="tablist"
+      aria-label={i18n.t("reF2C.transfer.segAria")}
     >
-      <form onSubmit={handleSaveTicket}>
-        <DialogTitle disableTypography className="transferir-cabecalho">
-          <Typography component="h2" variant="h6" className="transferir-titulo">
-            {i18n.t("transferTicketModal.title")}
-          </Typography>
-          <Typography variant="body2" className="transferir-lead">
-            {i18n.t("rebrand.atendimentos.transfer.lead")}
-          </Typography>
-        </DialogTitle>
-        <DialogContent className="transferir-corpo">
-          {loadingOptions ? (
-            <div className={classes.loading}>
-              <CircularProgress size={28} />
-            </div>
-          ) : (
-            <>
-              {showConnectionSelection && (
-                <FormControl
-                  variant="outlined"
-                  margin="dense"
-                  className={classes.field}
-                  required
-                >
-                  <InputLabel>
-                    {i18n.t("transferTicketModal.fieldConnectionLabel")}
-                  </InputLabel>
-                  <Select
-                    value={selectedWhatsappId}
-                    onChange={event => {
-                      setSelectedWhatsappId(event.target.value);
-                      setSelectedQueue("");
-                    }}
-                    label={i18n.t(
-                      "transferTicketModal.fieldConnectionPlaceholder"
-                    )}
-                  >
-                    {connections.map(connection => {
-                      const unavailable =
-                        connection.id !== currentWhatsappId &&
-                        connection.status !== "CONNECTED";
-                      return (
-                        <MenuItem
-                          key={connection.id}
-                          value={connection.id}
-                          disabled={unavailable}
-                        >
-                          {connection.name}
-                          {unavailable
-                            ? ` — ${i18n.t(
-                                "transferTicketModal.connectionUnavailable"
-                              )}`
-                            : ""}
-                        </MenuItem>
-                      );
-                    })}
-                  </Select>
-                  <Typography
-                    className={classes.hint}
-                    variant="caption"
-                    color="textSecondary"
-                  >
-                    {i18n.t("transferTicketModal.connectionHelp")}
-                  </Typography>
-                </FormControl>
-              )}
+      <span className="r-seg-ind" />
+      <Tooltip
+        title={hideUserSelection ? i18n.t("reF2C.transfer.groupOnly") : ""}
+        arrow
+      >
+        <span style={{ display: "flex" }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "person"}
+            className={mode === "person" ? "on" : ""}
+            disabled={hideUserSelection}
+            style={{ flex: 1 }}
+            onClick={() => setMode("person")}
+          >
+            {i18n.t("reF2C.transfer.toPerson")}
+          </button>
+        </span>
+      </Tooltip>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === "queue"}
+        className={mode === "queue" ? "on" : ""}
+        onClick={() => setMode("queue")}
+      >
+        {i18n.t("reF2C.transfer.toQueue")}
+      </button>
+    </div>
+  );
 
-              <FormControl
-                variant="outlined"
-                margin="dense"
-                className={classes.field}
-                required
-              >
-                <InputLabel>
-                  {i18n.t("transferTicketModal.fieldQueueLabel")}
-                </InputLabel>
-                <Select
-                  value={selectedQueue}
-                  onChange={event => setSelectedQueue(event.target.value)}
-                  label={i18n.t("transferTicketModal.fieldQueuePlaceholder")}
-                >
-                  {queues.map(queue => (
-                    <MenuItem key={queue.id} value={queue.id}>
-                      {queue.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+  const emptyText = text => (
+    <span className="r-sub" style={{ padding: "8px 2px" }}>
+      {text}
+    </span>
+  );
 
-              {!hideUserSelection && (
-                <Autocomplete
-                  className={classes.field}
-                  size="small"
-                  getOptionLabel={option => `${option.name}`}
-                  onChange={(_event, newValue) => {
-                    setSelectedUser(newValue);
-                    const userQueueIds = newValue?.queues?.map(
-                      queue => queue.id
-                    );
-                    if (
-                      Array.isArray(userQueueIds) &&
-                      !userQueueIds.includes(Number(selectedQueue))
-                    ) {
-                      setSelectedQueue("");
-                    }
-                  }}
-                  options={users}
-                  filterOptions={filterOptions}
-                  freeSolo
-                  autoHighlight
-                  noOptionsText={i18n.t("transferTicketModal.noOptions")}
-                  loading={loadingUsers}
-                  renderInput={params => (
-                    <TextField
-                      {...params}
-                      label={i18n.t("transferTicketModal.fieldLabel")}
-                      variant="outlined"
-                      onChange={event => setSearchParam(event.target.value)}
-                      InputProps={{
-                        ...params.InputProps,
-                        endAdornment: (
-                          <>
-                            {loadingUsers ? (
-                              <CircularProgress color="inherit" size={20} />
-                            ) : null}
-                            {params.InputProps.endAdornment}
-                          </>
-                        )
-                      }}
-                    />
-                  )}
-                />
-              )}
-            </>
-          )}
-        </DialogContent>
-        <DialogActions className="transferir-rodape">
-          <Button
+  return (
+    <ReDialog
+      open={!!modalOpen}
+      onClose={handleClose}
+      closeDisabled={submitting}
+      title={i18n.t("reF2C.transfer.title")}
+      lead={lead}
+      onSubmit={handleSaveTicket}
+      footer={
+        <>
+          <button
+            type="button"
+            className="r-btn ghost"
             onClick={handleClose}
-            color="secondary"
             disabled={submitting}
-            variant="outlined"
           >
-            {i18n.t("transferTicketModal.buttons.cancel")}
-          </Button>
-          <ButtonWithSpinner
-            variant="contained"
+            {i18n.t("reF2C.common.cancel")}
+          </button>
+          <ReButton
             type="submit"
-            color="primary"
+            className="r-btn acc"
             loading={submitting}
-            disabled={loadingOptions || !selectedQueue}
+            disabled={loadingOptions || !targetQueueId}
           >
-            {i18n.t("transferTicketModal.buttons.ok")}
-          </ButtonWithSpinner>
-        </DialogActions>
-      </form>
-    </Dialog>
+            {!submitting && <ArrowRightLeft size={16} strokeWidth={1.75} />}
+            {actionLabel}
+          </ReButton>
+        </>
+      }
+    >
+      {seg}
+
+      {loadingOptions || (mode === "person" && loadingUsers) ? (
+        <div className="r-col" style={{ gap: 6 }} aria-busy="true">
+          <div className="r-skel" style={{ height: 62, borderRadius: 14 }} />
+          <div className="r-skel" style={{ height: 62, borderRadius: 14 }} />
+        </div>
+      ) : (
+        <div className="re-pick-list">
+          {mode === "person" &&
+            (people.length === 0
+              ? emptyText(i18n.t("reF2C.transfer.noPeople"))
+              : people.map(({ user, queue }) => {
+                  const on = user.id === selectedUserId;
+                  return (
+                    <button
+                      key={user.id}
+                      type="button"
+                      className={`r-pick${on ? " on" : ""}`}
+                      disabled={!queue}
+                      onClick={() => setSelectedUserId(user.id)}
+                    >
+                      <span className={`r-av ${avatarClass(user.id)}`}>
+                        {initialsOf(user.name)}
+                      </span>
+                      <span className="r-sp">
+                        <b style={{ display: "block", fontWeight: 500 }}>
+                          {user.name}
+                        </b>
+                        <span
+                          className="r-sub"
+                          style={{ display: "block", fontSize: 12.5 }}
+                        >
+                          {queue
+                            ? i18n.t("reF2C.transfer.personQueue", {
+                                queue: queue.name
+                              })
+                            : i18n.t("reF2C.transfer.noCommonQueue")}
+                        </span>
+                      </span>
+                      <span className="r-radio" />
+                    </button>
+                  );
+                }))}
+          {mode === "queue" &&
+            (connectionQueues.length === 0
+              ? emptyText(i18n.t("reF2C.transfer.noQueues"))
+              : connectionQueues.map(queue => {
+                  const on = queue.id === selectedQueue;
+                  return (
+                    <button
+                      key={queue.id}
+                      type="button"
+                      className={`r-pick${on ? " on" : ""}`}
+                      onClick={() => setSelectedQueue(queue.id)}
+                    >
+                      <span className="r-av" style={{ borderRadius: 10 }}>
+                        <span
+                          className="r-dot"
+                          style={{
+                            background: queue.color,
+                            width: 10,
+                            height: 10
+                          }}
+                        />
+                      </span>
+                      <span className="r-sp">
+                        <b style={{ display: "block", fontWeight: 500 }}>
+                          {queue.name}
+                        </b>
+                      </span>
+                      <span className="r-radio" />
+                    </button>
+                  );
+                }))}
+        </div>
+      )}
+
+      {showConnectionSelection && !loadingOptions && (
+        <label className="r-field">
+          {i18n.t("transferTicketModal.fieldConnectionLabel")}
+          <select
+            className="r-sel"
+            value={selectedWhatsappId}
+            onChange={event => {
+              setSelectedWhatsappId(Number(event.target.value));
+              setSelectedQueue("");
+              setSelectedUserId(null);
+            }}
+          >
+            {connections.map(connection => {
+              const unavailable =
+                connection.id !== currentWhatsappId &&
+                connection.status !== "CONNECTED";
+              return (
+                <option
+                  key={connection.id}
+                  value={connection.id}
+                  disabled={unavailable}
+                >
+                  {connection.name}
+                  {unavailable
+                    ? ` — ${i18n.t("transferTicketModal.connectionUnavailable")}`
+                    : ""}
+                </option>
+              );
+            })}
+          </select>
+          <span className="r-hint">
+            {i18n.t("transferTicketModal.connectionHelp")}
+          </span>
+        </label>
+      )}
+
+      <label className="r-field">
+        {i18n.t("reF2C.transfer.note")}
+        <textarea
+          className="r-ta"
+          rows={3}
+          placeholder={i18n.t("reF2C.transfer.notePlaceholder")}
+          value={note}
+          onChange={event => setNote(event.target.value)}
+        />
+        <span className="r-hint">{i18n.t("reF2C.transfer.noteHint")}</span>
+      </label>
+
+      <div className="r-f">
+        <span className="r-sp" style={{ fontSize: 13.5 }}>
+          {i18n.t("reF2C.transfer.notify")}
+        </span>
+        <Tooltip title={i18n.t("reF2C.transfer.notifyDisabled")} arrow>
+          <span className="re-tip">
+            <button
+              type="button"
+              className="r-sw"
+              role="switch"
+              aria-checked="false"
+              aria-disabled="true"
+              aria-label={i18n.t("reF2C.transfer.notify")}
+              onClick={event => event.preventDefault()}
+              style={{ opacity: 0.5, cursor: "not-allowed" }}
+            />
+          </span>
+        </Tooltip>
+      </div>
+    </ReDialog>
   );
 };
 
