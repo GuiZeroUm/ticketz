@@ -4,7 +4,9 @@ const ptErrors = {
   ERR_STATUS_AUDIENCE_EMPTY:
     "Nenhum contato pode ver este story. Escolha outra audiência.",
   ERR_STATUS_AUDIENCE_TOO_LARGE:
-    "A audiência passa do limite permitido para um story.",
+    "A audiência passa do máximo de contatos por story. Escolha uma lista menor.",
+  ERR_STATUS_OWN_LID_UNAVAILABLE:
+    "Não foi possível identificar o número da conexão. Reconecte o WhatsApp e tente de novo.",
   ERR_STATUS_BODY_REQUIRED: "Escreva o texto do story.",
   ERR_STATUS_BODY_TOO_LONG: "O texto passa de 700 caracteres.",
   ERR_STATUS_CONNECTION_MISMATCH: "A conexão não pertence mais a esta empresa.",
@@ -22,6 +24,13 @@ const ptErrors = {
     "Arquivo inválido. Use JPG, PNG ou WEBP para imagens e MP4 para vídeos.",
   ERR_STATUS_MEDIA_REQUIRED: "Selecione uma imagem ou um vídeo.",
   ERR_STATUS_MEDIA_TOO_LARGE: "O arquivo passa do tamanho máximo permitido.",
+  ERR_STATUS_VIDEO_TOO_LONG: "O vídeo passa da duração máxima de um story.",
+  ERR_STATUS_MEDIA_RESOLUTION_TOO_LARGE:
+    "A resolução do arquivo passa do máximo permitido (vídeo até 4096×4096, imagem até 40 megapixels).",
+  ERR_STATUS_MEDIA_TIMEOUT:
+    "Não foi possível otimizar o vídeo a tempo. Tente um vídeo menor.",
+  ERR_STATUS_MEDIA_BUSY:
+    "Há outros vídeos sendo otimizados agora. Tente de novo em instantes.",
   ERR_STATUS_NOT_FOUND: "Story não encontrado.",
   ERR_STATUS_NO_CONFIRMATION:
     "A sessão do WhatsApp não confirmou o envio deste story.",
@@ -43,7 +52,9 @@ const enErrors = {
   ERR_STATUS_AUDIENCE_EMPTY:
     "No contact can see this story. Choose another audience.",
   ERR_STATUS_AUDIENCE_TOO_LARGE:
-    "The audience is above the limit allowed for a story.",
+    "The audience is above the maximum number of contacts per story. Choose a smaller list.",
+  ERR_STATUS_OWN_LID_UNAVAILABLE:
+    "The connection number could not be identified. Reconnect WhatsApp and try again.",
   ERR_STATUS_BODY_REQUIRED: "Write the story text.",
   ERR_STATUS_BODY_TOO_LONG: "The text is longer than 700 characters.",
   ERR_STATUS_CONNECTION_MISMATCH:
@@ -62,6 +73,13 @@ const enErrors = {
     "Invalid file. Use JPG, PNG or WEBP for images and MP4 for videos.",
   ERR_STATUS_MEDIA_REQUIRED: "Select an image or a video.",
   ERR_STATUS_MEDIA_TOO_LARGE: "The file is above the maximum allowed size.",
+  ERR_STATUS_VIDEO_TOO_LONG: "The video is longer than a story allows.",
+  ERR_STATUS_MEDIA_RESOLUTION_TOO_LARGE:
+    "The file resolution is above the maximum (video up to 4096×4096, image up to 40 megapixels).",
+  ERR_STATUS_MEDIA_TIMEOUT:
+    "The video could not be optimized in time. Try a smaller video.",
+  ERR_STATUS_MEDIA_BUSY:
+    "Other videos are being optimized right now. Try again in a moment.",
   ERR_STATUS_NOT_FOUND: "Story not found.",
   ERR_STATUS_NO_CONFIRMATION:
     "The WhatsApp session did not confirm this story was sent.",
@@ -140,8 +158,14 @@ const pt = {
       },
       dropImage: "Arraste uma imagem aqui",
       dropVideo: "Arraste um vídeo aqui",
-      hintImage: "Formatos JPG ou PNG, na vertical de preferência.",
-      hintVideo: "Formato MP4. Vídeos curtos funcionam melhor.",
+      hintImage: "JPG, PNG ou WEBP, até {{mb}} MB, na vertical de preferência.",
+      hintVideo: "Formato MP4, até {{mb}} MB. Vídeos curtos funcionam melhor.",
+      hintVideoOptimized:
+        "MP4 ou MOV, até {{mb}} MB e {{seconds}} segundos. Vídeos grandes são otimizados automaticamente.",
+      uploadingMedia: "Enviando arquivo…",
+      optimizingVideo: "Otimizando vídeo…",
+      fileTooLarge: "O arquivo tem {{size}} MB; o máximo é {{max}} MB.",
+      videoTooLong: "O vídeo passa de {{max}} segundos, o máximo de um story.",
       selectFile: "Selecionar arquivo",
       caption: "Legenda",
       optional: "(opcional)",
@@ -155,6 +179,8 @@ const pt = {
       audienceLoading: "Calculando quem vai ver…",
       audienceCount: "Será visto por {{n}} contatos",
       audienceCountOne: "Será visto por 1 contato",
+      audienceTooLarge:
+        "Sua audiência tem {{n}} contatos; o máximo por story é {{max}}.",
       when: "Quando",
       whenAria: "Quando publicar",
       now: "Agora",
@@ -268,8 +294,15 @@ const en = {
       },
       dropImage: "Drag an image here",
       dropVideo: "Drag a video here",
-      hintImage: "JPG or PNG, preferably vertical.",
-      hintVideo: "MP4 format. Short videos work best.",
+      hintImage: "JPG, PNG or WEBP, up to {{mb}} MB, preferably vertical.",
+      hintVideo: "MP4 format, up to {{mb}} MB. Short videos work best.",
+      hintVideoOptimized:
+        "MP4 or MOV, up to {{mb}} MB and {{seconds}} seconds. Large videos are optimized automatically.",
+      uploadingMedia: "Uploading file…",
+      optimizingVideo: "Optimizing video…",
+      fileTooLarge: "The file has {{size}} MB; the maximum is {{max}} MB.",
+      videoTooLong:
+        "The video is longer than {{max}} seconds, the story maximum.",
       selectFile: "Select file",
       caption: "Caption",
       optional: "(optional)",
@@ -283,6 +316,8 @@ const en = {
       audienceLoading: "Working out who will see it…",
       audienceCount: "Will be seen by {{n}} contacts",
       audienceCountOne: "Will be seen by 1 contact",
+      audienceTooLarge:
+        "Your audience has {{n}} contacts; the maximum per story is {{max}}.",
       when: "When",
       whenAria: "When to publish",
       now: "Now",

@@ -3,6 +3,7 @@ import { Plus, Search, Archive, UsersRound } from "../AnimatedIcon";
 import { Botao, BotaoIcone, useIdentidade } from "../interface";
 import "../../pages/TicketsCustom/atendimento.css";
 import "../TabelaDados/tabela.css";
+import "../Ticket/rebrand-atendimentos.css";
 import React, {
   useCallback,
   useContext,

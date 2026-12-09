@@ -1,0 +1,539 @@
+/* Redesenho da tela de atendimentos (lista, conversa e contexto).
+   Escopo fora do tema stardew, que tem folha propria. */
+
+/* ---------- Coluna da lista ---------- */
+html:not([data-theme="stardew"]) .fila-atendimento.MuiPaper-root {
+  background: var(--ew-surface);
+  border: 1px solid var(--ew-border);
+  border-radius: var(--ew-radius-lg) !important;
+}
+html:not([data-theme="stardew"]) .fila-status {
+  padding: var(--ew-space-1_5) var(--ew-space-1_5) var(--ew-space-1);
+  border-bottom: 0;
+}
+html:not([data-theme="stardew"]) .fila-status .ew-tabs {
+  gap: 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ew-soft);
+}
+html:not([data-theme="stardew"]) .fila-status .ew-tab {
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--ew-radius-xs);
+  color: var(--ew-muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    background-color var(--ew-duration-fast) var(--ew-ease),
+    color var(--ew-duration-fast) var(--ew-ease),
+    box-shadow var(--ew-duration-fast) var(--ew-ease);
+}
+html:not([data-theme="stardew"]) .fila-status .ew-tab:hover {
+  color: var(--ew-text);
+}
+html:not([data-theme="stardew"]) .fila-status .ew-tab[data-state="active"] {
+  background: var(--ew-surface);
+  border-color: var(--ew-border);
+  color: var(--ew-text);
+  box-shadow: var(--ew-shadow-xs);
+}
+html:not([data-theme="stardew"]) .fila-status .ew-tab .ew-badge {
+  border: 0;
+  background: var(--ew-bg);
+  padding: 2px 5px;
+  font-size: 10px;
+}
+html:not([data-theme="stardew"]) .fila-pesquisa {
+  padding: var(--ew-space-1) var(--ew-space-1_5) var(--ew-space-0_5);
+  gap: var(--ew-space-1);
+}
+html:not([data-theme="stardew"]) .fila-pesquisa .tabela-busca {
+  min-height: 38px;
+  padding: 0 var(--ew-space-1_5);
+  border-radius: 10px;
+  background: var(--ew-surface);
+  transition:
+    border-color var(--ew-duration-fast) var(--ew-ease),
+    box-shadow var(--ew-duration-fast) var(--ew-ease);
+}
+html:not([data-theme="stardew"]) .fila-pesquisa .tabela-busca:focus-within {
+  border-color: var(--ew-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ew-primary) 14%, transparent);
+}
+html:not([data-theme="stardew"]) .fila-pesquisa input {
+  font-size: 12px;
+}
+html:not([data-theme="stardew"]) .fila-pesquisa .ew-button {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+html:not([data-theme="stardew"]) .fila-atalhos {
+  gap: var(--ew-space-0_5);
+  padding: var(--ew-space-0_5) var(--ew-space-1) var(--ew-space-1);
+}
+html:not([data-theme="stardew"]) .fila-atalhos .ew-button {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 5px 9px;
+  gap: 6px;
+  border-radius: var(--ew-radius-sm);
+}
+html:not([data-theme="stardew"]) .fila-atalhos .ew-badge {
+  border: 0;
+  background: var(--ew-soft);
+  padding: 1px 6px;
+  font-size: 10px;
+}
+html:not([data-theme="stardew"]) .fila-opcoes.MuiPaper-root {
+  padding: var(--ew-space-1) var(--ew-space-1_5);
+  background: transparent;
+}
+html:not([data-theme="stardew"]) .fila-opcoes .MuiFormControlLabel-root {
+  gap: 6px;
+}
+html:not([data-theme="stardew"]) .fila-opcoes .MuiFormControlLabel-label {
+  color: var(--ew-muted);
+}
+.fila-selecao-filas .MuiOutlinedInput-root {
+  border-radius: var(--ew-radius-sm);
+  font-size: 12px;
+}
+.fila-selecao-filas .MuiSelect-select.MuiSelect-select {
+  padding: 6px 28px 6px 10px;
+}
+.fila-selecao-filas .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ew-border);
+}
+
+/* Itens da lista */
+html:not([data-theme="stardew"]) .fila-atendimento .ticket-card {
+  position: relative;
+  border-left: 0;
+  transition: background-color var(--ew-duration-fast) var(--ew-ease);
+}
+html:not([data-theme="stardew"]) .fila-atendimento .ticket-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+}
+html:not([data-theme="stardew"]) .fila-atendimento .ticket-card.is-selected {
+  background: color-mix(in srgb, var(--ew-primary) 6%, var(--ew-surface));
+}
+html:not([data-theme="stardew"])
+  .fila-atendimento
+  .ticket-card.is-selected::before {
+  background: var(--ew-primary);
+}
+html:not([data-theme="stardew"]) .ticket-card-open {
+  padding: 16px 14px 8px 17px;
+}
+html:not([data-theme="stardew"]) .ticket-card-open > .MuiAvatar-root {
+  border-radius: 50%;
+}
+html:not([data-theme="stardew"]) .ticket-card-heading strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+html:not([data-theme="stardew"]) .ticket-card-preview b {
+  min-width: 18px;
+  text-align: center;
+  font-weight: 600;
+}
+html:not([data-theme="stardew"]) .ticket-card-details {
+  padding: 0 14px 14px 69px;
+}
+html:not([data-theme="stardew"]) .ticket-card-actions .ew-button {
+  border-radius: var(--ew-radius-pill);
+  border: 1px solid var(--ew-border);
+  transition:
+    color var(--ew-duration-fast) var(--ew-ease),
+    border-color var(--ew-duration-fast) var(--ew-ease),
+    transform var(--ew-duration-fast) var(--ew-ease);
+}
+html:not([data-theme="stardew"]) .ticket-card-actions .ew-button:hover {
+  transform: translateY(-1px);
+}
+
+/* ---------- Painel da conversa ---------- */
+html:not([data-theme="stardew"]) .atendimento-conversa .conversa-painel {
+  border-radius: var(--ew-radius-lg);
+  border-color: var(--ew-border);
+  background: var(--ew-surface);
+}
+html:not([data-theme="stardew"]) .conversa-painel > .MuiCard-root {
+  min-height: 70px;
+  padding: 0 var(--ew-space-2);
+}
+html:not([data-theme="stardew"]) .conversa-painel .MuiCardHeader-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+html:not([data-theme="stardew"]) .conversa-painel .MuiCardHeader-subheader {
+  color: var(--ew-muted);
+  font-size: 11px;
+}
+html:not([data-theme="stardew"]) .conversa-cabecalho-acoes .ew-button {
+  border-radius: 10px;
+  color: var(--ew-text);
+}
+html:not([data-theme="stardew"]) .conversa-cabecalho-acoes .ew-button:hover {
+  background: var(--ew-soft);
+}
+html:not([data-theme="stardew"]) .conversa-fatos {
+  gap: 6px;
+  padding: var(--ew-space-1) var(--ew-space-2);
+}
+html:not([data-theme="stardew"]) .conversa-fatos > span {
+  border-radius: var(--ew-radius-xs);
+  padding: 2px 8px;
+  line-height: 1.5;
+  background: var(--ew-surface);
+}
+
+/* Area de mensagens com fundo pontilhado suave */
+html:not([data-theme="stardew"]) .conversa-principal #messagesList {
+  background-color: var(--ew-soft);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--ew-muted) 14%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+  padding: 20px clamp(14px, 2.4vw, 24px);
+}
+html:not([data-theme="stardew"]) .conversa-principal .conversa-dia {
+  width: auto;
+  margin: 8px 0;
+  background: var(--ew-surface);
+  border: 1px solid var(--ew-border);
+  border-radius: var(--ew-radius-sm);
+  box-shadow: none;
+}
+html:not([data-theme="stardew"]) .conversa-principal .conversa-dia > div {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .conversa-principal
+  #messagesList
+  > div[data-message-side] {
+  border: 1px solid var(--ew-border);
+  border-radius: 14px;
+  background-color: var(--ew-surface);
+  color: var(--ew-text);
+  box-shadow: 0 1px 1px #00000006;
+  padding: 8px 10px 4px;
+  margin-top: 4px;
+  margin-bottom: 6px;
+  max-width: min(600px, 85%);
+}
+html:not([data-theme="stardew"])
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"] {
+  background-color: var(--ew-bubble-me);
+  border-color: var(--ew-bubble-me-border);
+}
+html:not([data-theme="stardew"])
+  .conversa-principal
+  #messagesList
+  > div[data-message-kind="sticker"] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Trilho lateral de acoes */
+html:not([data-theme="stardew"]) .conversa-acoes {
+  background: var(--ew-surface);
+}
+html:not([data-theme="stardew"]) .conversa-acoes > .MuiIconButton-root,
+html:not([data-theme="stardew"]) .conversa-acoes .ew-icon-button,
+html:not([data-theme="stardew"]) .conversa-acoes .ew-button {
+  color: var(--ew-muted);
+  transition:
+    background-color var(--ew-duration-fast) var(--ew-ease),
+    color var(--ew-duration-fast) var(--ew-ease);
+}
+/* Resolver fica no topo, em verde */
+html:not([data-theme="stardew"])
+  .conversa-acoes
+  > [class*="MuiIconButton-colorPrimary"] {
+  order: -1;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 9px;
+  color: var(--ew-success);
+  background: color-mix(in srgb, var(--ew-success) 8%, transparent);
+}
+.conversa-acoes > .ew-rebrand-indisponivel {
+  display: inline-flex;
+  cursor: not-allowed;
+}
+.conversa-acoes > .ew-rebrand-indisponivel .MuiIconButton-root {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 9px;
+}
+
+/* Compositor */
+html:not([data-theme="stardew"]) .conversa-compositor {
+  padding: 10px 14px;
+  box-shadow: none;
+}
+html:not([data-theme="stardew"]) .conversa-caixa-mensagem--compact {
+  border: 1px solid var(--ew-primary) !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
+  gap: 2px;
+  align-items: flex-end;
+  background: var(--ew-surface) !important;
+  transition: box-shadow var(--ew-duration-fast) var(--ew-ease);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ew-primary) 14%, transparent);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  .MuiIconButton-root {
+  border-radius: var(--ew-radius-sm);
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  .MuiIconButton-root:not(.Mui-disabled):hover {
+  color: var(--ew-text);
+  background: var(--ew-soft);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  [aria-label="sendMessage"] {
+  background: var(--ew-primary);
+  color: var(--ew-on-primary);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  [aria-label="sendMessage"]
+  svg {
+  color: var(--ew-on-primary);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  [aria-label="sendMessage"]:hover {
+  background: color-mix(in srgb, var(--ew-primary) 88%, #000);
+}
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  [aria-label="sendMessage"].Mui-disabled {
+  opacity: 0.45;
+}
+
+/* O anel de foco fica na caixa inteira */
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  textarea:focus,
+html:not([data-theme="stardew"])
+  .conversa-caixa-mensagem--compact
+  textarea:focus-visible {
+  outline: none;
+}
+
+/* ---------- Painel de contexto ---------- */
+html:not([data-theme="stardew"]) .conversa-contato.MuiPaper-root {
+  border-radius: var(--ew-radius-lg);
+  border: 1px solid var(--ew-border);
+  background: var(--ew-surface);
+}
+html:not([data-theme="stardew"]) .conversa-contato-cabecalho {
+  min-height: 56px;
+  padding: 0 var(--ew-space-1) 0 var(--ew-space-2) !important;
+}
+html:not([data-theme="stardew"])
+  .conversa-contato-cabecalho
+  .MuiTypography-root {
+  font-size: 14px;
+  font-weight: 600;
+}
+html:not([data-theme="stardew"]) .contexto-tabs .ew-tabs {
+  border: 0;
+  background: var(--ew-soft);
+}
+html:not([data-theme="stardew"]) .contexto-tabs .ew-tab {
+  border: 1px solid transparent;
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"]) .contexto-tabs .ew-tab[data-state="active"] {
+  background: var(--ew-surface);
+  border-color: var(--ew-border);
+  color: var(--ew-text);
+  box-shadow: var(--ew-shadow-xs);
+}
+
+/* Estado vazio */
+html:not([data-theme="stardew"]) .atendimento-layout .atendimento-vazio {
+  animation: ew-rebrand-entrada var(--ew-duration-slow) var(--ew-ease) both;
+}
+@keyframes ew-rebrand-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+
+/* ---------- Mobile (fluxo de painel unico) ---------- */
+html:not([data-theme="stardew"]) .atendimento-mobile.MuiPaper-root {
+  background: var(--ew-bg);
+  box-shadow: none;
+  border-radius: 0;
+}
+html:not([data-theme="stardew"]) .atendimento-mobile .MuiBottomNavigation-root {
+  margin: 6px 10px;
+  height: 44px;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 10px;
+  background: var(--ew-soft);
+}
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-root {
+  min-width: 0;
+  max-width: none;
+  padding: 0 8px;
+  flex-direction: row;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--ew-radius-xs);
+  color: var(--ew-muted);
+}
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-root
+  svg {
+  font-size: 18px;
+}
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-label,
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-label.Mui-selected {
+  font-size: 12px;
+}
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-root.Mui-selected {
+  padding-top: 0;
+  background: var(--ew-surface);
+  border-color: var(--ew-border);
+  color: var(--ew-text);
+  box-shadow: var(--ew-shadow-xs);
+}
+html:not([data-theme="stardew"]) .atendimento-mobile-conteudo {
+  min-height: 0;
+}
+
+@media (max-width: 959px) {
+  html:not([data-theme="stardew"])
+    .atendimento-mobile
+    .fila-atendimento.MuiPaper-root,
+  html:not([data-theme="stardew"])
+    .atendimento-mobile
+    .atendimento-conversa
+    .conversa-painel {
+    border-radius: 0 !important;
+    border-left: 0;
+    border-right: 0;
+  }
+  html:not([data-theme="stardew"])
+    .atendimento-mobile
+    .ticket-card-actions
+    .ew-button {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+  html:not([data-theme="stardew"]) .atendimento-mobile .conversa-compositor {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  html:not([data-theme="stardew"]) .atendimento-mobile .conversa-acoes {
+    padding-left: max(6px, env(safe-area-inset-left, 0px));
+    padding-right: max(6px, env(safe-area-inset-right, 0px));
+  }
+  html:not([data-theme="stardew"])
+    .atendimento-mobile
+    .conversa-contato.MuiPaper-root {
+    max-width: 100%;
+  }
+}
+@media (max-width: 599px) {
+  html:not([data-theme="stardew"]) .ticket-card-details {
+    padding-left: 17px;
+  }
+  html:not([data-theme="stardew"]) .conversa-painel > .MuiCard-root {
+    padding: 0 var(--ew-space-1);
+  }
+  html:not([data-theme="stardew"]) .conversa-principal #messagesList {
+    padding: 14px 10px;
+  }
+  html:not([data-theme="stardew"])
+    .conversa-principal
+    #messagesList
+    > div[data-message-side] {
+    max-width: 92%;
+  }
+  html:not([data-theme="stardew"]) .conversa-fatos {
+    padding: 6px 10px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html:not([data-theme="stardew"]) .conversa-fatos > span {
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fila-status .ew-tab,
+  .fila-pesquisa .tabela-busca,
+  .fila-atendimento .ticket-card,
+  .ticket-card-actions .ew-button,
+  .conversa-acoes > .MuiIconButton-root,
+  .conversa-acoes .ew-icon-button,
+  .conversa-acoes .ew-button,
+  .conversa-caixa-mensagem--compact {
+    transition: none !important;
+  }
+  .ticket-card-actions .ew-button:hover {
+    transform: none !important;
+  }
+  .atendimento-layout .atendimento-vazio {
+    animation: none !important;
+  }
+}
+html:not([data-theme="stardew"])
+  .atendimento-mobile
+  .MuiBottomNavigationAction-wrapper {
+  flex-direction: row;
+  gap: 6px;
+}

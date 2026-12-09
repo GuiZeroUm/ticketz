@@ -5,7 +5,7 @@ import Company from "../../models/Company";
 import User from "../../models/User";
 import Setting from "../../models/Setting";
 import normalizeSlug from "../../helpers/normalizeSlug";
-import replicateMasterSuperAdmins from "../../helpers/replicateMasterSuperAdmins";
+import { assertTenantSlugAllowed } from "../../helpers/tenantSlugPolicy";
 import { Transaction } from "sequelize";
 import moment from "moment";
 import {
@@ -61,6 +61,7 @@ const CreateCompanyService = async (
 
   const whatsappMode = assertCompanyWhatsAppMode(companyData.whatsappMode);
   const slug = normalizeSlug(companyData.slug);
+  assertTenantSlugAllowed(slug);
   const timezone = assertCompanyTimezone(companyData.timezone);
   const defaultDueDate = new Date();
   defaultDueDate.setUTCDate(defaultDueDate.getUTCDate() + 3);
@@ -181,10 +182,6 @@ const CreateCompanyService = async (
   if (!created) {
     await user.update({ companyId: company.id }, { transaction });
   }
-
-  // Replica o(s) super admin(s) da empresa master para a nova empresa, para
-  // que o dono da plataforma consiga logar no subdominio de qualquer tenant.
-  await replicateMasterSuperAdmins(company.id, transaction);
 
   await Setting.findOrCreate({
     where: {

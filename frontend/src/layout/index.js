@@ -25,8 +25,9 @@ import SettingsEthernetIcon from "@material-ui/icons/SettingsEthernet";
 import MainListItems from "./MainListItems";
 import SidebarBrand from "./SidebarBrand";
 import FerramentasBarra from "./FerramentasBarra";
-import { PanelLeft, Headphones } from "lucide-react";
+import { Menu as MenuIcon, Headphones } from "lucide-react";
 import "./estrutura.css";
+import "./rebrand-sidebar.css";
 import NotificationsPopOver from "../components/NotificationsPopOver";
 import { Backendlogs } from "../components/Backendlogs";
 import { PhoneCall } from "../components/PhoneCall";
@@ -581,15 +582,27 @@ const LoggedInLayout = ({ children, themeToggle }) => {
         classes={{
           paper: clsx(
             classes.drawerPaper,
-            !drawerOpen && classes.drawerPaperClose
+            !drawerOpen && classes.drawerPaperClose,
+            "ew-sb",
+            drawerVariant === "temporary" && "ew-sb--movel"
           )
         }}
         open={drawerOpen}
+        ModalProps={{ keepMounted: true, className: "ew-sb-fundo" }}
       >
         <div
-          className={classes.toolbarIcon}
+          className={`${classes.toolbarIcon} ew-sb-marca`}
           onClick={handleDrawerToggle}
-          style={{ cursor: "pointer" }}
+          onKeyDown={evento => {
+            if (evento.key === "Enter" || evento.key === " ") {
+              evento.preventDefault();
+              handleDrawerToggle();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label={i18n.t("visual.alternarNavegacao")}
+          aria-expanded={drawerOpen}
         >
           {(drawerOpen || !isMobile) && (
             <SidebarBrand
@@ -620,14 +633,17 @@ const LoggedInLayout = ({ children, themeToggle }) => {
             </span>
           )}
         </Button>
-        <List component="nav" className={classes.containerWithScroll}>
+        <List
+          component="nav"
+          className={`${classes.containerWithScroll} ew-sb-lista`}
+          aria-label={i18n.t("rebrand.sidebar.navegacaoPrincipal")}
+        >
           <MainListItems
             drawerClose={drawerClose}
             drawerOpen={drawerOpen}
             collapsed={!drawerOpen}
           />
         </List>
-        <Divider />
         <div className={`${classes.ferramentasLaterais} nav-ferramentas`}>
           {wsConnectionIssue && (
             <Tooltip title={i18n.t("common.connection")} arrow>
@@ -673,11 +689,12 @@ const LoggedInLayout = ({ children, themeToggle }) => {
       </Drawer>
       {isMobile && !drawerOpen && (
         <IconButton
-          className={classes.alternarNavegacaoFlutuante}
+          className={`${classes.alternarNavegacaoFlutuante} ew-sb-hamburguer`}
           aria-label={i18n.t("visual.alternarNavegacao")}
+          aria-expanded={false}
           onClick={handleDrawerToggle}
         >
-          <PanelLeft size={18} />
+          <MenuIcon size={18} />
         </IconButton>
       )}
       <UserModal

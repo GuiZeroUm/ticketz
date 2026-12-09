@@ -1,9 +1,10 @@
 import { Router } from "express";
 import * as SessionController from "../controllers/SessionController";
 import isAuth from "../middleware/isAuth";
-import isSuper from "../middleware/isAdmin";
+import isSuper from "../middleware/isSuper";
 import * as SocialAuthController from "../controllers/SocialAuthController";
 import mobileAuthRoutes from "./mobileAuthRoutes";
+import loginDiscoveryRoutes from "./loginDiscoveryRoutes";
 import {
   loginIdentifyLimiter,
   passwordSetupLimiter
@@ -25,6 +26,7 @@ authRoutes.post(
   loginIdentifyLimiter,
   SessionController.identify
 );
+authRoutes.use("/login", loginDiscoveryRoutes);
 authRoutes.get(
   "/activation/:token",
   passwordSetupLimiter,

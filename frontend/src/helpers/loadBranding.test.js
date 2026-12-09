@@ -42,8 +42,8 @@ it("preserva cores e arquivos personalizados da empresa", async () => {
 it("usa a identidade padrão somente quando a empresa não tem personalização", async () => {
   const aplicadores = criarAplicadores();
   await loadBranding(aplicadores, async () => "");
-  expect(aplicadores.setPrimaryColorLight).toHaveBeenCalledWith("#C2480A");
-  expect(aplicadores.setPrimaryColorDark).toHaveBeenCalledWith("#FF8A43");
+  expect(aplicadores.setPrimaryColorLight).toHaveBeenCalledWith("#024BF4");
+  expect(aplicadores.setPrimaryColorDark).toHaveBeenCalledWith("#3D7BFF");
   expect(aplicadores.setAppLogoLight).toHaveBeenCalledWith(
     "/branding/logo-light.png"
   );

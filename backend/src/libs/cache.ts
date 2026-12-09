@@ -5,14 +5,14 @@ import * as crypto from "crypto";
 
 const redis = new Redis(REDIS_URI_CONNECTION);
 
-function encryptParams(params: any) {
+function encryptParams(params: unknown) {
   const str = JSON.stringify(params);
   return crypto.createHash("sha256").update(str).digest("base64");
 }
 
 export function setFromParams(
   key: string,
-  params: any,
+  params: unknown,
   value: string,
   option?: string,
   optionValue?: string | number
@@ -24,12 +24,12 @@ export function setFromParams(
   return set(finalKey, value);
 }
 
-export function getFromParams(key: string, params: any) {
+export function getFromParams(key: string, params: unknown) {
   const finalKey = `${key}:${encryptParams(params)}`;
   return get(finalKey);
 }
 
-export function delFromParams(key: string, params: any) {
+export function delFromParams(key: string, params: unknown) {
   const finalKey = `${key}:${encryptParams(params)}`;
   return del(finalKey);
 }
@@ -71,6 +71,22 @@ export async function consume(key: string): Promise<string | null> {
   ) as Promise<string | null>;
 }
 
+const CONSUME_SCRIPT =
+  "local v = redis.call('GET', KEYS[1]); if v then redis.call('DEL', KEYS[1]) end; return v";
+
+// Leitura + remocao atomica (uso unico). Usa GETDEL (Redis >= 6.2) e cai para
+// um script Lua equivalente quando o servidor nao suporta o comando.
+export async function getDel(key: string): Promise<string | null> {
+  try {
+    return await redis.getdel(key);
+  } catch (err) {
+    if (!/unknown command|ERR unknown/i.test(String(err?.message || err))) {
+      throw err;
+    }
+    return redis.eval(CONSUME_SCRIPT, 1, key) as Promise<string | null>;
+  }
+}
+
 // A wrong PKCE verifier must not burn the code. After verification/revalidation,
 // compare and delete the exact record atomically so concurrent exchanges cannot
 // both succeed. The raw code and verifier are never stored in Redis.
@@ -89,9 +105,9 @@ export async function consumeIfMatch(
 
 export async function delFromPattern(pattern: string) {
   const all = await getKeys(pattern);
-  for (let item of all) {
+  all.forEach(item => {
     del(item);
-  }
+  });
 }
 
 export const cacheLayer = {
@@ -102,6 +118,7 @@ export const cacheLayer = {
   getKeys,
   del,
   consume,
+  getDel,
   consumeIfMatch,
   delFromParams,
   delFromPattern

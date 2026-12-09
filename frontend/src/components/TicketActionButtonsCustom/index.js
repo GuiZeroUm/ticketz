@@ -36,6 +36,7 @@ import {
 } from "../AnimatedIcon";
 import { BotaoIcone } from "../interface";
 import canReopenTicket from "./canReopenTicket";
+import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
 
 const useStyles = makeStyles(theme => ({
   actionButtons: {
@@ -66,6 +67,13 @@ const TicketActionButtonsCustom = ({
   const phoneContext = useContext(PhoneCallContext);
   const isGroupConversation =
     ticket.isGroup && ticket.contact?.groupMode !== "ticket";
+  // Ligacao depende da sessao nao oficial: na API oficial fica visivel e desabilitada.
+  const callUnavailableOfficial =
+    !isGroupConversation &&
+    wavoipAvailable() &&
+    isOfficialApiConnection(ticket.whatsapp) &&
+    !ticket.whatsapp?.wavoip?.token &&
+    !ticket.contact?.isGroup;
 
   const customTheme = createTheme({
     palette: {
@@ -163,6 +171,21 @@ const TicketActionButtonsCustom = ({
                 </IconButton>
               </Tooltip>
             )}
+
+          {callUnavailableOfficial && (
+            <Tooltip
+              title={i18n.t("connections.toolTips.notAvailableOfficial")}
+            >
+              <span className="ew-rebrand-indisponivel">
+                <IconButton
+                  disabled
+                  aria-label={i18n.t("messagesList.header.buttons.call")}
+                >
+                  <Call />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
 
           {wavoipAvailable() &&
             phoneContext &&

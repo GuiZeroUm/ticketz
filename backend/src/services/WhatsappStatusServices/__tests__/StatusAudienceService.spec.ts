@@ -1,3 +1,4 @@
+import BaileysContact from "../../../models/BaileysContact";
 import Contact from "../../../models/Contact";
 import Ticket from "../../../models/Ticket";
 import ContactList from "../../../models/ContactList";
@@ -10,6 +11,16 @@ jest.mock("../../../models/Contact", () => ({
   default: class MockContact {
     static findAll = jest.fn();
   }
+}));
+jest.mock("../../../models/BaileysContact", () => ({
+  __esModule: true,
+  default: class MockBaileysContact {
+    static findAll = jest.fn();
+  }
+}));
+jest.mock("../../../models/Whatsapp", () => ({
+  __esModule: true,
+  default: class MockWhatsapp {}
 }));
 jest.mock("../../../models/Ticket", () => ({
   __esModule: true,
@@ -29,6 +40,7 @@ jest.mock("../../../models/ContactListItem", () => ({
 }));
 
 const contactFindAll = Contact.findAll as unknown as jest.Mock;
+const baileysFindAll = BaileysContact.findAll as unknown as jest.Mock;
 const listFindOne = ContactList.findOne as unknown as jest.Mock;
 const itemFindAll = ContactListItem.findAll as unknown as jest.Mock;
 
@@ -37,6 +49,8 @@ describe("StatusAudienceService", () => {
 
   beforeEach(() => {
     contactFindAll.mockReset();
+    baileysFindAll.mockReset();
+    baileysFindAll.mockResolvedValue([]);
     listFindOne.mockReset();
     itemFindAll.mockReset();
   });
@@ -47,6 +61,75 @@ describe("StatusAudienceService", () => {
     } else {
       process.env.WHATSAPP_STATUS_MAX_AUDIENCE = originalMax;
     }
+  });
+
+  it("includes the WhatsApp address book of the connection", async () => {
+    baileysFindAll.mockResolvedValue([
+      {
+        contactId: "14155550103@s.whatsapp.net",
+        payload: { name: "Carla" }
+      },
+      { contactId: "14155550101@s.whatsapp.net", payload: { name: "Ana" } },
+      { contactId: "14155550104@s.whatsapp.net", payload: { notify: "X" } },
+      { contactId: "123456789@lid", payload: { name: "Lid only" } }
+    ]);
+    contactFindAll.mockResolvedValue([
+      { id: 1, name: "Ana", number: "14155550101", isGroup: false },
+      { id: 3, name: "Bruno", number: "14155550102", isGroup: false }
+    ]);
+
+    const jids = await resolveAudienceJids({
+      companyId: 7,
+      whatsappId: 3,
+      audienceMode: "connection_contacts"
+    });
+
+    expect(jids).toEqual([
+      "14155550101@s.whatsapp.net",
+      "14155550102@s.whatsapp.net",
+      "14155550103@s.whatsapp.net"
+    ]);
+    expect(baileysFindAll.mock.calls[0][0].where).toEqual({ whatsappId: 3 });
+  });
+
+  it("reads the address book only through a connection of the same company", async () => {
+    baileysFindAll.mockResolvedValue([]);
+    contactFindAll.mockResolvedValue([
+      { id: 1, name: "Ana", number: "14155550101", isGroup: false }
+    ]);
+
+    await resolveAudienceJids({
+      companyId: 7,
+      whatsappId: 3,
+      audienceMode: "connection_contacts"
+    });
+
+    expect(baileysFindAll.mock.calls[0][0].include).toEqual([
+      expect.objectContaining({
+        required: true,
+        where: { id: 3, companyId: 7 }
+      })
+    ]);
+  });
+
+  it("previews the address book when nobody opened a ticket yet", async () => {
+    baileysFindAll.mockResolvedValue([
+      { contactId: "14155550103@s.whatsapp.net", payload: { name: "Carla" } }
+    ]);
+    contactFindAll.mockResolvedValue([]);
+
+    await expect(
+      previewAudience({
+        companyId: 7,
+        whatsappId: 3,
+        audienceMode: "connection_contacts"
+      })
+    ).resolves.toEqual({
+      count: 1,
+      max: 5000,
+      tooLarge: false,
+      sample: ["Carla"]
+    });
   });
 
   it("builds JIDs only from contacts that talked to this connection", async () => {
@@ -214,8 +297,45 @@ describe("StatusAudienceService", () => {
 
     expect(preview).toEqual({
       count: 7,
+      max: 5000,
+      tooLarge: false,
       sample: ["Ana", "Bruno", "Carla", "Davi", "Eva"]
     });
     expect(JSON.stringify(preview)).not.toMatch(/1415555010/);
+  });
+
+  it("previews an audience above the limit with the count and the maximum", async () => {
+    process.env.WHATSAPP_STATUS_MAX_AUDIENCE = "2";
+    contactFindAll.mockResolvedValue(
+      ["Ana", "Bruno", "Carla"].map((name, index) => ({
+        id: index + 1,
+        name,
+        number: `1415555010${index}`,
+        isGroup: false
+      }))
+    );
+
+    await expect(
+      previewAudience({
+        companyId: 7,
+        whatsappId: 3,
+        audienceMode: "connection_contacts"
+      })
+    ).resolves.toMatchObject({ count: 3, max: 2, tooLarge: true });
+  });
+
+  it("defaults the maximum audience to 5000 when the variable is unset", async () => {
+    delete process.env.WHATSAPP_STATUS_MAX_AUDIENCE;
+    contactFindAll.mockResolvedValue([
+      { id: 1, name: "Ana", number: "14155550101", isGroup: false }
+    ]);
+
+    await expect(
+      previewAudience({
+        companyId: 7,
+        whatsappId: 3,
+        audienceMode: "connection_contacts"
+      })
+    ).resolves.toMatchObject({ max: 5000, tooLarge: false });
   });
 });

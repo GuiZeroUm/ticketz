@@ -1,35 +1,47 @@
 @tailwind utilities;
 
-/* Tailwind is intentionally scoped: no Preflight or reset reaches MUI screens. */
+/* Tailwind e escopado: nenhum reset chega as telas MUI. Visual via tokens --ew-*. */
 .ew-sign-in {
-  --background: 0 0% 99%;
+  /* Superficies do redesenho; o estilo inline (branding.js) fixa o modo. */
+  --li-bg: var(--ew-bg);
+  --li-surface: var(--ew-surface);
+  --li-text: var(--ew-text);
+  --li-muted: var(--ew-muted);
+  --li-border: var(--ew-border);
+  --li-primary: var(--login-accent, var(--ew-primary));
+  --li-on-primary: var(--ew-on-primary, #fff);
+  --li-field: color-mix(in srgb, var(--li-text) 5%, transparent);
+  /* Variaveis legadas usadas pelas utilidades Tailwind restantes. */
+  --background: 0 0% 100%;
   --foreground: 240 5% 13%;
-  --primary: 20 90% 40%;
+  --primary: 222 98% 48%;
   --primary-foreground: 0 0% 100%;
-  --border: 240 5% 87%;
+  --border: 240 5% 90%;
   --card: 0 0% 100%;
-  --muted-foreground: 240 4% 43%;
-  --secondary: 240 5% 95%;
-  --login-ink: hsl(var(--foreground));
-  --login-muted: hsl(var(--muted-foreground));
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family:
+  --muted-foreground: 240 4% 46%;
+  --secondary: 240 5% 96%;
+  --login-ink: var(--li-text);
+  --login-muted: var(--li-muted);
+  background: var(--li-surface);
+  color: var(--li-text);
+  font-family: var(
+    --ew-font-family,
     Inter,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
-    sans-serif;
+    sans-serif
+  );
   min-height: 100vh;
   overflow-x: clip;
 }
 .ew-sign-in.dark {
-  --background: 240 6% 7%;
-  --foreground: 240 5% 96%;
-  --border: 240 4% 22%;
-  --card: 240 5% 12%;
-  --muted-foreground: 240 5% 67%;
-  --secondary: 240 5% 16%;
+  --background: 215 22% 11%;
+  --foreground: 216 33% 96%;
+  --border: 215 20% 19%;
+  --card: 215 22% 11%;
+  --muted-foreground: 215 10% 62%;
+  --secondary: 215 21% 14%;
 }
 .ew-sign-in *,
 .ew-sign-in *::before,
@@ -55,14 +67,9 @@
   --tw-backdrop-sepia: ;
 }
 .ew-sign-in h1,
+.ew-sign-in h2,
 .ew-sign-in p {
   margin: 0;
-}
-.ew-sign-in h1 {
-  letter-spacing: -0.045em;
-}
-.ew-sign-in p {
-  line-height: 1.7;
 }
 .ew-sign-in input,
 .ew-sign-in button {
@@ -78,27 +85,349 @@
   min-width: 0;
 }
 .ew-sign-in input::placeholder {
-  color: hsl(var(--muted-foreground) / 0.75);
-}
-.ew-sign-in label {
-  display: inline-block;
-  margin-bottom: 9px;
+  color: var(--li-muted);
+  opacity: 1;
 }
 .ew-sign-in button:focus-visible,
 .ew-sign-in a:focus-visible {
-  outline: 2px solid hsl(var(--primary));
-  outline-offset: 4px;
+  outline: 2px solid var(--li-primary);
+  outline-offset: 3px;
+}
+
+/* Layout: coluna do formulario + painel da marca */
+.ew-li-layout {
+  min-height: 100dvh;
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
 }
 .ew-sign-in .ew-sign-in-form {
-  padding: clamp(32px, 5vw, 80px);
-}
-.ew-sign-in .ew-sign-in-hero {
+  flex: 1 1 480px;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ew-space-4, 32px);
+  position: relative;
+}
+.ew-li-shell {
+  width: 100%;
+  max-width: 448px;
+}
+.ew-sign-in-toolbar {
+  margin-bottom: var(--ew-space-6, 48px);
+}
+.ew-li-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ew-space-3, 24px);
+}
+.ew-sign-in .ew-li-title {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--li-text);
+  overflow-wrap: anywhere;
+}
+.ew-sign-in .ew-li-subtitle {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--li-muted);
+}
+
+/* Formulario */
+.ew-li-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ew-sign-in .ew-li-label {
+  display: block;
+  margin-bottom: var(--ew-space-1, 8px);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--li-muted);
+}
+.ew-li-field {
+  border: 1px solid var(--li-border);
+  border-radius: var(--ew-radius-lg, 16px);
+  background: var(--li-field);
+  transition:
+    border-color var(--ew-duration-fast, 120ms) var(--ew-ease, ease),
+    box-shadow var(--ew-duration-fast, 120ms) var(--ew-ease, ease),
+    background-color var(--ew-duration-fast, 120ms) var(--ew-ease, ease);
+}
+.ew-li-field:hover {
+  border-color: var(--ew-border-strong, var(--li-border));
+}
+.ew-li-field:focus-within {
+  border-color: var(--li-primary);
+  background: color-mix(in srgb, var(--li-primary) 4%, var(--li-surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--li-primary) 22%, transparent);
+}
+.ew-li-input-wrap {
+  position: relative;
+}
+.ew-sign-in .ew-li-input {
+  display: block;
+  width: 100%;
+  padding: var(--ew-space-2, 16px);
+  border-radius: var(--ew-radius-lg, 16px);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--li-text);
+  outline: 0;
+}
+.ew-sign-in .ew-li-input--toggle {
+  padding-right: 48px;
+}
+.ew-sign-in .ew-li-input:disabled {
+  opacity: 0.6;
+}
+.ew-sign-in .ew-li-eye {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--li-muted);
+  transition: color var(--ew-duration-fast, 120ms) var(--ew-ease, ease);
+}
+.ew-sign-in .ew-li-eye:hover {
+  color: var(--li-text);
+}
+.ew-sign-in .ew-li-eye:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ew-sign-in .ew-li-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--li-muted);
+}
+.ew-sign-in .ew-li-form > .ew-li-hint {
+  margin-top: -8px;
+}
+.ew-sign-in .ew-li-hint--below {
+  margin-top: var(--ew-space-1, 8px);
+}
+.ew-sign-in .ew-li-hint--center {
+  text-align: center;
+}
+.ew-li-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ew-space-1, 8px);
+  padding: 12px var(--ew-space-2, 16px);
+  border-radius: var(--ew-radius-lg, 16px);
+  background: var(--li-field);
+  font-size: 14px;
+}
+.ew-li-identity-email {
+  word-break: break-all;
+  font-weight: 500;
+}
+.ew-sign-in .ew-li-text-button,
+.ew-sign-in .ew-li-link {
+  color: var(--li-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ew-sign-in .ew-li-text-button:hover,
+.ew-sign-in .ew-li-link:hover {
+  text-decoration: underline;
+}
+.ew-sign-in .ew-li-text-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ew-li-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ew-space-2, 16px);
+  font-size: 14px;
+}
+.ew-li-check {
+  display: flex;
+  align-items: center;
+  gap: var(--ew-space-1, 8px);
+}
+.ew-li-check input {
+  accent-color: var(--li-primary);
+}
+.ew-li-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.ew-li-flow > * {
+  width: 100%;
+}
+.ew-li-flow > a {
+  width: auto;
+}
+.ew-li-check--top {
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ew-li-check--top input {
+  margin-top: 3px;
+}
+.ew-sign-in .ew-li-alert {
+  padding: 12px var(--ew-space-2, 16px);
+  border-radius: var(--ew-radius-md, 12px);
+  border: 1px solid color-mix(in srgb, var(--ew-danger) 30%, transparent);
+  background: color-mix(in srgb, var(--ew-danger) 9%, var(--li-surface));
+  color: color-mix(in srgb, var(--ew-danger) 75%, var(--li-text));
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ew-sign-in .ew-li-status {
+  font-size: 14px;
+  color: var(--li-muted);
+}
+.ew-sign-in .ew-li-submit {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  padding: var(--ew-space-2, 16px);
+  border-radius: var(--ew-radius-lg, 16px);
+  background: var(--li-primary);
+  color: var(--li-on-primary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
+  transition:
+    transform var(--ew-duration-fast, 120ms) var(--ew-ease, ease),
+    box-shadow var(--ew-duration-base, 200ms) var(--ew-ease, ease),
+    filter var(--ew-duration-fast, 120ms) var(--ew-ease, ease);
+}
+/* Brilho sutil que atravessa o botao no hover */
+.ew-sign-in .ew-li-submit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.7s var(--ew-ease, ease);
+  pointer-events: none;
+}
+.ew-sign-in .ew-li-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--li-primary) 30%, transparent);
+}
+.ew-sign-in .ew-li-submit:hover:not(:disabled)::after {
+  transform: translateX(100%);
+}
+.ew-sign-in .ew-li-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+/* Animacao de entrada fixa opacity; o estado desabilitado usa cor. */
+.ew-sign-in .ew-li-submit:disabled {
+  background: color-mix(in srgb, var(--li-primary) 55%, var(--li-surface));
+  cursor: not-allowed;
+}
+
+/* Divisor + provedores sociais */
+.ew-li-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ew-li-divider-line {
+  width: 100%;
+  border-top: 1px solid var(--li-border) !important;
+}
+.ew-li-divider-label {
+  position: absolute;
+  padding: 0 var(--ew-space-2, 16px);
+  background: var(--li-surface);
+  color: var(--li-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ew-li-providers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ew-sign-in .ew-li-provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--li-border);
+  border-radius: var(--ew-radius-lg, 16px);
+  background: var(--li-surface);
+  color: var(--li-text);
+  font-size: 14px;
+  transition:
+    background-color var(--ew-duration-fast, 120ms) var(--ew-ease, ease),
+    border-color var(--ew-duration-fast, 120ms) var(--ew-ease, ease),
+    transform var(--ew-duration-fast, 120ms) var(--ew-ease, ease);
+}
+.ew-sign-in .ew-li-provider:hover:not(:disabled) {
+  background: var(--ew-soft, var(--li-field));
+  border-color: var(--ew-border-strong, var(--li-border));
+  transform: translateY(-1px);
+}
+.ew-sign-in .ew-li-provider:disabled {
+  cursor: not-allowed;
+  color: var(--li-muted);
+}
+.ew-sign-in .ew-li-provider:disabled .ew-li-provider-icon {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+.ew-li-provider-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.ew-sign-in .ew-li-register {
+  text-align: center;
+  font-size: 13px;
+  color: var(--li-muted);
+}
+
+/* Painel da marca */
+.ew-sign-in .ew-li-hero {
+  flex: 1 1 480px;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  min-height: 600px;
+}
+.ew-sign-in .ew-li-hero--image {
+  display: block;
+  padding: 16px;
 }
 .ew-sign-in-hero .login-brand-panel {
   width: 100%;
   overflow: hidden;
 }
+
+/* Entrada suave (desligada em movimento reduzido) */
 .ew-sign-in .animate-element {
   opacity: 0;
   filter: blur(4px);
@@ -175,11 +504,51 @@
   }
 }
 @media (max-width: 767px) {
-  .ew-sign-in .ew-sign-in-form {
-    padding: 32px 24px;
+  .ew-sign-in .ew-li-hero {
+    display: none;
   }
-  .ew-sign-in h1 {
-    font-size: 34px;
+  .ew-sign-in .ew-li-title {
+    font-size: 36px;
+  }
+}
+/* Celular: cartao unico centralizado sobre o fundo */
+@media (max-width: 600px) {
+  .ew-sign-in {
+    background: var(--li-bg);
+  }
+  .ew-sign-in .ew-sign-in-form {
+    padding: var(--ew-space-3, 24px);
+  }
+  .ew-li-shell {
+    padding: 28px 22px;
+    border: 1px solid var(--li-border);
+    border-radius: var(--ew-radius-lg, 16px);
+    background: var(--li-surface);
+    box-shadow: var(--ew-shadow-xs, none);
+  }
+  .ew-sign-in-toolbar {
+    margin-bottom: var(--ew-space-2, 16px);
+  }
+  .ew-li-stack {
+    gap: var(--ew-space-2, 16px);
+  }
+  .ew-sign-in .ew-li-title {
+    font-size: 24px;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  .ew-sign-in .ew-li-subtitle {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .ew-li-form {
+    gap: var(--ew-space-2, 16px);
+  }
+  .ew-li-providers {
+    grid-template-columns: 1fr;
+  }
+  .ew-sign-in .ew-li-provider {
+    padding: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -191,5 +560,16 @@
     opacity: 1;
     filter: none;
     transform: none;
+  }
+  .ew-sign-in .ew-li-submit::after {
+    display: none;
+  }
+  /* Sem animacao, os elementos de entrada precisam ficar no estado final. */
+  .ew-sign-in .animate-element,
+  .ew-sign-in .animate-slide-right,
+  .ew-sign-in .animate-testimonial {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
   }
 }

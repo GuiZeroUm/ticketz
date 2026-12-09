@@ -20,6 +20,8 @@ import Favicon from "react-favicon";
 import { loadBranding } from "./helpers/loadBranding";
 import criarAjustesVisuais from "./theme/overrides";
 import { coresInterface, tipografiaInterface } from "./theme/identidadeVisual";
+import tokens from "./theme/tokens";
+import { injectCssTokens } from "./theme/cssTokens";
 
 import Routes from "./routes";
 import getCompanySlug from "./helpers/getCompanySlug";
@@ -32,6 +34,8 @@ import "./theme/stardew.css";
 import "./theme/stardew-conversations.css";
 import "./theme/stardew-operations.css";
 import "./theme/stardew-business.css";
+
+injectCssTokens();
 
 const queryClient = new QueryClient();
 const defaultLogoLight = "/branding/logo-light.png";
@@ -173,7 +177,7 @@ const App = () => {
               },
               "&::-webkit-scrollbar-thumb": {
                 borderRadius: 8,
-                backgroundColor: mode === "light" ? "#D4D4D8" : "#333B47"
+                backgroundColor: tokens.colors[mode].borderStrong
               }
             },
             scrollbarStylesSoft: {
@@ -211,7 +215,7 @@ const App = () => {
               dark: { main: mode === "light" ? "#333333" : "#666" },
               light: { main: mode === "light" ? "#F3F3F3" : "#333333" },
               chatBubbleFromMe: {
-                main: mode === "light" ? "#dcf8c6" : "#005c4b"
+                main: tokens.brand.bubbleMe[mode]
               },
               chatBubbleReceived: {
                 main: mode === "light" ? "#fff" : "#024481"
@@ -268,7 +272,8 @@ const App = () => {
             },
             overrides: criarAjustesVisuais(mode),
             typography: tipografiaInterface,
-            shape: { borderRadius: 8 },
+            shape: { borderRadius: tokens.radius.sm },
+            tokens,
             mode,
             appLogoLight,
             appLogoDark,
@@ -299,6 +304,15 @@ const App = () => {
       isStardew
     ]
   );
+
+  // A cor primaria da marca da empresa alimenta o token CSS global.
+  useLayoutEffect(() => {
+    const primary = mode === "light" ? primaryColorLight : primaryColorDark;
+    const root = document.documentElement.style;
+    if (primary && primary !== "#888")
+      root.setProperty("--ew-primary", primary);
+    else root.removeProperty("--ew-primary");
+  }, [mode, primaryColorLight, primaryColorDark]);
 
   useEffect(() => {
     const i18nlocale = localStorage.getItem("language");

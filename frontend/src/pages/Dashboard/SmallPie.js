@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Cell, Pie, PieChart, Tooltip } from "recharts";
 import CustomTooltip from "./CustomTooltip";
 import { i18n } from "../../translate/i18n";
+import { prefersReducedMotion } from "../../theme/cssTokens";
 
 export function SmallPie({ chartData, size = 100 }) {
   const theme = useTheme();
@@ -77,10 +78,12 @@ export function SmallPie({ chartData, size = 100 }) {
           data={chartData}
           cx="50%"
           cy="50%"
-          innerRadius="70%"
-          outerRadius="95%"
+          innerRadius="72%"
+          outerRadius="100%"
           fill={theme.palette.primary.main}
           dataKey="value"
+          stroke="none"
+          isAnimationActive={!prefersReducedMotion()}
         >
           {chartData.map((entry, index) => (
             <Cell key={`cell-${index}`} fill={entry.color} />

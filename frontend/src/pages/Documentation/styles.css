@@ -1098,3 +1098,275 @@ html.documentation-document[data-documentation-theme="dark"] body {
     font-size: 27px;
   }
 }
+/* API externa v1 (/api) e guia do Servidor MCP */
+.docs-view-switch {
+  display: inline-flex;
+  border: 1px solid var(--docs-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--docs-paper);
+}
+.docs-view-switch button {
+  border: 0;
+  background: transparent;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--docs-muted);
+}
+.docs-view-switch button + button {
+  border-left: 1px solid var(--docs-line);
+}
+.docs-view-switch button[aria-pressed="true"] {
+  background: var(--docs-tint);
+  color: var(--docs-primary);
+  font-weight: 600;
+}
+.docs-v1 {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 900px);
+  justify-content: center;
+}
+.docs-v1-nav {
+  position: sticky;
+  top: 154px;
+  align-self: start;
+  max-height: calc(100vh - 154px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 28px 20px;
+  border-right: 1px solid var(--docs-line);
+  font-size: 13px;
+}
+.docs-v1-nav a {
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--docs-muted);
+}
+.docs-v1-nav a:hover {
+  background: var(--docs-tint);
+}
+.docs-v1-nav code {
+  font-size: 12px;
+}
+.docs-v1-nav .docs-nav-label {
+  margin: 16px 10px 4px;
+}
+.docs-v1-nav-mcp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--docs-primary) !important;
+}
+.docs-v1-article h3 {
+  margin: 28px 0 10px;
+}
+.docs-v1-article section[id] {
+  scroll-margin-top: 170px;
+}
+.docs-table-wrap {
+  overflow-x: auto;
+  margin: 22px 0;
+  border: 1px solid var(--docs-line);
+  border-radius: 12px;
+}
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.docs-table th,
+.docs-table td {
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--docs-line);
+}
+.docs-table tbody tr:last-child th,
+.docs-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.docs-table thead th {
+  background: var(--docs-surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docs-table tbody th {
+  font-weight: 500;
+}
+.docs-table tbody th small {
+  display: block;
+  color: var(--docs-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.docs-role-matrix td {
+  white-space: nowrap;
+}
+.docs-role-matrix td[data-access="none"] {
+  color: var(--docs-muted);
+}
+.docs-role-matrix td[data-access="full"] {
+  color: var(--docs-primary);
+  font-weight: 600;
+}
+.docs-role,
+.docs-mode {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.docs-role-user {
+  background: #e0f4ed;
+  color: #12654e;
+}
+.docs-role-admin {
+  background: #e6edff;
+  color: #264abe;
+}
+.docs-role-superadmin {
+  background: #ffe9ec;
+  color: #ad293e;
+}
+.docs-mode {
+  font-weight: 500;
+  border: 1px solid var(--docs-line);
+  color: var(--docs-muted);
+}
+.docs-mode-meta {
+  border-color: #3ba776;
+  color: #1f7a52;
+}
+.docs-mode-normal {
+  border-color: #d8a23c;
+  color: #8a5d12;
+}
+.docs-page[data-theme="dark"] .docs-role-user {
+  background: #173f34;
+  color: #9fe3c7;
+}
+.docs-page[data-theme="dark"] .docs-role-admin {
+  background: #203654;
+  color: #b8cdff;
+}
+.docs-page[data-theme="dark"] .docs-role-superadmin {
+  background: #4a2129;
+  color: #ffbcc6;
+}
+.docs-page[data-theme="dark"] .docs-mode-meta {
+  color: #8fdcb7;
+}
+.docs-page[data-theme="dark"] .docs-mode-normal {
+  color: #f2c879;
+}
+.docs-v1-group {
+  border-top: 1px solid var(--docs-line);
+  margin-top: 30px;
+  padding-top: 6px;
+}
+.docs-v1-endpoint {
+  border: 1px solid var(--docs-line);
+  border-radius: 12px;
+  margin: 12px 0;
+  background: var(--docs-paper);
+}
+.docs-v1-endpoint > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.docs-v1-endpoint > summary::-webkit-details-marker {
+  display: none;
+}
+.docs-v1-endpoint > summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--docs-muted);
+  font-weight: 600;
+}
+.docs-v1-endpoint[open] > summary::after {
+  content: "−";
+}
+.docs-v1-endpoint > summary > code {
+  font-size: 13px;
+  font-weight: 600;
+}
+.docs-v1-summary {
+  color: var(--docs-muted);
+  font-size: 13px;
+}
+.docs-v1-endpoint-body {
+  padding: 0 16px 4px;
+}
+.docs-v1-contract {
+  margin-top: 26px;
+  font-size: 12px;
+  color: var(--docs-muted);
+}
+.docs-guide-steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.docs-guide-steps h3::before {
+  content: counter(guide);
+  color: var(--docs-primary);
+  background: var(--docs-tint);
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.docs-mcp-role h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+}
+.docs-mcp-inherit {
+  font-size: 13px;
+  color: var(--docs-muted);
+}
+.docs-mcp-tools td:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 1250px) {
+  .docs-v1 {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .docs-v1 {
+    display: block;
+  }
+  .docs-v1-nav {
+    position: static;
+    max-height: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--docs-line);
+    padding: 14px 20px;
+  }
+  .docs-v1-nav .docs-nav-label {
+    width: 100%;
+  }
+  .docs-view-switch button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}

@@ -134,7 +134,6 @@ services:
     environment:
       FRONTEND_HOST: ${ACNORTE_HOST}
       APP_BASE_DOMAIN: ${ACNORTE_BASE_DOMAIN}
-      EMAIL_ADDRESS: ${ACNORTE_EMAIL_ADDRESS}
       BACKEND_SERVICE: backend
       BACKEND_PATH: /backend
       BACKEND_PROTOCOL: http

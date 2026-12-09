@@ -106,7 +106,9 @@ export default function BrandPanel({ settings = {}, preview = false }) {
           <BackgroundPaths animated={animated} />
         </div>
       )}
-      <div className="login-brand-content">
+      <div
+        className={`login-brand-content${settings.appName ? "" : " login-brand-content--default"}`}
+      >
         <BrandLogo logo={logo} name={settings.appName || "Espaço Whats"} />
         <h2>{settings.loginHeadline || i18n.t("loginExperience.headline")}</h2>
         <p>

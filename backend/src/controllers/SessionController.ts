@@ -8,6 +8,7 @@ import { RefreshTokenService } from "../services/AuthServices/RefreshTokenServic
 import FindUserFromToken from "../services/AuthServices/FindUserFromToken";
 import User from "../models/User";
 import { SerializeUser } from "../helpers/SerializeUser";
+import { userCanUseBillingConsole } from "../helpers/billingConsole";
 import { createAccessToken, createRefreshToken } from "../helpers/CreateTokens";
 import Company from "../models/Company";
 import Setting from "../models/Setting";
@@ -18,6 +19,7 @@ import {
   inspectActivation,
   setupInitialPassword
 } from "../services/UserServices/LoginFlowService";
+import { isPlatformSuper } from "../helpers/platformSuper";
 
 export const identify = async (
   req: Request,
@@ -113,13 +115,25 @@ export const update = async (
 export const me = async (req: Request, res: Response): Promise<Response> => {
   const token: string = req.cookies.jrt;
   const user = await FindUserFromToken(token);
-  const { id, profile, email, super: superAdmin, visibleScreens } = user;
+  const { id, profile, email, visibleScreens } = user;
+  const superAdmin = isPlatformSuper(user);
 
   if (!token) {
     throw new AppError("ERR_UNAUTHORIZED", 401);
   }
 
-  return res.json({ id, profile, email, super: superAdmin, visibleScreens });
+  const company = await Company.findByPk(user.companyId, {
+    attributes: ["id", "slug"]
+  });
+
+  return res.json({
+    id,
+    profile,
+    email,
+    super: superAdmin,
+    visibleScreens,
+    canUseBillingConsole: userCanUseBillingConsole(user, company)
+  });
 };
 
 export const remove = async (
@@ -140,6 +154,12 @@ export const impersonate = async (
 
   if (!token) {
     throw new AppError("ERR_UNAUTHORIZED", 401);
+  }
+
+  const requestUser = await User.findByPk(req.user.id);
+
+  if (!isPlatformSuper(requestUser)) {
+    throw new AppError("ERR_FORBIDDEN", 403);
   }
 
   const currentRefreshTokenData = decodeRefreshToken(token);
@@ -214,7 +234,7 @@ export const backToSuper = async (
     include: ["queues", { model: Company, include: [{ model: Setting }] }]
   });
 
-  if (!originalUser || !originalUser.super) {
+  if (!originalUser || !isPlatformSuper(originalUser)) {
     throw new AppError("ERR_NO_USER_FOUND", 404);
   }
 

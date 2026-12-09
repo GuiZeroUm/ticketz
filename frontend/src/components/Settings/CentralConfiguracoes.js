@@ -20,7 +20,8 @@ import {
   Phone,
   ChevronDown,
   ArrowUpRight,
-  CircleDot
+  CircleDot,
+  KeyRound
 } from "lucide-react";
 import { i18n } from "../../translate/i18n";
 import { useIdentidade } from "../interface";
@@ -66,6 +67,9 @@ export default function CentralConfiguracoes({
       itens: [
         { chave: "conexoes", icone: Plug, to: "/connections" },
         { chave: "integracoes", icone: Plug, to: "/chatgpt" },
+        ...(administrador
+          ? [{ chave: "chavesApi", icone: KeyRound, to: "/api-keys" }]
+          : []),
         ...(administrador && voz
           ? [{ chave: "voz", icone: Phone, aba: "voiceCalls" }]
           : [])

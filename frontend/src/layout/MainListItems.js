@@ -23,7 +23,8 @@ import {
   Banknote as LocalAtmIcon,
   ReceiptText as ReceiptIcon,
   Pencil as BorderColorIcon,
-  Search as SearchIcon
+  Search as SearchIcon,
+  KeyRound as VpnKeyOutlinedIcon
 } from "../components/AnimatedIcon";
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
@@ -283,7 +284,8 @@ const MainListItems = props => {
                 icone: <AccountTreeOutlinedIcon />
               },
               item("/queues", "queues", <AccountTreeOutlinedIcon />),
-              item("/chatgpt", "chatgpt", <ChatOutlinedIcon />)
+              item("/chatgpt", "chatgpt", <ChatOutlinedIcon />),
+              item("/api-keys", "apiKeys", <VpnKeyOutlinedIcon />)
             ]
           : []),
         item("/quick-messages", "quickMessages", <FlashOnIcon />),

@@ -22,7 +22,8 @@ export const screenIds = [
   "campaigns",
   "contact-lists",
   "campaigns-config",
-  "subscription"
+  "subscription",
+  "api-keys"
 ] as const;
 
 export type ScreenId = (typeof screenIds)[number];

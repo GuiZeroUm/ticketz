@@ -13,6 +13,22 @@ jest.mock("../../../libs/wbot", () => ({ getWbot: jest.fn() }));
 jest.mock("libzapitu-rf", () => ({
   jidNormalizedUser: (jid: string) => jid.replace(/:\d+@/, "@")
 }));
+jest.mock("../../../models/BaileysContact", () => ({
+  __esModule: true,
+  default: { findAll: jest.fn().mockResolvedValue([]) }
+}));
+jest.mock("../../../models/WhatsappLidMap", () => ({
+  __esModule: true,
+  default: { findAll: jest.fn().mockResolvedValue([]) }
+}));
+jest.mock("../../../models/Contact", () => ({
+  __esModule: true,
+  default: class MockContact {}
+}));
+jest.mock("../../../models/Whatsapp", () => ({
+  __esModule: true,
+  default: class MockWhatsapp {}
+}));
 jest.mock("../StatusMediaService", () => ({
   resolveStatusMediaPath: jest.fn()
 }));
@@ -42,6 +58,25 @@ const post = (overrides = {}) =>
   }) as never;
 
 const OWN = "5568999990000:12@s.whatsapp.net";
+const OWN_LID = "900:12@lid";
+
+// What WhatsApp answers for each phone: its LID, or nothing when the number
+// is not on WhatsApp.
+const LIDS: Record<string, string> = {
+  "5568999990000": "900@lid",
+  "5568911111111": "911@lid",
+  "5568922222222": "922@lid"
+};
+const onWhatsApp = jest.fn(async (...jids: string[]) =>
+  jids
+    .map(jid => jid.split("@")[0])
+    .filter(phone => LIDS[phone])
+    .map(phone => ({
+      jid: `${phone}@s.whatsapp.net`,
+      exists: true,
+      lid: LIDS[phone]
+    }))
+);
 
 const mockSocket = (result: unknown, ackError?: string, emitAck = true) => {
   const ws = new EventEmitter();
@@ -57,7 +92,8 @@ const mockSocket = (result: unknown, ackError?: string, emitAck = true) => {
     return result;
   });
   (getWbot as jest.Mock).mockReturnValue({
-    user: { id: OWN },
+    user: { id: OWN, lid: OWN_LID },
+    onWhatsApp,
     sendMessage,
     ws
   });
@@ -67,18 +103,20 @@ const mockSocket = (result: unknown, ackError?: string, emitAck = true) => {
 beforeEach(() => {
   jest.clearAllMocks();
   process.env.WHATSAPP_STATUS_VERIFIED_LIBS = INSTALLED;
+  process.env.WHATSAPP_STATUS_LID_LOOKUP_PAUSE_MS = "0";
 });
 
 afterAll(() => {
   delete process.env.WHATSAPP_STATUS_VERIFIED_LIBS;
+  delete process.env.WHATSAPP_STATUS_LID_LOOKUP_PAUSE_MS;
 });
 
 describe("BaileysStatusProvider", () => {
-  it("disables the unverified version without an explicit test override", () => {
+  it("publishes on the installed version without any env override", () => {
     delete process.env.WHATSAPP_STATUS_VERIFIED_LIBS;
-    expect(VERIFIED_LIBZAPITU_VERSIONS).not.toContain(INSTALLED);
+    expect(VERIFIED_LIBZAPITU_VERSIONS).toContain(INSTALLED);
     expect(BaileysStatusProvider.capabilities(connection()).publishStatus).toBe(
-      false
+      true
     );
   });
 
@@ -160,15 +198,25 @@ describe("BaileysStatusProvider", () => {
       { text: "Promo de hoje" },
       {
         broadcast: true,
-        statusJidList: [
-          "5568999990000@s.whatsapp.net",
-          "5568911111111@s.whatsapp.net",
-          "5568922222222@s.whatsapp.net"
-        ],
+        statusJidList: ["900@lid", "911@lid", "922@lid"],
         backgroundColor: "#024BF4",
         font: 2
       }
     );
+  });
+
+  it("addresses everyone by LID and leaves out numbers without WhatsApp", async () => {
+    const sendMessage = mockSocket({ key: { id: "LID1" } });
+
+    await BaileysStatusProvider.publish(post(), connection(), [
+      "5568922222222@s.whatsapp.net",
+      "5568933333333@s.whatsapp.net"
+    ]);
+
+    expect(sendMessage.mock.calls[0][2].statusJidList).toEqual([
+      "900@lid",
+      "922@lid"
+    ]);
   });
 
   it("sends image and video by absolute path with the caption", async () => {
@@ -208,10 +256,7 @@ describe("BaileysStatusProvider", () => {
     });
     expect(sendMessage.mock.calls[0][2]).toEqual({
       broadcast: true,
-      statusJidList: [
-        "5568999990000@s.whatsapp.net",
-        "5568911111111@s.whatsapp.net"
-      ]
+      statusJidList: ["900@lid", "911@lid"]
     });
     expect(sendMessage.mock.calls[1][1]).toEqual({
       video: { url: __filename }
@@ -264,7 +309,7 @@ describe("BaileysStatusProvider", () => {
   it("accepts a server ACK that arrives before sendMessage returns", async () => {
     const ws = new EventEmitter();
     (getWbot as jest.Mock).mockReturnValue({
-      user: { id: OWN },
+      user: { id: OWN, lid: OWN_LID },
       ws,
       sendMessage: jest.fn().mockImplementation(async () => {
         ws.emit("CB:ack,class:message", {
@@ -290,9 +335,10 @@ describe("BaileysStatusProvider", () => {
       const result = expect(publishing).rejects.toEqual(
         new StatusPublishError("ERR_STATUS_NO_CONFIRMATION", true)
       );
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      // Let the recipient lookup finish before the ACK timer is advanced.
+      for (let tick = 0; tick < 20; tick += 1) {
+        await Promise.resolve();
+      }
       jest.advanceTimersByTime(15000);
       await result;
     } finally {
