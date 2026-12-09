@@ -143,6 +143,12 @@ const NotificationsPopOver = props => {
     updateAppBadge(notifications.length);
   }, [notifications.length]);
 
+  // A sidebar (rebrand) mostra o mesmo número no contador de "Conversas".
+  const { onCount } = props;
+  useEffect(() => {
+    if (onCount) onCount(notifications.length);
+  }, [notifications.length, onCount]);
+
   useEffect(() => {
     ticketIdRef.current = ticketIdUrl;
   }, [ticketIdUrl]);

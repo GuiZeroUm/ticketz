@@ -1,0 +1,114 @@
+/* Ajustes da casca/sidebar do rebrand (#314) que o re.css não cobre por ser
+   HTML estático. Não redefine classes .r-* do design: só classes ew-re-*
+   próprias, sempre com os tokens do design (var(--ground), var(--signal)...). */
+
+/* Logo do design: ícone sobre o laranja de sinal (fixo, não segue a marca). */
+.re .ew-re-logo {
+  background: var(--signal) url(/branding/re-logo.png) center / cover no-repeat;
+}
+
+/* Cartão do usuário é <button> (abre o menu do perfil). */
+.re .ew-re-botao {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  width: 100%;
+}
+.re .ew-re-av-foto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Itens indisponíveis (padrão visível + desabilitado + tooltip). */
+.re .ew-re-ni-off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .ew-re-ni-off:hover {
+  background: none;
+  color: var(--muted);
+}
+
+/* Busca (F4) desabilitada mantém o desenho do design. */
+.re .ew-re-find-wrap {
+  display: block;
+}
+.re .ew-re-find-wrap .r-find:disabled {
+  cursor: not-allowed;
+  font: inherit;
+  font-size: 13.5px;
+}
+.re .ew-re-find-txt {
+  text-align: left;
+}
+.re .r-side.rail .ew-re-find-wrap {
+  width: 44px;
+}
+
+/* Sidebar ocupa a altura toda e rola se não couber (ex.: modo Configurações
+   do superadmin em telas baixas). */
+.re.ew-re-casca > .r-side {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.re.ew-re-casca > .r-side::-webkit-scrollbar {
+  display: none;
+}
+
+/* Conteúdo da página rola dentro da folha. */
+.re .ew-re-conteudo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.re .ew-re-conteudo > * {
+  flex: 1 0 auto;
+}
+
+/* Abas de seção (provisório F1, ver AbasSecao.js): alinhadas ao r-page. */
+.re .ew-re-abas {
+  padding: 20px 40px 0;
+}
+
+/* Ferramentas realocadas para o menu do cartão do usuário. */
+.ew-re-ferramentas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 10px 8px;
+}
+
+/* Celular: gaveta com a sidebar do design. */
+.ew-re-gaveta {
+  width: 248px;
+  max-width: 85vw;
+  background: transparent;
+}
+.ew-re-gaveta-raiz {
+  min-height: 100%;
+  display: flex;
+  background: var(--ground);
+}
+.ew-re-gaveta-raiz > .r-side {
+  flex: 1 1 auto;
+  width: 100%;
+}
+.re .ew-re-topo-celular {
+  display: flex;
+  padding: 8px 8px 0;
+}
+
+@media (max-width: 760px) {
+  .re .ew-re-abas {
+    padding: 12px 18px 0;
+  }
+}
