@@ -18,4 +18,11 @@ i18n.use(LanguageDetector).init({
   resources: messages
 });
 
+// O código "pt_PT" (com sublinhado) não está nas regras de plural do i18next,
+// que então nunca escolhe a forma "_plural" ("2 conversa"). Usa a regra de
+// "pt-PT".
+const { pluralResolver } = i18n.services;
+if (pluralResolver && !pluralResolver.getRule("pt_PT"))
+  pluralResolver.addRule("pt_PT", pluralResolver.getRule("pt-PT"));
+
 export { i18n };

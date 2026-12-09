@@ -1,33 +1,36 @@
-import AvatarUsuario from "../components/AvatarUsuario";
-import React, { useState, useContext, useEffect } from "react";
-import { useHistory } from "react-router-dom";
-import clsx from "clsx";
+// Casca do sistema logado (rebrand #314): sidebar ReSidebar direto no fundo
+// e o conteúdo numa única folha (.r-app > .r-side + .r-main > .r-sheet),
+// sem barra superior. No celular (≤760px) a sidebar abre como gaveta.
+import React, { useState, useContext, useEffect, useCallback } from "react";
+import { useHistory, useLocation } from "react-router-dom";
 import {
   makeStyles,
   Drawer,
-  Button,
-  List,
   Typography,
   Divider,
   MenuItem,
-  IconButton,
   Menu,
-  Badge,
-  Tooltip,
   useTheme,
   useMediaQuery
 } from "@material-ui/core";
+import { Menu as MenuIcon } from "lucide-react";
 
 import AgentAvailability from "../components/AgentPreview/AgentAvailability";
 import WelcomeTour, { useTourNavegacao } from "../components/WelcomeTour";
-import SettingsEthernetIcon from "@material-ui/icons/SettingsEthernet";
 
-import MainListItems from "./MainListItems";
-import SidebarBrand from "./SidebarBrand";
-import FerramentasBarra from "./FerramentasBarra";
-import { Menu as MenuIcon, Headphones } from "lucide-react";
-import "./estrutura.css";
-import "./rebrand-sidebar.css";
+import ReSidebar from "./ReSidebar";
+import AbasSecao from "./AbasSecao";
+import { ehAreaConfiguracoes } from "./configuracoesNav";
+import { ehAdministrador } from "./navegacaoApp";
+import {
+  useCanaisComProblema,
+  useChatEquipeNaoLido,
+  useRecursosConfiguracoes
+} from "./indicadoresSidebar";
+import ColorModeContext from "./themeContext";
+import ReScope from "../theme/ReScope";
+import { reRootClass } from "../theme/reFlags";
+import "./re-sidebar.css";
 import NotificationsPopOver from "../components/NotificationsPopOver";
 import { Backendlogs } from "../components/Backendlogs";
 import { PhoneCall } from "../components/PhoneCall";
@@ -47,225 +50,38 @@ import ChatPopover from "../pages/Chat/ChatPopover";
 
 import { useDate } from "../hooks/useDate";
 
-import ThemeSelector, { ThemeOptions } from "../components/ThemeSelector";
+import { ThemeOptions } from "../components/ThemeSelector";
 import NestedMenuItem from "material-ui-nested-menu-item";
 import GoogleAnalytics from "../components/GoogleAnalytics";
 import OnlyForSuperUser from "../components/OnlyForSuperUser";
 import NewTicketModal from "../components/NewTicketModal/index.js";
+import { canSeeScreen } from "../helpers/screenAccess";
+import { podeVerCentralCobranca } from "../helpers/billingConsole";
 
-const drawerWidth = 260;
-const DRAWER_STORAGE_KEY = "drawerOpen";
+// Mesma chave do design (ReSidebar: localStorage "ew-rail" = "1" recolhido).
+// Na primeira vez herda a preferência antiga ("drawerOpen" = "false").
+const RAIL_STORAGE_KEY = "ew-rail";
+const LEGACY_DRAWER_KEY = "drawerOpen";
+// Quebra do design (re.css: @media (max-width:760px)).
+const MEDIA_CELULAR = "(max-width:760px)";
 
-function getStoredDrawerOpen() {
-  return localStorage.getItem(DRAWER_STORAGE_KEY) !== "false";
+function lerRail() {
+  try {
+    const valor = localStorage.getItem(RAIL_STORAGE_KEY);
+    if (valor !== null) return valor === "1";
+    return localStorage.getItem(LEGACY_DRAWER_KEY) === "false";
+  } catch (_) {
+    return false;
+  }
 }
 
-function persistDrawerOpenState(value) {
-  localStorage.setItem(DRAWER_STORAGE_KEY, String(value));
+function gravarRail(valor) {
+  try {
+    localStorage.setItem(RAIL_STORAGE_KEY, valor ? "1" : "0");
+  } catch (_) {}
 }
 
 const useStyles = makeStyles(theme => ({
-  root: {
-    "--altura-cabecalho": "70px",
-    display: "flex",
-    height: "var(--vh)",
-    backgroundColor: theme.palette.fancyBackground,
-    color: theme.palette.text.primary
-  },
-  novaConversa: { margin: "4px 12px 8px", minWidth: 36 },
-  rodapeUsuario: {
-    padding: 12,
-    display: "flex",
-    gap: 10,
-    borderRadius: 0,
-    justifyContent: "flex-start",
-    textAlign: "left",
-    textTransform: "none"
-  },
-  ferramentasLaterais: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    padding: "8px 6px",
-    borderTop: `1px solid ${theme.palette.divider}`,
-    "& .MuiIconButton-root": {
-      width: 36,
-      height: 36,
-      padding: 8
-    }
-  },
-  alternarNavegacaoFlutuante: {
-    position: "fixed",
-    top: 12,
-    left: 12,
-    zIndex: theme.zIndex.drawer - 1,
-    width: 40,
-    height: 40,
-    border: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.paper,
-    boxShadow: theme.shadows[2],
-    "&:hover": { backgroundColor: theme.palette.background.paper }
-  },
-  dadosOrganizacao: {
-    minWidth: 0,
-    flex: 1,
-    "& p": {
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap"
-    }
-  },
-  avatar: {
-    width: 30,
-    height: 30,
-    fontSize: theme.typography.pxToRem(14),
-    display: "block",
-    boxSizing: "border-box",
-    flexShrink: 0
-  },
-  userInfoWrapper: {
-    display: "flex",
-    alignItems: "center"
-  },
-  profileTrigger: {
-    display: "flex",
-    alignItems: "center",
-    width: "fit-content",
-    minWidth: 40,
-    maxWidth: 160,
-    borderRadius: 20,
-    overflow: "hidden",
-    cursor: "pointer",
-    backgroundColor:
-      theme.mode === "dark"
-        ? "rgba(0, 0, 0, 0.2)"
-        : "rgba(255, 255, 255, 0.15)",
-    [theme.breakpoints.down("xs")]: {
-      borderRadius: 20
-    }
-  },
-  profileAvatarSlot: {
-    width: 40,
-    height: 40,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    borderRadius: "0 20px 20px 0"
-  },
-  userInfoPanel: {
-    display: "none",
-    [theme.breakpoints.up("sm")]: {
-      display: "flex",
-      flex: 1,
-      minWidth: 0,
-      maxWidth: 120,
-      flexDirection: "column",
-      justifyContent: "center",
-      height: 40,
-      paddingLeft: 14,
-      paddingRight: 8,
-      borderRadius: "20px 0 0 20px",
-      boxSizing: "border-box",
-      overflow: "hidden"
-    }
-  },
-  userInfoName: {
-    color: theme.palette.text.primary,
-    fontSize: 11,
-    lineHeight: "15px",
-    fontWeight: 600,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    maxWidth: "100%"
-  },
-  userInfoCompany: {
-    color: theme.palette.text.primary,
-    fontSize: 11,
-    lineHeight: "15px",
-    opacity: 0.75,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    maxWidth: "100%"
-  },
-  toolbar: {
-    paddingRight: 20,
-    minHeight: 60,
-    borderBottom: `1px solid ${theme.palette.divider}`,
-    color:
-      localStorage.getItem("impersonated") === "true"
-        ? theme.palette.secondary.contrastText
-        : theme.palette.text.primary,
-    background:
-      localStorage.getItem("impersonated") === "true"
-        ? theme.palette.secondary.main
-        : theme.palette.background.paper
-  },
-  toolbarIcon: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: "60px"
-  },
-  appBar: {
-    backgroundColor: theme.palette.background.paper,
-    boxShadow: "none",
-    zIndex: theme.zIndex.drawer + 1,
-    transition: theme.transitions.create(["width", "margin"], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen
-    }),
-    [theme.breakpoints.up("sm")]: {
-      marginLeft: theme.spacing(9),
-      width: `calc(100% - ${theme.spacing(9)}px)`
-    }
-  },
-  appBarShift: {
-    marginLeft: drawerWidth,
-    width: `calc(100% - ${drawerWidth}px)`,
-    transition: theme.transitions.create(["width", "margin"], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen
-    }),
-    [theme.breakpoints.down("sm")]: {
-      display: "none"
-    }
-  },
-  menuButton: {
-    marginRight: 16,
-    color: theme.palette.text.primary
-  },
-  menuButtonHidden: {
-    display: "none"
-  },
-  title: {
-    flexGrow: 1,
-    fontSize: 14,
-    color: theme.palette.text.secondary
-  },
-  wsConnectionAlertButton: {
-    marginRight: theme.spacing(1.5),
-    color: theme.palette.text.primary,
-    padding: theme.spacing(0.5)
-  },
-  wsConnectionAlertIcon: {
-    fontSize: 20
-  },
-  wsConnectionBadge: {
-    "& .MuiBadge-badge": {
-      minWidth: 10,
-      width: 10,
-      height: 10,
-      borderRadius: "50%",
-      backgroundColor: "#ff4d4f",
-      border: "none",
-      boxShadow: "none"
-    }
-  },
   userMenuInfoContainer: {
     padding: theme.spacing(1.5, 2),
     maxWidth: 320
@@ -273,90 +89,24 @@ const useStyles = makeStyles(theme => ({
   userMenuInfoLine: {
     fontSize: 13,
     lineHeight: 1.4
-  },
-  drawerPaper: {
-    position: "relative",
-    whiteSpace: "nowrap",
-    width: drawerWidth,
-    transition: theme.transitions.create("width", {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen
-    }),
-    overflowY: "clip",
-    ...theme.scrollbarStylesSoft
-  },
-  drawerPaperClose: {
-    overflowX: "hidden",
-    overflowY: "clip",
-    transition: theme.transitions.create("width", {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen
-    }),
-    width: theme.spacing(7),
-    [theme.breakpoints.up("sm")]: {
-      width: theme.spacing(9)
-    }
-  },
-  appBarSpacer: {
-    minHeight: "60px"
-  },
-  content: {
-    minWidth: 0,
-    flex: 1,
-    overflow: "hidden",
-    display: "flex",
-    flexDirection: "column"
-  },
-  pageContent: {
-    minHeight: 0,
-    flex: 1,
-    overflow: "auto"
-  },
-  container: {
-    paddingTop: theme.spacing(4),
-    paddingBottom: theme.spacing(4)
-  },
-  paper: {
-    padding: theme.spacing(2),
-    display: "flex",
-    overflow: "auto",
-    flexDirection: "column"
-  },
-  containerWithScroll: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "auto",
-    overflowX: "hidden",
-    ...theme.scrollbarStyles
-  },
-  NotificationsPopOver: {
-    // color: theme.barraSuperior.secondary.main,
   }
 }));
 
-const LoggedInLayout = ({ children, themeToggle }) => {
+const LoggedInLayout = ({ children }) => {
   const classes = useStyles();
   const history = useHistory();
+  const { pathname } = useLocation();
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { handleLogout, loading, user } = useContext(AuthContext);
-  const [drawerOpen, setDrawerOpen] = useState(() => {
-    const isDesktop = window.matchMedia("(min-width:600px)").matches;
-
-    if (!isDesktop) {
-      return false;
-    }
-
-    return getStoredDrawerOpen();
-  });
-  const [drawerVariant, setDrawerVariant] = useState("permanent");
-  // const [dueDate, setDueDate] = useState("");
+  const { colorMode } = useContext(ColorModeContext) || {};
+  const [rail, setRail] = useState(lerRail);
+  const celular = useMediaQuery(MEDIA_CELULAR);
+  const [gavetaAberta, setGavetaAberta] = useState(false);
 
   const theme = useTheme();
-  const greaterThenSm = useMediaQuery(theme.breakpoints.up("sm"));
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [currentLanguage, setCurrentLanguage] = useState(i18n.language);
 
@@ -372,53 +122,12 @@ const LoggedInLayout = ({ children, themeToggle }) => {
 
   const [newTicketContact, setNewTicketContact] = useState(null);
   const [novoAtendimentoAberto, definirNovoAtendimentoAberto] = useState(false);
+  const [conversasNaoLidas, setConversasNaoLidas] = useState(0);
 
-  //################### CODIGOS DE TESTE #########################################
-  // useEffect(() => {
-  //   navigator.getBattery().then((battery) => {
-  //     console.log(`Battery Charging: ${battery.charging}`);
-  //     console.log(`Battery Level: ${battery.level * 100}%`);
-  //     console.log(`Charging Time: ${battery.chargingTime}`);
-  //     console.log(`Discharging Time: ${battery.dischargingTime}`);
-  //   })
-  // }, []);
-
-  // useEffect(() => {
-  //   const geoLocation = navigator.geolocation
-
-  //   geoLocation.getCurrentPosition((position) => {
-  //     let lat = position.coords.latitude;
-  //     let long = position.coords.longitude;
-
-  //     console.log('latitude: ', lat)
-  //     console.log('longitude: ', long)
-  //   })
-  // }, []);
-
-  // useEffect(() => {
-  //   const nucleos = window.navigator.hardwareConcurrency;
-
-  //   console.log('Nucleos: ', nucleos)
-  // }, []);
-
-  // useEffect(() => {
-  //   console.log('userAgent', navigator.userAgent)
-  //   if (
-  //     navigator.userAgent.match(/Android/i)
-  //     || navigator.userAgent.match(/webOS/i)
-  //     || navigator.userAgent.match(/iPhone/i)
-  //     || navigator.userAgent.match(/iPad/i)
-  //     || navigator.userAgent.match(/iPod/i)
-  //     || navigator.userAgent.match(/BlackBerry/i)
-  //     || navigator.userAgent.match(/Windows Phone/i)
-  //   ) {
-  //     console.log('é mobile ', true) //celular
-  //   }
-  //   else {
-  //     console.log('não é mobile: ', false) //nao é celular
-  //   }
-  // }, []);
-  //##############################################################################
+  const areaConfig = ehAreaConfiguracoes(pathname);
+  const chatNaoLido = useChatEquipeNaoLido(user?.id);
+  const canaisComProblema = useCanaisComProblema();
+  const recursos = useRecursosConfiguracoes(areaConfig);
 
   useEffect(() => {
     const currentLang = localStorage.getItem("language");
@@ -439,23 +148,8 @@ const LoggedInLayout = ({ children, themeToggle }) => {
   }, []);
 
   useEffect(() => {
-    if (greaterThenSm) {
-      setDrawerVariant("permanent");
-      setDrawerOpen(getStoredDrawerOpen());
-      return;
-    }
-
-    setDrawerVariant("temporary");
-    setDrawerOpen(false);
-  }, [greaterThenSm]);
-
-  useEffect(() => {
-    if (!greaterThenSm) {
-      return;
-    }
-
-    persistDrawerOpenState(drawerOpen);
-  }, [drawerOpen, greaterThenSm]);
+    if (!celular) setGavetaAberta(false);
+  }, [celular]);
 
   useEffect(() => {
     if (!socketManager?.subscribeWsConnectionIssue) {
@@ -508,7 +202,6 @@ const LoggedInLayout = ({ children, themeToggle }) => {
   };
 
   const handleCloseProfileMenu = () => {
-    setAnchorEl(null);
     setMenuOpen(false);
   };
 
@@ -517,7 +210,13 @@ const LoggedInLayout = ({ children, themeToggle }) => {
     handleCloseProfileMenu();
   };
 
-  const abrirNavegacao = () => setDrawerOpen(true);
+  const abrirNavegacao = () => {
+    if (celular) setGavetaAberta(true);
+    else {
+      setRail(false);
+      gravarRail(false);
+    }
+  };
   const refazerTour = useTourNavegacao(abrirNavegacao);
   const handleOpenTour = () => {
     handleCloseProfileMenu();
@@ -534,26 +233,27 @@ const LoggedInLayout = ({ children, themeToggle }) => {
     handleLogout();
   };
 
-  const drawerClose = () => {
-    if (document.body.offsetWidth < 600) {
-      setDrawerOpen(false);
-    }
-  };
-
-  const handleDrawerToggle = () => {
-    setDrawerOpen(prevState => {
-      const nextState = !prevState;
-      if (greaterThenSm) {
-        persistDrawerOpenState(nextState);
-      }
-      return nextState;
+  const alternarRail = () => {
+    setRail(atual => {
+      gravarRail(!atual);
+      return !atual;
     });
   };
+
+  const fecharGaveta = () => {
+    if (celular) setGavetaAberta(false);
+  };
+
+  const themeName = colorMode?.themeName || "light";
+  const escuro = themeName === "dark";
+  const alternarTema = () => colorMode?.setTheme?.(escuro ? "light" : "dark");
 
   const handleChooseLanguage = language => {
     localStorage.setItem("language", language);
     window.location.reload(false);
   };
+
+  const contarConversas = useCallback(total => setConversasNaoLidas(total), []);
 
   const userCompanyId = Number(user?.companyId ?? user?.company?.id ?? 0);
   const shouldShowCompanyDueDate =
@@ -566,136 +266,86 @@ const LoggedInLayout = ({ children, themeToggle }) => {
     return <BackdropLoading />;
   }
 
+  const administrador = ehAdministrador(user);
+  const ctxApp = {
+    user,
+    administrador,
+    mostrarCampanhas: !!localStorage.getItem("cshow"),
+    inicio: administrador && canSeeScreen(user, "dashboard") ? "/" : "/tickets"
+  };
+  const ctxConfig = {
+    user,
+    administrador,
+    superusuario: !!user?.super,
+    cobranca: podeVerCentralCobranca(user),
+    telas: tela => canSeeScreen(user, tela)
+  };
+
+  const propsSidebar = {
+    user,
+    area: areaConfig ? "config" : "app",
+    escuro,
+    nomeApp: theme.appName || "Espaço Whats",
+    ctxApp,
+    ctxConfig,
+    recursos,
+    indicadores: {
+      conversas: conversasNaoLidas,
+      equipe: chatNaoLido,
+      canais: canaisComProblema,
+      semConexao: wsConnectionIssue
+    },
+    aoAlternarTema: alternarTema,
+    aoNovaConversa: () => {
+      fecharGaveta();
+      definirNovoAtendimentoAberto(true);
+    },
+    aoAbrirPerfil: handleProfileMenu,
+    aoNavegar: fecharGaveta,
+    // Assistente (Luiza) segue aparecendo só quando habilitado, como hoje.
+    extraAntesDoRodape: (
+      <AgentAvailability
+        collapsed={celular ? false : rail}
+        companyId={user?.companyId ?? user?.company?.id}
+        companyName={user?.company?.name || theme.appName}
+        userName={user?.name || ""}
+      />
+    ),
+    // Indicador de chamada em andamento: só existe durante a chamada.
+    extraFerramentas: <PhoneCall />
+  };
+
   return (
-    <div
-      className={`${classes.root} estrutura-app estrutura-app--sem-header`}
-      style={{
-        "--largura-nav": drawerOpen ? "260px" : "72px",
-        "--altura-cabecalho": "0px"
-      }}
-      data-navegacao={drawerOpen ? "aberta" : "fechada"}
+    <ReScope
+      className="r-app r-fixed ew-re-casca"
+      style={{ height: "var(--vh, 100vh)" }}
     >
-      <Drawer
-        variant={drawerVariant}
-        className={drawerOpen ? classes.drawerPaper : classes.drawerPaperClose}
-        onClose={drawerClose}
-        classes={{
-          paper: clsx(
-            classes.drawerPaper,
-            !drawerOpen && classes.drawerPaperClose,
-            "ew-sb",
-            drawerVariant === "temporary" && "ew-sb--movel"
-          )
-        }}
-        open={drawerOpen}
-        ModalProps={{ keepMounted: true, className: "ew-sb-fundo" }}
-      >
-        <div
-          className={`${classes.toolbarIcon} ew-sb-marca`}
-          onClick={handleDrawerToggle}
-          onKeyDown={evento => {
-            if (evento.key === "Enter" || evento.key === " ") {
-              evento.preventDefault();
-              handleDrawerToggle();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label={i18n.t("visual.alternarNavegacao")}
-          aria-expanded={drawerOpen}
-        >
-          {(drawerOpen || !isMobile) && (
-            <SidebarBrand
-              expanded={drawerOpen}
-              bannerSrc={theme.calculatedLogo()}
-              iconSrc={theme.appLogoFavicon}
-              name={user?.company?.name || theme.appName}
-            />
-          )}
-        </div>
-        <AgentAvailability
-          collapsed={!drawerOpen}
-          companyId={user?.companyId ?? user?.company?.id}
-          companyName={user?.company?.name || theme.appName}
-          userName={user?.name || ""}
-        />
-        <Button
-          className={`${classes.novaConversa} nav-abrir-atendimento`}
-          color="primary"
-          variant="contained"
-          aria-label={i18n.t("redesign.abrirAtendimento")}
-          onClick={() => definirNovoAtendimentoAberto(true)}
-        >
-          <Headphones size={17} />
-          {drawerOpen && (
-            <span style={{ marginLeft: 8 }}>
-              {i18n.t("redesign.abrirAtendimento")}
-            </span>
-          )}
-        </Button>
-        <List
-          component="nav"
-          className={`${classes.containerWithScroll} ew-sb-lista`}
-          aria-label={i18n.t("rebrand.sidebar.navegacaoPrincipal")}
-        >
-          <MainListItems
-            drawerClose={drawerClose}
-            drawerOpen={drawerOpen}
-            collapsed={!drawerOpen}
-          />
-        </List>
-        <div className={`${classes.ferramentasLaterais} nav-ferramentas`}>
-          {wsConnectionIssue && (
-            <Tooltip title={i18n.t("common.connection")} arrow>
-              <span aria-label={i18n.t("common.connection")}>
-                <Badge
-                  variant="dot"
-                  overlap="circular"
-                  color="secondary"
-                  className={classes.wsConnectionBadge}
-                >
-                  <SettingsEthernetIcon
-                    className={classes.wsConnectionAlertIcon}
-                  />
-                </Badge>
-              </span>
-            </Tooltip>
-          )}
-          <PhoneCall />
-          {user.id && <NotificationsPopOver volume={volume} />}
-          <FerramentasBarra>
-            {canAccessBackendlogs && <Backendlogs />}
-            <NotificationsVolume setVolume={setVolume} volume={volume} />
-            <AnnouncementsPopover />
-            <ChatPopover />
-          </FerramentasBarra>
-          <ThemeSelector />
-        </div>
-        <Button
-          className={`${classes.rodapeUsuario} nav-perfil`}
-          onClick={handleProfileMenu}
-          aria-label={i18n.t("mainDrawer.appBar.user.profile")}
-        >
-          <AvatarUsuario usuario={user} tamanho={36} />
-          {drawerOpen && (
-            <div className={classes.dadosOrganizacao}>
-              <Typography variant="body2">{user?.name}</Typography>
-              <Typography variant="caption" color="textSecondary">
-                {user?.company?.name || theme.appName}
-              </Typography>
+      {celular ? (
+        <>
+          <Drawer
+            variant="temporary"
+            anchor="left"
+            open={gavetaAberta}
+            onClose={() => setGavetaAberta(false)}
+            ModalProps={{ keepMounted: true }}
+            classes={{ paper: "ew-re-gaveta" }}
+          >
+            <div
+              className={`${reRootClass({
+                mode: escuro ? "dark" : "light",
+                isStardew: themeName === "stardew"
+              })} ew-re-gaveta-raiz`}
+            >
+              <ReSidebar {...propsSidebar} rail={false} />
             </div>
-          )}
-        </Button>
-      </Drawer>
-      {isMobile && !drawerOpen && (
-        <IconButton
-          className={`${classes.alternarNavegacaoFlutuante} ew-sb-hamburguer`}
-          aria-label={i18n.t("visual.alternarNavegacao")}
-          aria-expanded={false}
-          onClick={handleDrawerToggle}
-        >
-          <MenuIcon size={18} />
-        </IconButton>
+          </Drawer>
+        </>
+      ) : (
+        <ReSidebar
+          {...propsSidebar}
+          rail={rail}
+          aoAlternarRail={alternarRail}
+        />
       )}
       <UserModal
         open={userModalOpen}
@@ -711,10 +361,13 @@ const LoggedInLayout = ({ children, themeToggle }) => {
         id="menu-appbar"
         anchorEl={anchorEl}
         getContentAnchorEl={null}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        transformOrigin={{ vertical: "bottom", horizontal: "left" }}
         open={menuOpen}
         onClose={handleCloseProfileMenu}
+        // Notificações, chat e avisos seguem montados (som, push, pop-ups)
+        // mesmo com o menu fechado.
+        keepMounted
       >
         <div className={classes.userMenuInfoContainer}>
           <Typography className={classes.userMenuInfoLine}>
@@ -729,6 +382,19 @@ const LoggedInLayout = ({ children, themeToggle }) => {
               {companyDueDateText}
             </Typography>
           )}
+        </div>
+        <div
+          className="ew-re-ferramentas nav-ferramentas"
+          role="group"
+          aria-label={i18n.t("visual.ferramentas")}
+        >
+          {user.id && (
+            <NotificationsPopOver volume={volume} onCount={contarConversas} />
+          )}
+          <ChatPopover />
+          <AnnouncementsPopover />
+          <NotificationsVolume setVolume={setVolume} volume={volume} />
+          {canAccessBackendlogs && <Backendlogs />}
         </div>
         <Divider />
         <MenuItem onClick={handleOpenUserModal}>
@@ -777,12 +443,28 @@ const LoggedInLayout = ({ children, themeToggle }) => {
           }
         }}
       />
-      <main className={classes.content}>
-        <OnlyForSuperUser user={user} yes={() => <GoogleAnalytics />} />
-        <SubscriptionNotice />
-        <div className={classes.pageContent}>{children ? children : null}</div>
+      <main className="r-main">
+        <div className="r-sheet">
+          {celular && (
+            <div className="ew-re-topo-celular">
+              <button
+                type="button"
+                className="r-ib ew-sb-hamburguer"
+                aria-label={i18n.t("visual.alternarNavegacao")}
+                aria-expanded={gavetaAberta}
+                onClick={() => setGavetaAberta(true)}
+              >
+                <MenuIcon size={18} strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+          <OnlyForSuperUser user={user} yes={() => <GoogleAnalytics />} />
+          <SubscriptionNotice />
+          <AbasSecao ctx={ctxApp} />
+          <div className="ew-re-conteudo">{children ? children : null}</div>
+        </div>
       </main>
-    </div>
+    </ReScope>
   );
 };
 

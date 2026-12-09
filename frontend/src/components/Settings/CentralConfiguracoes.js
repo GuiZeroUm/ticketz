@@ -20,11 +20,14 @@ import {
   Phone,
   ChevronDown,
   ArrowUpRight,
-  CircleDot,
   KeyRound
 } from "lucide-react";
 import { i18n } from "../../translate/i18n";
 import { useIdentidade } from "../interface";
+import {
+  ROTA_AGENTE_LUIZA,
+  ROTA_IDIOMAS
+} from "../../pages/SettingsCustom/secoes";
 import "./central.css";
 
 export default function CentralConfiguracoes({
@@ -82,16 +85,11 @@ export default function CentralConfiguracoes({
             icone: Building,
             itens: [
               { chave: "empresas", icone: Building, aba: "companies" },
-              { chave: "luizaAgent", icone: Bot, aba: "agent" },
-              {
-                chave: "statusWhatsapp",
-                icone: CircleDot,
-                aba: "whatsappStatus"
-              },
+              { chave: "luizaAgent", icone: Bot, to: ROTA_AGENTE_LUIZA },
               { chave: "planos", icone: CreditCard, aba: "plans" },
               { chave: "parceiros", icone: Handshake, aba: "partners" },
               { chave: "pagamentos", icone: CreditCard, aba: "paymentGateway" },
-              { chave: "traducoes", icone: Languages, aba: "i18n" }
+              { chave: "traducoes", icone: Languages, to: ROTA_IDIOMAS }
             ]
           }
         ]

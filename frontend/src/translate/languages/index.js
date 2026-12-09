@@ -27,8 +27,11 @@ import { apiKeysMessages } from "./apiKeys";
 import { documentationApiV1Messages } from "./documentationApiV1";
 import { rebrandLoginMessages } from "./rebrandLogin";
 import { rebrandSidebarMessages } from "./rebrandSidebar";
+import { reSidebarMessages } from "./reSidebar";
 import { rebrandAtendimentosMessages } from "./rebrandAtendimentos";
 import { rebrandMainMessages } from "./rebrandMain";
+import { rebrandInicioMessages } from "./rebrandInicio";
+import { rebrandConfigMessages } from "./rebrandConfig";
 
 const mergeTranslations = (base, extra) => {
   const result = { ...base };
@@ -72,8 +75,11 @@ const messages = {
   documentationApiV1Messages,
   rebrandLoginMessages,
   rebrandSidebarMessages,
+  reSidebarMessages,
   rebrandAtendimentosMessages,
-  rebrandMainMessages
+  rebrandMainMessages,
+  rebrandInicioMessages,
+  rebrandConfigMessages
 ].forEach(overlay => {
   Object.entries(overlay).forEach(([language, extra]) => {
     messages[language].translations = mergeTranslations(

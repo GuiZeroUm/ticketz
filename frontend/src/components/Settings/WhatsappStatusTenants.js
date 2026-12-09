@@ -4,6 +4,7 @@ import {
   InputAdornment,
   Switch,
   TextField,
+  Tooltip,
   Typography
 } from "@material-ui/core";
 import { Alert } from "@material-ui/lab";
@@ -110,6 +111,8 @@ export default function WhatsappStatusTenants() {
     );
 
   const toggle = async (company, enabled) => {
+    // Modo oficial (Meta): so permite desligar (ver restrictedByMeta).
+    if (company.whatsappMode === "meta" && enabled) return;
     const previous = company.whatsappStatusEnabled;
     setSaveError("");
     setSaving(current => ({ ...current, [company.id]: true }));
@@ -200,6 +203,7 @@ export default function WhatsappStatusTenants() {
         {companies.map(company => {
           const enabled = company.whatsappStatusEnabled === true;
           const stateId = `status-tenant-${company.id}-state`;
+          const restrictedByMeta = company.whatsappMode === "meta" && !enabled;
           return (
             <li key={company.id}>
               <label className="status-tenants-company">
@@ -219,16 +223,30 @@ export default function WhatsappStatusTenants() {
                     </small>
                   )}
                 </span>
-                <Switch
-                  color="primary"
-                  checked={enabled}
-                  disabled={Boolean(saving[company.id])}
-                  onChange={event => toggle(company, event.target.checked)}
-                  inputProps={{
-                    "aria-label": company.name,
-                    "aria-describedby": stateId
-                  }}
-                />
+                {/* Modo oficial (Meta Cloud API) nao tem status/stories:
+                    o toggle fica visivel e desabilitado, com o motivo no
+                    tooltip (padrao officialApiRestriction). Se ja estiver
+                    ligado, ainda da para desligar. */}
+                <Tooltip
+                  title={
+                    restrictedByMeta
+                      ? i18n.t("rebrand.config.statusWhatsapp.metaTooltip")
+                      : ""
+                  }
+                >
+                  <span>
+                    <Switch
+                      color="primary"
+                      checked={enabled}
+                      disabled={Boolean(saving[company.id]) || restrictedByMeta}
+                      onChange={event => toggle(company, event.target.checked)}
+                      inputProps={{
+                        "aria-label": company.name,
+                        "aria-describedby": stateId
+                      }}
+                    />
+                  </span>
+                </Tooltip>
               </label>
             </li>
           );

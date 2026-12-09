@@ -1,21 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  FormControlLabel,
-  InputAdornment,
-  Switch,
-  TextField,
-  Typography
-} from "@material-ui/core";
-import { Alert } from "@material-ui/lab";
-import { Building2, Check, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Building2, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import api from "../../services/api";
@@ -312,377 +296,375 @@ export default function AgentContextManager() {
   const available = policy?.enabled
     ? catalog.filter(module => policy.modules[module.key] !== false).length
     : 0;
+  const setEnabled = checked =>
+    setPolicy(current => ({ ...current, enabled: checked }));
+  const setModule = (key, checked) =>
+    setPolicy(current => ({
+      ...current,
+      modules: { ...current.modules, [key]: checked }
+    }));
   return (
     <section
-      className="agent-context-manager"
+      className="r-cols agent-context-manager"
       aria-label={i18n.t("centralConfig.itens.luizaAgent.titulo")}
     >
-      <header className="agent-context-intro">
-        <ShieldCheck size={24} aria-hidden="true" />
-        <div>
-          <Typography variant="h6">{t("title")}</Typography>
-          <Typography variant="body2" color="textSecondary">
-            {t("description")}
-          </Typography>
-        </div>
-      </header>
-      <div className="agent-context-layout">
-        <aside className="agent-context-companies" aria-label={t("companies")}>
-          <TextField
-            fullWidth
-            variant="outlined"
-            size="small"
-            label={t("search")}
+      <aside
+        className="agent-context-companies"
+        aria-label={t("companies")}
+        style={{
+          flex: "1 1 280px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 12
+        }}
+      >
+        <h2 className="r-h2">{t("companies")}</h2>
+        <label className="r-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            aria-label={t("search")}
+            placeholder={t("search")}
             value={search}
             onChange={event => setSearch(event.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Search size={16} />
-                </InputAdornment>
-              )
-            }}
           />
-          {companiesError && (
-            <Alert
-              severity="error"
-              action={
-                <Button
-                  color="inherit"
-                  size="small"
-                  onClick={() => setListVersion(value => value + 1)}
-                >
-                  {t("retry")}
-                </Button>
-              }
+        </label>
+        {companiesError && (
+          <div className="r-note warn" role="alert">
+            <span className="r-sp">{companiesError}</span>
+            <button
+              type="button"
+              className="r-btn sm"
+              onClick={() => setListVersion(value => value + 1)}
             >
-              {companiesError}
-            </Alert>
-          )}
-          <div className="agent-context-company-list">
-            {companies.map(company => (
-              <button
-                key={company.id}
-                type="button"
-                disabled={busy}
-                aria-pressed={company.id === selected?.id}
-                className="agent-context-company"
-                onClick={() => selectCompany(company)}
-              >
-                <Building2 size={18} aria-hidden="true" />
-                <span>
-                  <strong>{company.name}</strong>
-                  <small>
-                    {company.slug || t("companyId", { id: company.id })}
-                  </small>
-                  <small
-                    className={company.enabled ? "agent-context-enabled" : ""}
-                  >
-                    {company.enabled ? t("enabled") : t("disabled")}
-                  </small>
-                </span>
-                {company.id === selected?.id && (
-                  <Check size={16} aria-hidden="true" />
-                )}
-              </button>
-            ))}
+              {t("retry")}
+            </button>
           </div>
-          {companiesLoading ? (
-            <p role="status" className="agent-context-muted">
-              {t("loading")}
-            </p>
-          ) : !companies.length && !companiesError ? (
-            <p className="agent-context-muted">{t("noCompanies")}</p>
-          ) : null}
-          {companyPage && (
-            <Button onClick={loadMore} disabled={companiesLoading}>
-              {t("more")}
-            </Button>
-          )}
-        </aside>
-        <div className="agent-context-details">
-          {!selected && (
-            <div className="agent-context-empty">
-              <Building2 size={32} />
-              <Typography color="textSecondary">
-                {t("selectCompany")}
-              </Typography>
-            </div>
-          )}
-          {loading && (
-            <div className="agent-context-empty" role="status">
-              <CircularProgress size={24} />
-              <span>{t("loading")}</span>
-            </div>
-          )}
-          {error && (
-            <Alert
-              severity="error"
-              action={
-                !policy || conflict ? (
-                  <Button color="inherit" size="small" onClick={reload}>
-                    {conflict ? t("reload") : t("retry")}
-                  </Button>
-                ) : undefined
-              }
+        )}
+        <div className="r-col agent-context-company-list">
+          {companies.map(company => (
+            <button
+              key={company.id}
+              type="button"
+              disabled={busy}
+              aria-pressed={company.id === selected?.id}
+              className={`r-row${company.id === selected?.id ? " on" : ""}`}
+              onClick={() => selectCompany(company)}
             >
-              {error}
-            </Alert>
-          )}
-          {policy && (
-            <>
-              <section className="agent-context-card">
-                <div className="agent-context-card-heading">
+              <span className="r-av m" style={{ borderRadius: 12 }}>
+                <Building2 size={18} aria-hidden="true" />
+              </span>
+              <span className="r-sp">
+                <b style={{ display: "block", fontWeight: 500 }}>
+                  {company.name}
+                </b>
+                <span className="r-sub">
+                  {company.slug || t("companyId", { id: company.id })}
+                </span>
+              </span>
+              <span className={`r-badge${company.enabled ? " ok" : ""}`}>
+                {company.enabled ? t("enabled") : t("disabled")}
+              </span>
+            </button>
+          ))}
+        </div>
+        {companiesLoading ? (
+          <p role="status" className="r-sub">
+            {t("loading")}
+          </p>
+        ) : !companies.length && !companiesError ? (
+          <p className="r-sub">{t("noCompanies")}</p>
+        ) : null}
+        {companyPage && (
+          <button
+            type="button"
+            className="r-btn sm ghost"
+            onClick={loadMore}
+            disabled={companiesLoading}
+          >
+            {t("more")}
+          </button>
+        )}
+      </aside>
+
+      <section
+        className="agent-context-details"
+        style={{
+          flex: "1.5 1 460px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 22
+        }}
+      >
+        {!selected && !loading && (
+          <div className="r-note">
+            <Building2 size={16} aria-hidden="true" />
+            <span>{t("selectCompany")}</span>
+          </div>
+        )}
+        {loading && (
+          <p className="r-f r-sub" role="status">
+            <span className="r-spin" />
+            {t("loading")}
+          </p>
+        )}
+        {error && (
+          <div className="r-note warn" role="alert">
+            <span className="r-sp">{error}</span>
+            {(!policy || conflict) && (
+              <button type="button" className="r-btn sm" onClick={reload}>
+                {conflict ? t("reload") : t("retry")}
+              </button>
+            )}
+          </div>
+        )}
+        {policy && (
+          <>
+            <div className="r-f" style={{ gap: 14, flexWrap: "wrap" }}>
+              <div className="r-sp">
+                <h2 className="r-h2">{selected.name}</h2>
+                <p className="r-sub">{t("companyId", { id: selected.id })}</p>
+              </div>
+              <span className="r-sub">
+                {policy.enabled ? t("enabled") : t("disabled")}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                className={`r-sw${policy.enabled ? " on" : ""}`}
+                aria-checked={policy.enabled}
+                aria-label={t("agentEnabled")}
+                disabled={busy}
+                onClick={() => setEnabled(!policy.enabled)}
+              />
+            </div>
+            <p className="r-hint">{t("immediate")}</p>
+
+            <div>
+              <div className="r-f">
+                <h2 className="r-h2 r-sp">{t("modules")}</h2>
+                <span className="r-sub num">
+                  {t("moduleCount", {
+                    allowed: available,
+                    total: catalog.length
+                  })}
+                </span>
+              </div>
+              <p className="r-hint" style={{ marginTop: 4 }}>
+                {t("modulesDescription")}
+              </p>
+              {catalog.map(module => (
+                <div key={module.key} className="r-set">
                   <div>
-                    <Typography variant="h6">{selected.name}</Typography>
-                    <Typography variant="body2" color="textSecondary">
-                      {t("companyId", { id: selected.id })}
-                    </Typography>
+                    <b>{module.title}</b>
+                    <p>{module.description}</p>
                   </div>
-                  <Chip
-                    size="small"
-                    label={policy.enabled ? t("enabled") : t("disabled")}
-                    color={policy.enabled ? "primary" : "default"}
+                  <button
+                    type="button"
+                    role="switch"
+                    className={`r-sw${
+                      policy.modules[module.key] !== false ? " on" : ""
+                    }`}
+                    aria-checked={policy.modules[module.key] !== false}
+                    aria-label={module.title}
+                    disabled={busy || !policy.enabled}
+                    onClick={() =>
+                      setModule(
+                        module.key,
+                        policy.modules[module.key] === false
+                      )
+                    }
                   />
                 </div>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      color="primary"
-                      checked={policy.enabled}
-                      onChange={event => {
-                        const checked = event.target.checked;
-                        setPolicy(current => ({
-                          ...current,
-                          enabled: checked
-                        }));
-                      }}
-                      disabled={busy}
-                    />
-                  }
-                  label={t("agentEnabled")}
-                />
-                <Typography variant="body2" color="textSecondary">
-                  {t("immediate")}
-                </Typography>
-              </section>
-              <section className="agent-context-card">
-                <div className="agent-context-card-heading">
-                  <Typography variant="subtitle1">{t("modules")}</Typography>
-                  <span className="agent-context-muted">
-                    {t("moduleCount", {
-                      allowed: available,
-                      total: catalog.length
-                    })}
-                  </span>
-                </div>
-                <Typography variant="body2" color="textSecondary">
-                  {t("modulesDescription")}
-                </Typography>
-                <div className="agent-context-module-list">
-                  {catalog.map(module => (
-                    <label key={module.key} className="agent-context-module">
-                      <span>
-                        <strong>{module.title}</strong>
-                        <small>{module.description}</small>
-                      </span>
-                      <Switch
-                        color="primary"
-                        checked={policy.modules[module.key] !== false}
-                        disabled={busy || !policy.enabled}
-                        inputProps={{ "aria-label": module.title }}
-                        onChange={event => {
-                          const checked = event.target.checked;
-                          setPolicy(current => ({
-                            ...current,
-                            modules: {
-                              ...current.modules,
-                              [module.key]: checked
-                            }
-                          }));
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </section>
-              <section className="agent-context-card">
-                <Typography variant="subtitle1">{t("business")}</Typography>
-                <Typography variant="body2" color="textSecondary">
-                  {t("businessDescription")}
-                </Typography>
+              ))}
+            </div>
+
+            <div className="r-field">
+              <div className="r-f" style={{ flexWrap: "wrap" }}>
+                <span className="r-sp">{t("business")}</span>
                 <div
-                  className="agent-context-editor-tabs"
+                  className="r-seg"
                   role="group"
                   aria-label={t("business")}
+                  style={{ "--n": 2, "--i": preview ? 1 : 0 }}
                 >
-                  <Button
-                    size="small"
-                    color={preview ? "default" : "primary"}
+                  <span className="r-seg-ind" />
+                  <button
+                    type="button"
+                    className={preview ? "" : "on"}
                     aria-pressed={!preview}
                     onClick={() => setPreview(false)}
                   >
                     {t("editor")}
-                  </Button>
-                  <Button
-                    size="small"
-                    color={preview ? "primary" : "default"}
+                  </button>
+                  <button
+                    type="button"
+                    className={preview ? "on" : ""}
                     aria-pressed={preview}
                     onClick={() => setPreview(true)}
                   >
                     {t("preview")}
-                  </Button>
+                  </button>
                 </div>
-                {preview ? (
-                  <div className="agent-context-preview">
-                    <BusinessMarkdownPreview value={policy.businessContext} />
-                  </div>
-                ) : (
-                  <TextField
-                    multiline
-                    fullWidth
-                    variant="outlined"
-                    minRows={10}
-                    maxRows={22}
-                    value={policy.businessContext}
-                    disabled={busy}
-                    placeholder={t("businessPlaceholder")}
-                    inputProps={{
-                      maxLength: 50000,
-                      "aria-label": t("business"),
-                      className: "agent-context-editor"
-                    }}
-                    onChange={event => {
-                      const value = event.target.value;
-                      setPolicy(current => ({
-                        ...current,
-                        businessContext: value
-                      }));
-                    }}
-                  />
-                )}
-                <div className="agent-context-editor-footer">
-                  <small>{t("privacy")}</small>
-                  <small>
-                    {t("characterCount", {
-                      count: policy.businessContext.length.toLocaleString(
-                        i18n.language
-                      )
-                    })}
-                  </small>
+              </div>
+              {preview ? (
+                <div className="r-soft agent-context-preview">
+                  <BusinessMarkdownPreview value={policy.businessContext} />
                 </div>
-              </section>
-              <section className="agent-context-card">
-                <div className="agent-context-card-heading">
-                  <Typography variant="subtitle1">{t("documents")}</Typography>
-                  <Chip size="small" label={stateLabel(documentState)} />
-                </div>
-                <Typography variant="body2" color="textSecondary">
-                  {t("documentsDescription")}
-                </Typography>
-                <p className="agent-context-muted">
-                  {policy.documentStatus?.updatedAt
-                    ? t("lastUpdate", {
-                        date: new Date(
-                          policy.documentStatus.updatedAt
-                        ).toLocaleString(i18n.language)
-                      })
-                    : t("neverUpdated")}
-                </p>
-                <div className="agent-context-document-list">
-                  {catalog.map(module => {
-                    const status = policy.documentStatus?.modules?.[module.key];
-                    const effectiveState = !policy.enabled
-                      ? "disabled"
-                      : policy.modules[module.key] === false
-                        ? "blocked"
-                        : status?.state;
-                    return (
-                      <div key={module.key} className="agent-context-document">
-                        <span>
-                          <strong>{module.title}</strong>
-                          {typeof status?.recordCount === "number" &&
-                            effectiveState !== "blocked" &&
-                            effectiveState !== "disabled" && (
-                              <small>
-                                {t("records", { count: status.recordCount })}
-                              </small>
-                            )}
-                          {status?.failures?.length > 0 &&
-                            effectiveState !== "blocked" &&
-                            effectiveState !== "disabled" && (
-                              <small className="agent-context-warning">
-                                {t("failures", {
-                                  sources: status.failures.join(", ")
-                                })}
-                              </small>
-                            )}
-                        </span>
-                        <span className="agent-context-muted">
-                          {stateLabel(effectiveState)}
-                        </span>
-                      </div>
-                    );
+              ) : (
+                <textarea
+                  className="r-ta mono agent-context-editor"
+                  rows={10}
+                  value={policy.businessContext}
+                  disabled={busy}
+                  placeholder={t("businessPlaceholder")}
+                  maxLength={50000}
+                  aria-label={t("business")}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setPolicy(current => ({
+                      ...current,
+                      businessContext: value
+                    }));
+                  }}
+                />
+              )}
+              <span className="r-hint">{t("businessDescription")}</span>
+              <span className="r-f r-hint">
+                <span className="r-sp">{t("privacy")}</span>
+                <span className="num">
+                  {t("characterCount", {
+                    count: policy.businessContext.length.toLocaleString(
+                      i18n.language
+                    )
                   })}
-                </div>
-                <Button
-                  variant="outlined"
-                  startIcon={<RefreshCw size={16} />}
-                  onClick={rebuild}
-                  disabled={
-                    busy || !policy.enabled || documentState === "pending"
-                  }
-                >
-                  {documentState === "pending" || rebuilding
-                    ? t("rebuilding")
-                    : t("rebuild")}
-                </Button>
-              </section>
-              <footer className="agent-context-actions">
-                <span className="agent-context-muted">
-                  {dirty ? t("unsaved") : ""}
                 </span>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  disabled={!dirty || busy || conflict}
-                  onClick={save}
-                >
-                  {saving ? t("saving") : t("save")}
-                </Button>
-              </footer>
-            </>
-          )}
-        </div>
-      </div>
-      <Dialog
-        open={Boolean(pendingSelection)}
-        onClose={() => setPendingSelection(null)}
-        aria-labelledby="agent-context-discard-title"
-      >
-        <DialogTitle id="agent-context-discard-title">
-          {t("discardTitle")}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>{t("discardDescription")}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPendingSelection(null)}>
-            {t("cancel")}
-          </Button>
-          <Button
-            color="primary"
-            onClick={() => {
-              if (pendingSelection.reload)
-                setContextVersion(value => value + 1);
-              else setSelected(pendingSelection);
-              setPendingSelection(null);
-            }}
+              </span>
+            </div>
+
+            <div>
+              <div className="r-f">
+                <h2 className="r-h2 r-sp">{t("documents")}</h2>
+                <span className="r-badge">{stateLabel(documentState)}</span>
+              </div>
+              <p className="r-hint" style={{ marginTop: 4 }}>
+                {t("documentsDescription")}
+              </p>
+              <p className="r-sub" style={{ marginTop: 4 }}>
+                {policy.documentStatus?.updatedAt
+                  ? t("lastUpdate", {
+                      date: new Date(
+                        policy.documentStatus.updatedAt
+                      ).toLocaleString(i18n.language)
+                    })
+                  : t("neverUpdated")}
+              </p>
+              {catalog.map(module => {
+                const status = policy.documentStatus?.modules?.[module.key];
+                const effectiveState = !policy.enabled
+                  ? "disabled"
+                  : policy.modules[module.key] === false
+                    ? "blocked"
+                    : status?.state;
+                const active =
+                  effectiveState !== "blocked" && effectiveState !== "disabled";
+                return (
+                  <div key={module.key} className="r-set">
+                    <div>
+                      <b>{module.title}</b>
+                      {typeof status?.recordCount === "number" && active && (
+                        <p className="num">
+                          {t("records", { count: status.recordCount })}
+                        </p>
+                      )}
+                      {status?.failures?.length > 0 && active && (
+                        <p style={{ color: "var(--signal-ink)" }}>
+                          {t("failures", {
+                            sources: status.failures.join(", ")
+                          })}
+                        </p>
+                      )}
+                    </div>
+                    <span className="r-sub">{stateLabel(effectiveState)}</span>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                className="r-btn sm"
+                style={{ marginTop: 14 }}
+                onClick={rebuild}
+                disabled={
+                  busy || !policy.enabled || documentState === "pending"
+                }
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                {documentState === "pending" || rebuilding
+                  ? t("rebuilding")
+                  : t("rebuild")}
+              </button>
+            </div>
+
+            <div className="r-f" style={{ flexWrap: "wrap" }}>
+              <span className="r-sub r-sp">{dirty ? t("unsaved") : ""}</span>
+              <button
+                type="button"
+                className="r-btn pri lg"
+                disabled={!dirty || busy || conflict}
+                onClick={save}
+              >
+                {saving ? t("saving") : t("save")}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      {pendingSelection && (
+        <div className="r-scrim" style={{ position: "fixed", zIndex: 1300 }}>
+          <div
+            className="r-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agent-context-discard-title"
           >
-            {t("discard")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <div className="r-dialog-head">
+              <div className="r-sp">
+                <h2 id="agent-context-discard-title">{t("discardTitle")}</h2>
+                <p>{t("discardDescription")}</p>
+              </div>
+              <button
+                type="button"
+                className="r-ib"
+                aria-label={i18n.t("common.close")}
+                onClick={() => setPendingSelection(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="r-dialog-foot">
+              <button
+                type="button"
+                className="r-btn ghost"
+                onClick={() => setPendingSelection(null)}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                className="r-btn bad"
+                onClick={() => {
+                  if (pendingSelection.reload)
+                    setContextVersion(value => value + 1);
+                  else setSelected(pendingSelection);
+                  setPendingSelection(null);
+                }}
+              >
+                {t("discard")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
