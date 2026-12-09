@@ -1,6 +1,7 @@
 // Contatos (ReContatos, rebrand #314). Estrutura e classes do design
-// (.r-page/.r-head/.r-toolbar/.r-table/.r-foot/.r-float). As abas de seção
-// Contatos/Etiquetas/Listas vêm da casca (layout/AbasSecao.js).
+// (.r-page/.r-head/.r-tabs/.r-toolbar/.r-table/.r-foot/.r-float). As abas de
+// seção Contatos/Etiquetas/Listas ficam abaixo do cabeçalho, como no design
+// (layout/AbasSecao.js com naPagina).
 // Só usa APIs que já existem; o que depende de backend ou não existe no
 // modo da empresa fica visível, desabilitado e com o motivo no tooltip.
 import React, {
@@ -46,6 +47,7 @@ import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
 import useSettings from "../../hooks/useSettings";
 import ContactModal from "../../components/ContactModal";
 import ConfirmationModal from "../../components/ConfirmationModal/";
+import AbasSecao from "../../layout/AbasSecao";
 import TabelaContatos from "./TabelaContatos";
 import MenuContatos from "./MenuContatos";
 import JanelaContatos from "./JanelaContatos";
@@ -550,6 +552,7 @@ const Contacts = () => {
           </button>
         </div>
       </header>
+      <AbasSecao naPagina />
 
       <div className="r-toolbar">
         <label
