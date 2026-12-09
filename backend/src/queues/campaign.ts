@@ -395,7 +395,7 @@ async function sendCampaignMessage(
   }
 }
 
-async function handleDispatchCampaign(job) {
+export async function handleDispatchCampaign(job) {
   try {
     const { data } = job;
     const { campaignShippingId, campaignId }: DispatchCampaignData = data;
@@ -405,6 +405,22 @@ async function handleDispatchCampaign(job) {
 
     if (!campaign || !runtimeOwnsCompany(campaign.companyId)) {
       logger.error({ data }, "Campaign not found");
+      return;
+    }
+
+    // a conexão gravada precisa ser da empresa da campanha
+    const connection = campaign.whatsappId
+      ? await Whatsapp.findOne({
+          where: { id: campaign.whatsappId, companyId: campaign.companyId },
+          attributes: ["id"]
+        })
+      : null;
+
+    if (!connection) {
+      logger.warn(
+        { campaignId, campaignShippingId },
+        "disparo de campanha ignorado: conexão fora do escopo da empresa da campanha"
+      );
       return;
     }
 
