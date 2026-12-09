@@ -45,7 +45,13 @@ const update = async (req: Request, res: Response): Promise<Response> => {
   const { companyId } = req.user;
 
   const existing = await ShowWhatsAppService(whatsappId);
-  if (existing?.apiMode === "official") {
+
+  // Conexao fora da empresa do usuario e tratada como nao encontrada.
+  if (!existing || existing.companyId !== companyId) {
+    throw new AppError("ERR_NO_WAPP_FOUND", 404);
+  }
+
+  if (existing.apiMode === "official") {
     throw new AppError("ERR_WAPP_OFFICIAL_MODE_USE_META_CONNECT", 400);
   }
 
