@@ -1,0 +1,71 @@
+/* Casca da tela Conversas (rebrand #314, F2): lista 340px | conversa |
+   contexto 300px dentro da folha única (.r-sheet do layout logado).
+   Regras cv-* copiadas do CSS local de ReAtendimentos (design), escopadas em
+   .re para não vazar para fora do sistema logado. */
+
+.re .cv-sug {
+  margin: 0 20px 8px;
+  animation: r-rise 0.4s var(--ease) both;
+}
+.re .cv-thread {
+  container-type: inline-size;
+}
+@container (max-width:540px) {
+  .re .cv-hide {
+    display: none;
+  }
+}
+@media (max-width: 1240px) {
+  .re .cv-ctx {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .re .cv-list {
+    width: auto !important;
+    flex: 1 1 100% !important;
+  }
+  .re .cv-thread {
+    display: none;
+  }
+}
+
+/* A página ocupa a folha inteira (o conteúdo do layout rola por padrão). */
+.re .re-cv-casca {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+.re .re-cv-folha {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Contêiner do painel do meio + contexto (conteúdo é do componente Ticket). */
+.re .re-cv-conversa {
+  flex: 1;
+  position: relative;
+  flex-direction: row;
+}
+.re .re-cv-conversa > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Celular (≤760): sem conversa aberta a lista ocupa tudo (design); com uma
+   conversa aberta ela vira a tela própria e a lista sai de cena. */
+@media (max-width: 760px) {
+  .re .re-cv-casca.tem-conversa .cv-list {
+    display: none;
+  }
+  .re .re-cv-casca:not(.tem-conversa) .re-cv-conversa {
+    display: none;
+  }
+  .re .re-cv-casca.tem-conversa .cv-thread {
+    display: flex;
+  }
+}

@@ -1,14 +1,13 @@
 import React from "react";
-import withWidth, { isWidthUp } from "@material-ui/core/withWidth";
 
 import Tickets from "../TicketsCustom";
-import TicketAdvanced from "../TicketsAdvanced";
 
-function TicketResponsiveContainer(props) {
-  if (isWidthUp("md", props.width)) {
-    return <Tickets />;
-  }
-  return <TicketAdvanced />;
+// O design de Conversas resolve celular e desktop na mesma tela, por CSS
+// (lista 100% abaixo de 760px e conversa em tela própria quando aberta).
+// A tela antiga de celular (TicketsAdvanced, com navegação inferior
+// "Conversa / Atendimentos") deixa de ser usada aqui.
+function TicketResponsiveContainer() {
+  return <Tickets />;
 }
 
-export default withWidth()(TicketResponsiveContainer);
+export default TicketResponsiveContainer;
