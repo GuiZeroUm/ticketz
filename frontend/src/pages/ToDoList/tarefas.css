@@ -1,0 +1,106 @@
+/* Tela Tarefas (rebrand #314, F4). Classes prefixadas com tk-. */
+.tk-page .r-kan { align-items: stretch; }
+.tk-done {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--line);
+}
+.tk-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: none;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  flex: none;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s,
+    transform 0.2s var(--ease);
+}
+.tk-check:hover {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.tk-check.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+  transform: scale(1.05);
+}
+.tk-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tk-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.tk-title.tk-done { color: var(--muted); }
+.tk-handle {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 20px;
+}
+.tk-handle:active { cursor: grabbing; }
+.tk-contact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--faint);
+  cursor: not-allowed;
+  width: fit-content;
+}
+.tk-foot { display: flex; align-items: center; gap: 8px; }
+.tk-actions { display: flex; gap: 2px; }
+.tk-actions .r-ib { width: 28px; height: 28px; }
+.tk-dragging { opacity: 0.35; }
+.tk-overlay {
+  width: 264px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tk-over { background: var(--wash-2); }
+.tk-empty { color: var(--muted); font-size: 13px; padding: 12px 6px; }
+.tk-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 0;
+  color: var(--muted);
+}
+.tk-filter-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.tk-menu .r-mi { min-width: 240px; }
