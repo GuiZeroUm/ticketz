@@ -146,6 +146,7 @@ const MessageOptionsMenu = ({
       </Dialog>
       <Menu
         className="conversa-menu"
+        PaperProps={{ className: "r-menu ref2b-menu" }}
         anchorEl={anchorEl}
         getContentAnchorEl={null}
         anchorOrigin={{
@@ -182,6 +183,7 @@ const MessageOptionsMenu = ({
             >
               <span>
                 <MenuItem
+                  className="r-mi"
                   onClick={handleOpenConfirmationModal}
                   disabled={!!restrictedTooltip}
                 >
@@ -197,6 +199,7 @@ const MessageOptionsMenu = ({
               >
                 <span>
                   <MenuItem
+                    className="r-mi"
                     onClick={handleEditMessage}
                     disabled={!!restrictedTooltip}
                   >
@@ -208,11 +211,15 @@ const MessageOptionsMenu = ({
           ]}
           {!isSticker &&
             (message.isEdited || message.oldMessages?.length > 0) && (
-              <MenuItem key="history" onClick={handleOpenMessageHistoryModal}>
+              <MenuItem
+                className="r-mi"
+                key="history"
+                onClick={handleOpenMessageHistoryModal}
+              >
                 {i18n.t("messageOptionsMenu.history")}
               </MenuItem>
             )}
-          <MenuItem onClick={handleReplyMessage}>
+          <MenuItem className="r-mi" onClick={handleReplyMessage}>
             {i18n.t("messageOptionsMenu.reply")}
           </MenuItem>
           <Tooltip
@@ -222,6 +229,7 @@ const MessageOptionsMenu = ({
           >
             <span>
               <MenuItem
+                className="r-mi"
                 onClick={handleOpenForwardModal}
                 disabled={!!restrictedTooltip}
               >

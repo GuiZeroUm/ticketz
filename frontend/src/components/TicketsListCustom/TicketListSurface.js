@@ -24,20 +24,26 @@ const useStyles = makeStyles(theme => ({
 
 // The sidebar owns the only outline. Nested elevation1 Papers add duplicate
 // borders through the global theme, even when their box-shadow is disabled.
-export default function TicketListSurface({ children, style, onScroll }) {
+export default function TicketListSurface({
+  children,
+  style,
+  onScroll,
+  className = "",
+  scrollClassName = ""
+}) {
   const classes = useStyles();
   return (
     <Paper
       square
       elevation={0}
-      className={`${classes.wrapper} fila-superficie`}
+      className={`${classes.wrapper} fila-superficie ${className}`}
       style={style}
       data-testid="ticket-list-surface"
     >
       <Paper
         square
         elevation={0}
-        className={`${classes.scroll} fila-rolagem`}
+        className={`${classes.scroll} fila-rolagem ${scrollClassName}`}
         onScroll={onScroll}
         data-testid="ticket-list-scroll"
       >

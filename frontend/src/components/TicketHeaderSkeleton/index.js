@@ -1,35 +1,17 @@
 import React from "react";
 
-import { makeStyles } from "@material-ui/core/styles";
-import { Avatar, Card, CardHeader } from "@material-ui/core";
-import Skeleton from "@material-ui/lab/Skeleton";
-
-const useStyles = makeStyles(theme => ({
-  ticketHeader: {
-    display: "flex",
-    flex: "none",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.12)"
-  }
-}));
-
-const TicketHeaderSkeleton = () => {
-  const classes = useStyles();
-
-  return (
-    <Card square className={classes.ticketHeader}>
-      <CardHeader
-        titleTypographyProps={{ noWrap: true }}
-        subheaderTypographyProps={{ noWrap: true }}
-        avatar={
-          <Skeleton animation="wave" variant="circle">
-            <Avatar alt="contact_image" />
-          </Skeleton>
-        }
-        title={<Skeleton animation="wave" width={80} />}
-        subheader={<Skeleton animation="wave" width={140} />}
-      />
-    </Card>
-  );
-};
+// Carregamento do cabecalho com o esqueleto .r-skel do design.
+const TicketHeaderSkeleton = () => (
+  <header className="r-pane-head" aria-busy="true">
+    <span
+      className="r-skel"
+      style={{ width: 40, height: 40, borderRadius: "50%" }}
+    />
+    <div className="r-sp r-col" style={{ gap: 6 }}>
+      <span className="r-skel" style={{ width: 140, height: 14 }} />
+      <span className="r-skel" style={{ width: 200, height: 12 }} />
+    </div>
+  </header>
+);
 
 export default TicketHeaderSkeleton;

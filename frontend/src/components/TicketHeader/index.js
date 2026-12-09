@@ -1,31 +1,11 @@
 import React from "react";
 
-import { Card } from "@material-ui/core";
-import { makeStyles } from "@material-ui/core/styles";
 import TicketHeaderSkeleton from "../TicketHeaderSkeleton";
 
-const useStyles = makeStyles(theme => ({
-  ticketHeader: {
-    display: "flex",
-    flex: "none",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.12)"
-  }
-}));
-
+// Cabecalho da conversa: .r-pane-head do design (64px, borda inferior --line-2).
 const TicketHeader = ({ loading, children }) => {
-  const classes = useStyles();
-
-  return (
-    <>
-      {loading ? (
-        <TicketHeaderSkeleton />
-      ) : (
-        <Card square className={classes.ticketHeader}>
-          {children}
-        </Card>
-      )}
-    </>
-  );
+  if (loading) return <TicketHeaderSkeleton />;
+  return <header className="r-pane-head">{children}</header>;
 };
 
 export default TicketHeader;

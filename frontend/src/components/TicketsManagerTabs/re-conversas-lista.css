@@ -1,0 +1,169 @@
+/* Lista de conversas (rebrand #314, F2). As classes do design (.r-pane,
+   .r-search, .r-seg, .r-conv, .r-av, .r-count, .r-tag, .r-badge, .r-menu,
+   .r-mi, .r-empty, .r-skel) vêm de theme/re.css; aqui só o que o design
+   escreve inline em ReAtendimentos e os encaixes com os componentes atuais. */
+
+.re .re-cv-lista {
+  position: relative;
+}
+
+/* Cabeçalho: padding 22px 20px 12px, coluna com gap 14px. */
+.re .re-cv-cabeca {
+  padding: 22px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.re .re-cv-cabeca h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.re .re-cv-acoes-topo {
+  position: relative;
+}
+
+/* Menu do filtro (.r-menu do design, aberto abaixo do ícone). */
+.re .re-cv-menu {
+  position: absolute;
+  z-index: 7;
+  top: calc(100% + 6px);
+  right: 0;
+  max-height: min(420px, 70vh);
+  overflow: auto;
+}
+.re .re-cv-menu .r-mi > svg {
+  flex: none;
+}
+.re .re-cv-menu .r-mi:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .re-cv-menu .r-mi .r-sw,
+.re .re-cv-menu .r-mi .r-count {
+  margin-left: auto;
+}
+.re .re-cv-menu .r-mi .r-sw {
+  pointer-events: none;
+}
+.re .re-cv-menu-div {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line-2);
+}
+
+/* Segmentado sem aba ativa (busca, grupos, filtros): sem indicador. */
+.re .re-cv-seg-solto .r-seg-ind {
+  opacity: 0;
+}
+
+/* Filtros extras que já existiam (várias filas, etiqueta/pessoa/contato). */
+.re .re-cv-extra {
+  padding: 0 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.re .re-cv-extra .fila-selecao-filas {
+  margin-top: 0 !important;
+}
+
+/* Área rolável: flex 1, padding 0 8px 12px, gap 2px (inline no design). */
+.re .re-cv-rolagem.MuiPaper-root {
+  background: none;
+}
+.re .re-cv-rolagem {
+  padding: 0 8px 12px;
+}
+.re .re-cv-itens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Item: o botão é o .r-conv do design; as ações rápidas que já existiam
+   (atender, pré-visualizar, encerrar) ficam fora do botão e só aparecem ao
+   passar o mouse ou focar o item. */
+.re .re-cv-item {
+  position: relative;
+  list-style: none;
+}
+.re .re-cv-item .r-conv {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.re .re-cv-item .r-av {
+  margin-top: 0;
+}
+.re .re-cv-item .pv p {
+  margin: 0;
+  display: inline;
+}
+.re .re-cv-item .pv .ticketzMention {
+  font-weight: inherit;
+}
+.re .re-cv-item .ticket-card-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-chip);
+}
+.re .re-cv-item:hover .ticket-card-actions,
+.re .re-cv-item:focus-within .ticket-card-actions {
+  display: flex;
+}
+.re .re-cv-item .ticket-card-actions .r-ib {
+  width: 30px;
+  height: 30px;
+}
+
+/* Carregando: esqueletos no formato do .r-conv. */
+.re .re-cv-skel {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+.re .re-cv-skel .r-skel.av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+}
+.re .re-cv-skel .r-skel.l1 {
+  height: 14px;
+  width: 60%;
+  margin-top: 3px;
+}
+.re .re-cv-skel .r-skel.l2 {
+  height: 12px;
+  width: 85%;
+  margin-top: 9px;
+}
+
+/* Conversa vazia (nenhuma selecionada): .r-empty do design. */
+.re .re-cv-vazio {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Painel de cada situação ocupa o resto da coluna. */
+.re .re-cv-painel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.re .re-cv-painel > .re-cv-superficie {
+  flex: 1 1 0;
+  height: auto;
+}

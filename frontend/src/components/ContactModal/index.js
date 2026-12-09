@@ -1,64 +1,23 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useContext } from "react";
 
 import * as Yup from "yup";
-import { Formik, FieldArray, Form, Field } from "formik";
+import { Formik, FieldArray, Field } from "formik";
 import { toast } from "react-toastify";
 
-import { makeStyles } from "@material-ui/core/styles";
-import { green } from "@material-ui/core/colors";
-import Button from "@material-ui/core/Button";
-import TextField from "@material-ui/core/TextField";
-import Dialog from "@material-ui/core/Dialog";
-import DialogActions from "@material-ui/core/DialogActions";
-import DialogContent from "@material-ui/core/DialogContent";
-import DialogTitle from "@material-ui/core/DialogTitle";
-import Typography from "@material-ui/core/Typography";
-import IconButton from "@material-ui/core/IconButton";
-import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
-import CircularProgress from "@material-ui/core/CircularProgress";
-import FormControlLabel from "@material-ui/core/FormControlLabel";
-import Switch from "@material-ui/core/Switch";
-import Grid from "@material-ui/core/Grid";
+import { Tooltip } from "@material-ui/core";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 
 import { i18n } from "../../translate/i18n";
 
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
+import { AuthContext } from "../../context/Auth/AuthContext";
 import { SelectLanguage } from "../SelectLanguage";
 import { TagsContainer } from "../TagsContainer";
 import { PhoneNumberInput } from "../PhoneNumberInput";
 import useSettings from "../../hooks/useSettings";
-
-const useStyles = makeStyles(theme => ({
-  root: {
-    display: "flex",
-    flexWrap: "wrap"
-  },
-  textField: {
-    marginRight: theme.spacing(1),
-    flex: 1,
-    width: "100%"
-  },
-
-  extraAttr: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-
-  btnWrapper: {
-    position: "relative"
-  },
-
-  buttonProgress: {
-    color: theme.isStardew ? theme.stardew.green : green[500],
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    marginTop: -12,
-    marginLeft: -12
-  }
-}));
+import ReDialog, { ReButton } from "../TransferTicketModalCustom/ReDialog";
+import { initialsOf } from "../../helpers/reF2CHelpers";
 
 const ContactSchema = Yup.object()
   .shape({
@@ -95,7 +54,8 @@ const ContactSchema = Yup.object()
   );
 
 const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
-  const classes = useStyles();
+  const { user } = useContext(AuthContext) || {};
+  const isMetaMode = user?.company?.whatsappMode === "meta";
   const { getSetting } = useSettings();
 
   const initialState = {
@@ -111,6 +71,7 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 
   const [contact, setContact] = useState(initialState);
   const [showTags, setShowTags] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -144,6 +105,10 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
     };
   }, [contactId, open, initialValues]);
 
+  useEffect(() => {
+    if (open) setShowMore(!!contactId);
+  }, [open, contactId]);
+
   const handleClose = () => {
     onClose();
     setContact(initialState);
@@ -167,227 +132,311 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
     }
   };
 
-  return (
-    <div className={classes.root}>
-      <Dialog open={open} onClose={handleClose} maxWidth="lg" scroll="paper">
-        <DialogTitle id="form-dialog-title">
-          {contactId
-            ? `${i18n.t("contactModal.title.edit")}`
-            : `${i18n.t("contactModal.title.add")}`}
-        </DialogTitle>
-        <Formik
-          initialValues={contact}
-          enableReinitialize={true}
-          validationSchema={ContactSchema}
-          onSubmit={(values, actions) => {
-            setTimeout(() => {
-              handleSaveContact(values);
-              actions.setSubmitting(false);
-            }, 400);
-          }}
-        >
-          {({ values, errors, touched, isSubmitting }) => (
-            <Form>
-              <DialogContent dividers>
-                <Typography variant="subtitle1" gutterBottom>
-                  {i18n.t("contactModal.form.mainInfo")}
-                </Typography>
-                <Grid container spacing={1}>
-                  <Grid item xs={12} sm={8}>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("contactModal.form.name")}
-                      name="name"
-                      autoFocus
-                      error={touched.name && Boolean(errors.name)}
-                      helperText={touched.name && errors.name}
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                    />
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("contactModal.form.nickname")}
-                      name="nickname"
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                    />
-                  </Grid>
-                </Grid>
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item xs={12} sm={8}>
-                    <Field
-                      as={PhoneNumberInput}
-                      label={i18n.t("contactModal.form.number")}
-                      name="number"
-                      error={touched.number && Boolean(errors.number)}
-                      helperText={touched.number && errors.number}
-                      variant="outlined"
-                      margin="dense"
-                    />
-                  </Grid>
-                  <Grid item xs={6} sm={2}>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("contactModal.form.birthdayDay")}
-                      name="birthdayDay"
-                      type="number"
-                      inputProps={{ min: 1, max: 31 }}
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                    />
-                  </Grid>
-                  <Grid item xs={6} sm={2}>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("contactModal.form.birthdayMonth")}
-                      name="birthdayMonth"
-                      type="number"
-                      inputProps={{ min: 1, max: 12 }}
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                    />
-                  </Grid>
-                </Grid>
-                <div>
-                  <Field
-                    as={TextField}
-                    label={i18n.t("contactModal.form.email")}
-                    name="email"
-                    error={touched.email && Boolean(errors.email)}
-                    helperText={touched.email && errors.email}
-                    placeholder="Email address"
-                    fullWidth
-                    margin="dense"
-                    variant="outlined"
-                  />
-                </div>
-                <div>
-                  <Field
-                    as={SelectLanguage}
-                    name="language"
-                    fullWidth
-                    margin="dense"
-                    variant="outlined"
-                  ></Field>
-                </div>
-                <>
-                  <FormControlLabel
-                    label={i18n.t("contactModal.form.disableBot")}
-                    labelPlacement="start"
-                    control={
-                      <Switch
-                        size="small"
-                        checked={values.disableBot}
-                        onChange={() =>
-                          setContact({
-                            ...values,
-                            disableBot: !values.disableBot
-                          })
-                        }
-                        name="disableBot"
-                        color="primary"
-                      />
-                    }
-                  />
-                </>
-                {contactId && showTags && <TagsContainer contact={contact} />}
-                {contactId && (
-                  <>
-                    <Typography
-                      style={{ marginBottom: 8, marginTop: 12 }}
-                      variant="subtitle1"
-                    >
-                      {i18n.t("contactModal.form.extraInfo")}
-                    </Typography>
+  const fieldError = (touched, errors, key) =>
+    touched[key] && errors[key] ? (
+      <span className="re-err">{errors[key]}</span>
+    ) : null;
 
-                    <FieldArray name="extraInfo">
-                      {({ push, remove }) => (
-                        <>
-                          {values.extraInfo &&
-                            values.extraInfo.length > 0 &&
-                            values.extraInfo.map((info, index) => (
-                              <div
-                                className={classes.extraAttr}
-                                key={`${index}-info`}
-                              >
-                                <Field
-                                  as={TextField}
-                                  label={i18n.t("contactModal.form.extraName")}
-                                  name={`extraInfo[${index}].name`}
-                                  variant="outlined"
-                                  margin="dense"
-                                  className={classes.textField}
-                                />
-                                <Field
-                                  as={TextField}
-                                  label={i18n.t("contactModal.form.extraValue")}
-                                  name={`extraInfo[${index}].value`}
-                                  variant="outlined"
-                                  margin="dense"
-                                  className={classes.textField}
-                                />
-                                <IconButton
-                                  size="small"
-                                  onClick={() => remove(index)}
-                                >
-                                  <DeleteOutlineIcon />
-                                </IconButton>
-                              </div>
-                            ))}
-                          <div className={classes.extraAttr}>
-                            <Button
-                              style={{ flex: 1, marginTop: 8 }}
-                              variant="outlined"
-                              color="primary"
-                              onClick={() => push({ name: "", value: "" })}
-                            >
-                              {`+ ${i18n.t("contactModal.buttons.addExtraInfo")}`}
-                            </Button>
-                          </div>
-                        </>
-                      )}
-                    </FieldArray>
-                  </>
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  onClick={handleClose}
-                  color="secondary"
-                  disabled={isSubmitting}
-                  variant="outlined"
-                >
-                  {i18n.t("contactModal.buttons.cancel")}
-                </Button>
-                <Button
-                  type="submit"
-                  color="primary"
-                  disabled={isSubmitting}
-                  variant="contained"
-                  className={classes.btnWrapper}
-                >
-                  {contactId
-                    ? `${i18n.t("contactModal.buttons.okEdit")}`
-                    : `${i18n.t("contactModal.buttons.okAdd")}`}
-                  {isSubmitting && (
-                    <CircularProgress
-                      size={24}
-                      className={classes.buttonProgress}
-                    />
-                  )}
-                </Button>
-              </DialogActions>
-            </Form>
+  return (
+    <Formik
+      initialValues={contact}
+      enableReinitialize={true}
+      validationSchema={ContactSchema}
+      onSubmit={(values, actions) => {
+        setTimeout(() => {
+          handleSaveContact(values);
+          actions.setSubmitting(false);
+        }, 400);
+      }}
+    >
+      {({ values, errors, touched, isSubmitting, handleSubmit }) => (
+        <ReDialog
+          open={!!open}
+          onClose={handleClose}
+          closeDisabled={isSubmitting}
+          title={
+            contactId
+              ? `${i18n.t("contactModal.title.edit")}`
+              : i18n.t("reF2C.contact.titleAdd")
+          }
+          lead={contactId ? undefined : i18n.t("reF2C.contact.lead")}
+          onSubmit={handleSubmit}
+          footer={
+            <>
+              <button
+                type="button"
+                className="r-btn ghost"
+                onClick={handleClose}
+                disabled={isSubmitting}
+              >
+                {i18n.t("contactModal.buttons.cancel")}
+              </button>
+              <ReButton
+                type="submit"
+                loading={isSubmitting}
+                className="r-btn pri"
+              >
+                {contactId
+                  ? `${i18n.t("contactModal.buttons.okEdit")}`
+                  : i18n.t("reF2C.contact.save")}
+              </ReButton>
+            </>
+          }
+        >
+          <div className="r-f" style={{ gap: 16 }}>
+            <span className="r-av l re-av-brand">
+              {values.name?.trim() ? initialsOf(values.name) : "?"}
+            </span>
+            <label className="r-field r-sp">
+              {i18n.t("reF2C.contact.name")}
+              <Field
+                name="name"
+                className={`r-in${touched.name && errors.name ? " err" : ""}`}
+                placeholder={i18n.t("reF2C.contact.namePlaceholder")}
+                autoFocus
+              />
+              {fieldError(touched, errors, "name")}
+            </label>
+          </div>
+
+          <div
+            className="r-f"
+            style={{ gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}
+          >
+            <div className="r-field" style={{ flex: "1 1 200px" }}>
+              {i18n.t("reF2C.contact.whatsapp")}
+              <Field
+                as={PhoneNumberInput}
+                name="number"
+                error={touched.number && Boolean(errors.number)}
+                variant="outlined"
+                margin="dense"
+              />
+              {touched.number && errors.number ? (
+                <span className="re-err">{errors.number}</span>
+              ) : (
+                <span className="r-hint">
+                  {isMetaMode
+                    ? i18n.t("reF2C.contact.hintOfficial")
+                    : i18n.t("reF2C.contact.hintEmpty")}
+                </span>
+              )}
+            </div>
+            <label className="r-field" style={{ flex: "1 1 200px" }}>
+              {i18n.t("reF2C.contact.email")}
+              <Field
+                name="email"
+                type="email"
+                className={`r-in${touched.email && errors.email ? " err" : ""}`}
+                placeholder={i18n.t("reF2C.contact.optional")}
+              />
+              {fieldError(touched, errors, "email")}
+            </label>
+          </div>
+
+          <label className="r-field">
+            {i18n.t("reF2C.contact.company")}
+            <Tooltip title={i18n.t("reF2C.contact.companyDisabled")} arrow>
+              <span className="re-tip block">
+                <input
+                  className="r-in"
+                  disabled
+                  placeholder={i18n.t("reF2C.contact.optional")}
+                />
+              </span>
+            </Tooltip>
+          </label>
+
+          {showTags && (
+            <div className="r-field">
+              {i18n.t("reF2C.contact.tags")}
+              {contactId ? (
+                <TagsContainer contact={contact} />
+              ) : (
+                <span className="r-hint">
+                  {i18n.t("reF2C.contact.tagsAfterSave")}
+                </span>
+              )}
+            </div>
           )}
-        </Formik>
-      </Dialog>
-    </div>
+
+          <div className="r-f">
+            <span className="r-sp">
+              <span
+                style={{ display: "block", fontSize: 13.5, fontWeight: 500 }}
+              >
+                {i18n.t("reF2C.contact.campaigns")}
+              </span>
+              <span className="r-hint">
+                {i18n.t("reF2C.contact.campaignsHint")}
+              </span>
+            </span>
+            <Tooltip title={i18n.t("reF2C.contact.campaignsDisabled")} arrow>
+              <span className="re-tip">
+                <button
+                  type="button"
+                  className="r-sw"
+                  role="switch"
+                  aria-checked="false"
+                  aria-disabled="true"
+                  aria-label={i18n.t("reF2C.contact.campaigns")}
+                  onClick={event => event.preventDefault()}
+                />
+              </span>
+            </Tooltip>
+          </div>
+
+          <button
+            type="button"
+            className="r-link"
+            style={{
+              border: 0,
+              background: "none",
+              padding: 0,
+              alignSelf: "flex-start",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 13.5
+            }}
+            aria-expanded={showMore}
+            onClick={() => setShowMore(!showMore)}
+          >
+            {showMore ? (
+              <ChevronUp size={16} strokeWidth={1.75} />
+            ) : (
+              <ChevronDown size={16} strokeWidth={1.75} />
+            )}
+            {showMore
+              ? i18n.t("reF2C.contact.lessDetails")
+              : i18n.t("reF2C.contact.moreDetails")}
+          </button>
+
+          {showMore && (
+            <>
+              <div className="r-f" style={{ gap: 14, flexWrap: "wrap" }}>
+                <label className="r-field" style={{ flex: "1 1 160px" }}>
+                  {i18n.t("contactModal.form.nickname")}
+                  <Field name="nickname" className="r-in" />
+                </label>
+                <label className="r-field" style={{ flex: "0 1 90px" }}>
+                  {i18n.t("contactModal.form.birthdayDay")}
+                  <Field
+                    name="birthdayDay"
+                    type="number"
+                    min={1}
+                    max={31}
+                    className="r-in"
+                  />
+                </label>
+                <label className="r-field" style={{ flex: "0 1 90px" }}>
+                  {i18n.t("contactModal.form.birthdayMonth")}
+                  <Field
+                    name="birthdayMonth"
+                    type="number"
+                    min={1}
+                    max={12}
+                    className="r-in"
+                  />
+                </label>
+              </div>
+              {(errors.birthdayDay && touched.birthdayDay) ||
+              (errors.birthdayMonth && touched.birthdayMonth) ? (
+                <span className="re-err">
+                  {i18n.t("contactModal.validation.invalidBirthday")}
+                </span>
+              ) : null}
+
+              <Field
+                as={SelectLanguage}
+                name="language"
+                fullWidth
+                margin="dense"
+                variant="outlined"
+              ></Field>
+
+              <div className="r-f">
+                <span className="r-sp" style={{ fontSize: 13.5 }}>
+                  {i18n.t("contactModal.form.disableBot")}
+                </span>
+                <button
+                  type="button"
+                  className={`r-sw${values.disableBot ? " on" : ""}`}
+                  role="switch"
+                  aria-checked={!!values.disableBot}
+                  aria-label={i18n.t("contactModal.form.disableBot")}
+                  onClick={() =>
+                    setContact({
+                      ...values,
+                      disableBot: !values.disableBot
+                    })
+                  }
+                />
+              </div>
+
+              {contactId && (
+                <div className="r-field">
+                  {i18n.t("contactModal.form.extraInfo")}
+                  <FieldArray name="extraInfo">
+                    {({ push, remove }) => (
+                      <>
+                        {values.extraInfo &&
+                          values.extraInfo.length > 0 &&
+                          values.extraInfo.map((info, index) => (
+                            <div
+                              className="r-f"
+                              style={{ gap: 8 }}
+                              key={`${index}-info`}
+                            >
+                              <Field
+                                name={`extraInfo[${index}].name`}
+                                className="r-in"
+                                placeholder={i18n.t(
+                                  "contactModal.form.extraName"
+                                )}
+                                aria-label={i18n.t(
+                                  "contactModal.form.extraName"
+                                )}
+                              />
+                              <Field
+                                name={`extraInfo[${index}].value`}
+                                className="r-in"
+                                placeholder={i18n.t(
+                                  "contactModal.form.extraValue"
+                                )}
+                                aria-label={i18n.t(
+                                  "contactModal.form.extraValue"
+                                )}
+                              />
+                              <button
+                                type="button"
+                                className="r-ib"
+                                onClick={() => remove(index)}
+                                aria-label={i18n.t("reF2C.common.cancel")}
+                              >
+                                <Trash2 size={16} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          ))}
+                        <button
+                          type="button"
+                          className="r-btn sm"
+                          style={{ alignSelf: "flex-start" }}
+                          onClick={() => push({ name: "", value: "" })}
+                        >
+                          <Plus size={16} strokeWidth={1.75} />
+                          {i18n.t("contactModal.buttons.addExtraInfo")}
+                        </button>
+                      </>
+                    )}
+                  </FieldArray>
+                </div>
+              )}
+            </>
+          )}
+        </ReDialog>
+      )}
+    </Formik>
   );
 };
 
