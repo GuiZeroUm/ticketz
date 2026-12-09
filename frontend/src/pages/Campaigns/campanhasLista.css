@@ -1,0 +1,90 @@
+/* Lista de campanhas (ReCampanhas). Escopo: .cmp-* ; usa tokens do re.css. */
+.cmp-lista {
+  margin-top: 8px;
+}
+.cmp-linha {
+  gap: 24px;
+  padding: 18px 4px;
+  flex-wrap: wrap;
+}
+.cmp-nome {
+  flex: 2 1 240px;
+  min-width: 0;
+}
+.cmp-nome b {
+  display: block;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.cmp-nome-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.cmp-prog {
+  flex: 1.4 1 220px;
+  min-width: 0;
+}
+.cmp-prog-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.cmp-prog .r-meter {
+  display: block;
+  margin-top: 6px;
+}
+.cmp-prog .r-meter.vazio > i {
+  width: 0;
+}
+.cmp-metrica {
+  flex: 0 0 96px;
+  display: flex;
+  flex-direction: column;
+}
+.cmp-metrica b {
+  font-weight: 500;
+}
+.cmp-metrica.off {
+  opacity: 0.55;
+}
+.cmp-metrica .r-sub {
+  font-size: 12.5px;
+}
+.cmp-acoes {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cmp-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cmp-menu {
+  z-index: 1400;
+  min-width: 190px;
+}
+.cmp-menu [data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .cmp-metrica {
+    flex: 1 1 40%;
+  }
+}
+.cmp-menu [data-highlighted] {
+  background: var(--wash);
+  color: var(--ink);
+  outline: 0;
+}
