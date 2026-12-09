@@ -361,6 +361,15 @@ html:not([data-theme="stardew"])
   .conversa-principal
   #messagesList
   > div[data-message-side="sent"]
+  span.ticketzMention {
+  color: var(--ew-bubble-me-link);
+  font-weight: bold;
+  cursor: pointer;
+}
+html:not([data-theme="stardew"])
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
   .conversa-citacao {
   background-color: var(--ew-bubble-me-quote);
   color: var(--ew-bubble-me-text);
