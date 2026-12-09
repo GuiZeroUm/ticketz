@@ -66,6 +66,12 @@ const ABAS = {
 
 const ativoEm = entrada => entrada.ativoEm || [entrada.to];
 
+// Páginas já redesenhadas que mostram as abas no lugar do design (abaixo do
+// .r-head, dentro da própria página). Nelas a casca não repete as abas.
+const ABAS_NA_PAGINA = ["/contacts", "/queues"];
+export const abasNaPagina = pathname =>
+  ABAS_NA_PAGINA.some(prefixo => rotaCombina(pathname, prefixo));
+
 export const abaAtiva = (aba, pathname) =>
   ativoEm(aba).some(prefixo => rotaCombina(pathname, prefixo));
 

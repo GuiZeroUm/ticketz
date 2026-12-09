@@ -1,0 +1,47 @@
+/* Canais do WhatsApp (ReConexoes): só ajustes próprios desta tela. As classes
+   do design (.r-*) vêm de theme/re.css e não são redefinidas aqui. */
+
+/* Nome do canal: 15px/500, letter-spacing -0.01em (inline no design). */
+.re .re-conexoes-nome {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+/* Tags de fila: no design é uma única .r-tag com flex none; com várias filas
+   elas ficam lado a lado e quebram linha. */
+.re .re-conexoes-filas {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 260px;
+}
+
+/* Item visível mas indisponível (motivo no tooltip). */
+.re-conexoes-tip {
+  display: inline-flex;
+}
+.re-conexoes-off,
+.re-conexoes-tip > [disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .re-conexoes-tip > .r-btn[disabled]:active {
+  transform: none;
+}
+
+/* Diálogo "Conta da Meta": linha do estado do token. */
+.re-conexoes-token {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  font-size: 13.5px;
+}
+
+/* Ícone da nota de aviso na janela "Desconectar o canal". */
+.re-conexoes-nota-ic {
+  margin-top: 2px;
+  flex: none;
+}

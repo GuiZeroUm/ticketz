@@ -1,0 +1,152 @@
+/* Automacao > Filas (ReFilas). So classes do escopo .ew-filas-*; as .r-* vem de theme/re.css. */
+.ew-filas-sec {
+  flex: 1.7 1 480px;
+}
+.ew-filas-aside {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.ew-filas-aside > h2 {
+  align-self: stretch;
+  text-align: center;
+}
+.ew-filas-row {
+  gap: 16px;
+}
+.ew-filas-ud {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.ew-filas-ud .r-ib {
+  width: 26px;
+  height: 22px;
+}
+.ew-filas-ud .r-ib:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ew-filas-n {
+  min-width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+.ew-filas-cor {
+  width: 10px;
+  height: 10px;
+}
+.ew-filas-nome {
+  display: block;
+  font-weight: 500;
+}
+.ew-filas-sub {
+  display: block;
+}
+.ew-filas-hora {
+  flex: 0 0 108px;
+}
+.ew-filas-set {
+  margin-top: 12px;
+}
+.ew-filas-vazio {
+  padding: 36px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.ew-filas-carga {
+  display: flex;
+  justify-content: center;
+  padding: 36px;
+}
+.ew-filas-sw:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ew-filas-msg {
+  max-width: 92%;
+  animation: none;
+}
+.ew-filas-msg.me {
+  max-width: 80%;
+}
+.ew-filas-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ew-filas-menu b {
+  font-weight: 600;
+}
+.ew-filas-apagado {
+  color: var(--faint);
+}
+.ew-filas-live {
+  position: absolute;
+  left: -9999px;
+}
+
+/* Janela de fila (QueueModal) no padrao r-dialog do design. */
+.ew-filas-dialog .MuiDialog-paper,
+.ew-filas-dialog.MuiDialog-paper {
+  border-radius: 20px;
+}
+.ew-filas-head {
+  padding: 22px 24px 12px;
+}
+.ew-filas-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.ew-filas-head p {
+  margin: 4px 0 0;
+  color: var(--muted, inherit);
+  font-size: 13.5px;
+}
+.ew-filas-foot {
+  padding: 14px 24px;
+  background: var(--wash, transparent);
+  border-top: 1px solid var(--line-2, rgba(128, 128, 128, 0.2));
+}
+.ew-filas-foot .ew-filas-excluir {
+  margin-right: auto;
+}
+.ew-filas-foot .r-btn:disabled {
+  opacity: 0.5;
+}
+.ew-filas-ia {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.ew-filas-ia > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ew-filas-ia b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.ew-filas-ia small {
+  display: block;
+  color: var(--muted, inherit);
+  font-size: 12.5px;
+}
+/* Janela "Mensagem fora do horário" (r-dialog): rótulo da chave 13.5px/500
+   e ícone da nota, como no design. */
+.ew-filas-chave {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.ew-filas-nota-ic {
+  margin-top: 2px;
+  flex: none;
+}

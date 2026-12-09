@@ -1,0 +1,71 @@
+/* Contatos (ReContatos): só ajustes próprios desta tela. As classes do
+   design (.r-*) vêm de theme/re.css e não são redefinidas aqui. */
+
+/* Item visível mas indisponível (motivo no tooltip). */
+.ct-off,
+.ct-off-field .r-sel {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.r-btn.ct-off:hover,
+.r-btn.ct-off:active,
+.r-ib.ct-off:hover,
+.r-mi.ct-off:hover {
+  background: transparent;
+  transform: none;
+}
+.r-float .r-btn.ct-off:hover {
+  background: transparent;
+}
+/* Tooltip precisa de um elemento habilitado em volta do botão desabilitado. */
+.ct-tip {
+  display: inline-flex;
+}
+.ct-tip-block {
+  display: flex;
+}
+.ct-tip-block > .r-mi {
+  flex: 1;
+}
+.ct-th-off {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Rótulo do interruptor no diálogo (no design: 13.5px/500, inline). */
+.ct-chave-rotulo {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.ct-pick-nome {
+  display: block;
+  font-weight: 500;
+}
+.ct-note-ic {
+  margin-top: 2px;
+  flex: none;
+}
+/* Arquivo sendo arrastado sobre a área de soltar (mesmo visual do :hover). */
+.r-drop.ct-drop-on {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+/* Barra flutuante de seleção: no design fica no rodapé visível da folha.
+   Aqui a folha rola, então ela é presa ao rodapé da área de rolagem. */
+.ct-float-wrap {
+  position: sticky;
+  bottom: 0;
+  height: 0;
+  z-index: 3;
+}
+
+/* Raiz do conteúdo por portal (menu e janelas): só herda resets e tokens. */
+.re.ct-portal {
+  background: transparent;
+}
+.ct-portal button {
+  cursor: pointer;
+}

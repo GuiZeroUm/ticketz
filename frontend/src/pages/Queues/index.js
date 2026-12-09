@@ -1,113 +1,25 @@
-import StardewEmblem from "../../components/StardewEmblem";
-import { Link } from "react-router-dom";
-import { Workflow } from "lucide-react";
 import React, { useContext, useEffect, useReducer, useState } from "react";
+import { CircularProgress, Tooltip } from "@material-ui/core";
+import { ChevronDown, ChevronUp, Info, Pencil, Plus } from "lucide-react";
 
-import {
-  Button,
-  CircularProgress,
-  IconButton,
-  makeStyles,
-  Paper,
-  Tooltip,
-  Typography
-} from "@material-ui/core";
-import { DeleteOutline, DragIndicator, Edit } from "@material-ui/icons";
-import ChatBubbleOutlineIcon from "@material-ui/icons/ChatBubbleOutline";
-
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
-import Title from "../../components/Title";
-import { i18nToast } from "../../helpers/i18nToast";
+import { toast } from "react-toastify";
 import { i18n } from "../../translate/i18n";
 import toastError from "../../errors/toastError";
 import api from "../../services/api";
 import QueueModal from "../../components/QueueModal";
-import ConfirmationModal from "../../components/ConfirmationModal";
-import useSortableList from "../../hooks/useSortableList";
+import AbasSecao from "../../layout/AbasSecao";
+import StardewEmblem from "../../components/StardewEmblem";
+import JanelaContatos from "../Contacts/JanelaContatos";
 import { SocketContext } from "../../context/Socket/SocketContext";
+import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
+import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
+import { classeAvatar, iniciais } from "../Dashboard/inicioDados";
+import { partesHora, resumoHorario, usuariosDaFila } from "./filasDados";
+import "./filas.css";
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(2),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
-  },
-  hint: {
-    marginBottom: theme.spacing(2),
-    color: theme.palette.text.secondary,
-    fontSize: theme.isStardew ? 18 : 12.5
-  },
-  list: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 10,
-    "& .draggable-source--is-dragging": { opacity: 0.22 },
-    "& .draggable-mirror": {
-      opacity: 0.96,
-      boxShadow: theme.isStardew
-        ? "4px 6px 0 #5b341f80"
-        : "0 18px 38px rgba(17,27,33,.2)"
-    }
-  },
-  card: {
-    display: "flex",
-    alignItems: "center",
-    overflow: "hidden",
-    padding: theme.spacing(1),
-    borderRadius: 14,
-    border: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.paper,
-    transition: "transform 160ms cubic-bezier(.23,1,.32,1)"
-  },
-  stripe: {
-    flex: "none",
-    alignSelf: "stretch",
-    width: 6,
-    marginRight: theme.spacing(1.5),
-    borderRadius: 999
-  },
-  handle: {
-    display: "flex",
-    alignItems: "center",
-    flex: "none",
-    padding: 4,
-    marginRight: 4,
-    border: "none",
-    borderRadius: 8,
-    color: theme.palette.text.secondary,
-    background: "transparent",
-    cursor: "grab",
-    "&:active": { cursor: "grabbing" }
-  },
-  info: { flex: 1, minWidth: 0 },
-  name: { fontSize: theme.isStardew ? 21 : 14, fontWeight: 600 },
-  greeting: {
-    fontSize: theme.isStardew ? 18 : 12,
-    color: theme.palette.text.secondary
-  },
-  badge: {
-    display: "inline-flex",
-    alignItems: "center",
-    flex: "none",
-    marginRight: theme.spacing(1),
-    padding: "3px 10px",
-    borderRadius: 999,
-    backgroundColor: theme.palette.action.hover,
-    color: theme.palette.text.secondary,
-    fontSize: 11,
-    fontWeight: 600
-  },
-  badgeIcon: { fontSize: 13, marginRight: 4 },
-  empty: {
-    padding: theme.spacing(6),
-    textAlign: "center",
-    color: theme.palette.text.secondary
-  },
-  loading: { display: "flex", justifyContent: "center", padding: 36 }
-}));
+const t = (chave, opcoes) => i18n.t(`rebrand.filas.${chave}`, opcoes);
+
+const MAX_AVATARES = 3;
 
 const reducer = (state, action) => {
   if (action.type === "SET_QUEUES") {
@@ -139,22 +51,69 @@ const move = (list, from, to) => {
   return next;
 };
 
-const Queues = () => {
-  const classes = useStyles();
+// "08:00" -> "8h" / "8h30" (pt, fr) ou "08:00" (demais), conforme o idioma.
+const hora = texto => {
+  const p = partesHora(texto);
+  return p.m === "00" ? t("horario.cheia", p) : t("horario.minuto", p);
+};
+const faixa = (de, ate) => t("horario.faixa", { de, ate });
 
+const textoHorario = fila => {
+  const r = resumoHorario(fila.schedules);
+  if (r.tipo === "faixa") {
+    return {
+      texto: r.faixas.map(f => faixa(hora(f.from), hora(f.to))).join(", "),
+      dica: null
+    };
+  }
+  if (r.tipo === "varia") {
+    return {
+      texto: t("horario.varia"),
+      dica: r.hoje
+        ? t("horario.hoje", {
+            faixa: r.hoje.map(f => faixa(hora(f.from), hora(f.to))).join(", ")
+          })
+        : t("horario.hojeFechado")
+    };
+  }
+  return { texto: t("horario.sem"), dica: null };
+};
+
+const Queues = () => {
   const [queues, dispatch] = useReducer(reducer, []);
   const [loading, setLoading] = useState(false);
+  const [usuarios, setUsuarios] = useState([]);
+  const [schedulesPorFila, setSchedulesPorFila] = useState(false);
+  // "Guardar a conversa na fila" = setting outOfHoursAction da empresa
+  // (pending mantém na fila; closed fecha a conversa).
+  const [guardarNaFila, setGuardarNaFila] = useState(true);
+  const [guardarOriginal, setGuardarOriginal] = useState(true);
 
   const [queueModalOpen, setQueueModalOpen] = useState(false);
   const [selectedQueue, setSelectedQueue] = useState(null);
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
+  const [ausenciaAberta, setAusenciaAberta] = useState(false);
+  const [ausenciaFilaId, setAusenciaFilaId] = useState("");
+  const [ausenciaTexto, setAusenciaTexto] = useState("");
+  const [ausenciaSalvando, setAusenciaSalvando] = useState(false);
+
   const socketManager = useContext(SocketContext);
+  const { whatsApps = [] } = useContext(WhatsAppsContext) || {};
 
   const fetchQueues = async () => {
     const { data } = await api.get("/queue");
     dispatch({ type: "SET_QUEUES", payload: data });
+  };
+
+  // Atendentes por fila: /users ja devolve `queues` de cada usuario.
+  const fetchUsuarios = async () => {
+    try {
+      const { data } = await api.get("/users/", { params: { pageNumber: 1 } });
+      setUsuarios(Array.isArray(data?.users) ? data.users : []);
+    } catch (err) {
+      setUsuarios([]);
+    }
   };
 
   useEffect(() => {
@@ -168,6 +127,19 @@ const Queues = () => {
         setLoading(false);
       }
     })();
+    fetchUsuarios();
+    api
+      .get("/settings")
+      .then(({ data }) => {
+        const lista = Array.isArray(data) ? data : [];
+        const tipo = lista.find(d => d.key === "scheduleType");
+        setSchedulesPorFila(tipo?.value === "queue");
+        const acao = lista.find(d => d.key === "outOfHoursAction");
+        const guardar = (acao?.value || "pending") !== "closed";
+        setGuardarNaFila(guardar);
+        setGuardarOriginal(guardar);
+      })
+      .catch(() => setSchedulesPorFila(false));
   }, []);
 
   useEffect(() => {
@@ -198,14 +170,15 @@ const Queues = () => {
   }, [socketManager]);
 
   const handleOpenQueueModal = () => {
-    setQueueModalOpen(true);
     setSelectedQueue(null);
+    setQueueModalOpen(true);
   };
 
   const handleCloseQueueModal = () => {
     setQueueModalOpen(false);
     setSelectedQueue(null);
     fetchQueues().catch(toastError);
+    fetchUsuarios();
   };
 
   const handleEditQueue = queue => {
@@ -213,22 +186,8 @@ const Queues = () => {
     setQueueModalOpen(true);
   };
 
-  const handleCloseConfirmationModal = () => {
-    setConfirmModalOpen(false);
-    setSelectedQueue(null);
-  };
-
-  const handleDeleteQueue = async queueId => {
-    try {
-      await api.delete(`/queue/${queueId}`);
-      i18nToast.success("queues.toasts.deleted");
-    } catch (err) {
-      toastError(err);
-    }
-    setSelectedQueue(null);
-  };
-
   const handleMove = async (from, to) => {
+    if (to < 0 || to >= queues.length) return;
     const previous = queues;
     const next = move(queues, from, to);
 
@@ -251,132 +210,296 @@ const Queues = () => {
     }
   };
 
-  const listRef = useSortableList(handleMove, !loading && queues.length > 1);
+  const abrirAusencia = () => {
+    const primeira = queues[0];
+    setAusenciaFilaId(primeira ? primeira.id : "");
+    setAusenciaTexto(primeira?.outOfHoursMessage || "");
+    setGuardarNaFila(guardarOriginal);
+    setAusenciaAberta(true);
+  };
 
-  const renderCard = (queue, index) => (
-    <div
-      key={queue.id}
-      data-sortable-item
-      className={`${classes.card} sv-queue-card`}
-    >
-      <button
-        type="button"
-        data-drag-handle
-        className={`${classes.handle} sv-queue-handle`}
-        aria-label={i18n.t("queues.moveHandle", { name: queue.name })}
-        onKeyDown={event => {
-          if (event.key === "ArrowUp" && index > 0) {
-            event.preventDefault();
-            handleMove(index, index - 1);
-          }
-          if (event.key === "ArrowDown" && index < queues.length - 1) {
-            event.preventDefault();
-            handleMove(index, index + 1);
-          }
-        }}
-      >
-        <DragIndicator fontSize="small" />
-      </button>
+  const trocarFilaAusencia = id => {
+    const fila = queues.find(q => q.id === id);
+    setAusenciaFilaId(id);
+    setAusenciaTexto(fila?.outOfHoursMessage || "");
+  };
 
-      <span
-        className={`${classes.stripe} sv-queue-stripe`}
-        style={{ backgroundColor: queue.color }}
-      />
+  const salvarAusencia = async () => {
+    const fila = queues.find(q => q.id === ausenciaFilaId);
+    if (!fila) return;
+    setAusenciaSalvando(true);
+    try {
+      await api.put(`/queue/${fila.id}`, {
+        name: fila.name,
+        color: fila.color,
+        greetingMessage: fila.greetingMessage,
+        outOfHoursMessage: ausenciaTexto
+      });
+      dispatch({
+        type: "UPDATE_QUEUES",
+        payload: { ...fila, outOfHoursMessage: ausenciaTexto }
+      });
+      if (guardarNaFila !== guardarOriginal) {
+        await api.put("/settings/outOfHoursAction", {
+          value: guardarNaFila ? "pending" : "closed"
+        });
+        setGuardarOriginal(guardarNaFila);
+      }
+      toast.success(t("ausencia.salva"));
+      setAusenciaAberta(false);
+    } catch (err) {
+      toastError(err);
+    } finally {
+      setAusenciaSalvando(false);
+    }
+  };
 
-      <div className={classes.info}>
-        <Typography component="div" className={classes.name} noWrap>
-          {queue.name}
-        </Typography>
-        <Typography component="div" className={classes.greeting} noWrap>
-          {queue.greetingMessage || i18n.t("queues.noGreeting")}
-        </Typography>
-      </div>
+  const conexaoPadrao =
+    whatsApps.find(w => w.isDefault) ||
+    (whatsApps.length ? whatsApps[0] : null);
+  const saudacao = conexaoPadrao?.greetingMessage?.trim() || "";
+  const temOficial = whatsApps.some(isOfficialApiConnection);
 
-      <Tooltip title={i18n.t("queues.optionsCountHint")}>
-        <span className={`${classes.badge} sv-queue-count`}>
-          <ChatBubbleOutlineIcon className={classes.badgeIcon} />
-          {queue.optionsCount || 0}
+  const renderLinha = (queue, index) => {
+    const gente = usuariosDaFila(usuarios, queue.id);
+    const horario = textoHorario(queue);
+    return (
+      <div key={queue.id} className="r-row ew-filas-row sv-queue-card">
+        <span className="ew-filas-ud sv-queue-handle">
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={t("subir")}
+            disabled={index === 0}
+            onClick={() => handleMove(index, index - 1)}
+          >
+            <ChevronUp size={14} />
+          </button>
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={t("descer")}
+            disabled={index === queues.length - 1}
+            onClick={() => handleMove(index, index + 1)}
+          >
+            <ChevronDown size={14} />
+          </button>
         </span>
-      </Tooltip>
-
-      <Button
-        component={Link}
-        to={`/fluxos/${queue.id}`}
-        startIcon={<Workflow size={16} />}
-        color="primary"
-      >
-        {i18n.t("fluxos.abrirEditor")}
-      </Button>
-      <IconButton size="small" onClick={() => handleEditQueue(queue)}>
-        <Edit />
-      </IconButton>
-      <IconButton
-        size="small"
-        onClick={() => {
-          setSelectedQueue(queue);
-          setConfirmModalOpen(true);
-        }}
-      >
-        <DeleteOutline />
-      </IconButton>
-    </div>
-  );
+        <kbd className="r-kbd ew-filas-n sv-queue-count">{index + 1}</kbd>
+        <span
+          className="r-dot ew-filas-cor sv-queue-stripe"
+          style={{ background: queue.color }}
+        />
+        <span className="r-sp">
+          <b className="ew-filas-nome">{queue.name}</b>
+          <span className="r-sub r-trunc ew-filas-sub">
+            {queue.greetingMessage || t("semSaudacao")}
+          </span>
+        </span>
+        <span
+          className="r-avs"
+          aria-label={
+            gente.length
+              ? t("atendentes", {
+                  nomes: gente.map(u => u.name).join(", "),
+                  interpolation: { escapeValue: false }
+                })
+              : t("semAtendentes")
+          }
+          title={gente.map(u => u.name).join(", ") || undefined}
+        >
+          {gente.slice(0, MAX_AVATARES).map(u => (
+            <span key={u.id} className={`r-av s ${classeAvatar(u.id)}`}>
+              {iniciais(u.name)}
+            </span>
+          ))}
+        </span>
+        <Tooltip
+          title={horario.dica || ""}
+          disableHoverListener={!horario.dica}
+        >
+          <span className="r-sub num ew-filas-hora">{horario.texto}</span>
+        </Tooltip>
+        <button
+          type="button"
+          className="r-ib"
+          aria-label={t("editar")}
+          onClick={() => handleEditQueue(queue)}
+        >
+          <Pencil size={16} />
+        </button>
+      </div>
+    );
+  };
 
   return (
-    <MainContainer className="sv-operations sv-screen-queues">
-      <ConfirmationModal
-        title={
-          selectedQueue &&
-          `${i18n.t("queues.confirmationModal.deleteTitle")} ${
-            selectedQueue.name
-          }?`
-        }
-        open={confirmModalOpen}
-        onClose={handleCloseConfirmationModal}
-        onConfirm={() => handleDeleteQueue(selectedQueue.id)}
-      >
-        {i18n.t("queues.confirmationModal.deleteMessage")}
-      </ConfirmationModal>
+    <div className="r-page sv-operations sv-screen-queues">
       <QueueModal
         open={queueModalOpen}
         onClose={handleCloseQueueModal}
         queueId={selectedQueue?.id}
       />
-      <MainHeader>
-        <StardewEmblem item="chest" />
-        <Title>{i18n.t("queues.title")}</Title>
-        <MainHeaderButtonsWrapper>
-          <Button
-            variant="contained"
-            color="primary"
+
+      <header className="r-head">
+        <div>
+          <StardewEmblem item="chest" />
+          <h1 className="r-title">{t("titulo")}</h1>
+          <p className="r-lead">{t("lead")}</p>
+        </div>
+        <div className="r-actions">
+          <button
+            type="button"
+            className="r-btn pri"
             onClick={handleOpenQueueModal}
           >
-            {i18n.t("queues.buttons.add")}
-          </Button>
-        </MainHeaderButtonsWrapper>
-      </MainHeader>
-      <Paper className={classes.mainPaper} variant="outlined">
-        <div className={classes.hint}>{i18n.t("queues.dragHint")}</div>
+            <Plus size={16} />
+            {t("nova")}
+          </button>
+        </div>
+      </header>
+      <AbasSecao naPagina />
 
-        {loading && (
-          <div className={classes.loading}>
-            <CircularProgress size={28} />
+      <div className="r-cols">
+        <section className="ew-filas-sec">
+          {loading && (
+            <div className="ew-filas-carga">
+              <CircularProgress size={28} />
+            </div>
+          )}
+          {!loading && queues.length === 0 && (
+            <div className="ew-filas-vazio">{t("vazio")}</div>
+          )}
+          <div className="r-list div">{queues.map(renderLinha)}</div>
+
+          <div className="r-set ew-filas-set">
+            <div>
+              <b>{t("fallback.titulo")}</b>
+              <p>{t("fallback.texto")}</p>
+            </div>
+            <Tooltip title={t("fallback.motivo")}>
+              <span>
+                <button
+                  type="button"
+                  className="r-sw ew-filas-sw"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label={t("fallback.rotulo")}
+                  disabled
+                />
+              </span>
+            </Tooltip>
+          </div>
+          <div className="r-set">
+            <div>
+              <b>{t("ausencia.titulo")}</b>
+              <p>{t("ausencia.texto")}</p>
+            </div>
+            <Tooltip title={queues.length ? "" : t("ausencia.semFila")}>
+              <span>
+                <button
+                  type="button"
+                  className="r-btn sm"
+                  onClick={abrirAusencia}
+                  disabled={!queues.length}
+                >
+                  {t("ausencia.botao")}
+                </button>
+              </span>
+            </Tooltip>
+          </div>
+        </section>
+
+        <aside className="ew-filas-aside">
+          <h2 className="r-h3">{t("previa.titulo")}</h2>
+          <div className="r-phone">
+            <div className="r-msg me ew-filas-msg">{t("previa.cliente")}</div>
+            <div className="r-msg ew-filas-msg">
+              {saudacao || (
+                <span className="ew-filas-apagado">
+                  {t("previa.semSaudacao")}
+                </span>
+              )}
+            </div>
+            <div className="r-msg ew-filas-msg ew-filas-menu">
+              {queues.map((queue, index) => (
+                <span key={queue.id}>
+                  <b>{index + 1}</b> {queue.name}
+                </span>
+              ))}
+            </div>
+            <span className="r-msg-meta">{t("previa.responda")}</span>
+          </div>
+        </aside>
+      </div>
+
+      <div className="ew-filas-live" aria-live="polite">
+        {announcement}
+      </div>
+
+      <JanelaContatos
+        aberta={ausenciaAberta}
+        aoFechar={() => setAusenciaAberta(false)}
+        titulo={t("ausencia.titulo")}
+        lead={t("ausencia.texto")}
+        okTxt={t("ausencia.salvar")}
+        okDesabilitado={!ausenciaFilaId}
+        ocupado={ausenciaSalvando}
+        aoConfirmar={salvarAusencia}
+        cancelarTxt={t("cancelar")}
+      >
+        {queues.length > 1 && (
+          <label className="r-field" style={{ flex: "1 1 100%" }}>
+            {t("ausencia.fila")}
+            <select
+              className="r-sel"
+              value={ausenciaFilaId}
+              onChange={e => trocarFilaAusencia(Number(e.target.value))}
+            >
+              {queues.map(queue => (
+                <option key={queue.id} value={queue.id}>
+                  {queue.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="r-field" style={{ flex: "1 1 100%" }}>
+          {t("ausencia.mensagem")}
+          <textarea
+            className="r-ta"
+            rows={3}
+            value={ausenciaTexto}
+            onChange={e => setAusenciaTexto(e.target.value)}
+          />
+        </label>
+        <div className="r-f" style={{ flex: "1 1 100%" }}>
+          <span className="r-sp">
+            <span className="ew-filas-chave">{t("ausencia.guardar")}</span>
+            <span className="r-hint">{t("ausencia.guardarDica")}</span>
+          </span>
+          <button
+            type="button"
+            className={"r-sw" + (guardarNaFila ? " on" : "")}
+            role="switch"
+            aria-checked={guardarNaFila}
+            aria-label={t("ausencia.guardar")}
+            onClick={() => setGuardarNaFila(v => !v)}
+          />
+        </div>
+        {!schedulesPorFila && (
+          <div className="r-note" style={{ flex: "1 1 100%" }}>
+            <Info size={16} aria-hidden="true" className="ew-filas-nota-ic" />
+            <span>{t("ausencia.avisoHorario")}</span>
           </div>
         )}
-
-        {!loading && queues.length === 0 && (
-          <div className={classes.empty}>{i18n.t("queues.empty")}</div>
+        {temOficial && (
+          <div className="r-note" style={{ flex: "1 1 100%" }}>
+            <Info size={16} aria-hidden="true" className="ew-filas-nota-ic" />
+            <span>{t("ausencia.avisoOficial")}</span>
+          </div>
         )}
-
-        <div className={classes.list} ref={listRef}>
-          {queues.map(renderCard)}
-        </div>
-
-        <div style={{ position: "absolute", left: -9999 }} aria-live="polite">
-          {announcement}
-        </div>
-      </Paper>
-    </MainContainer>
+      </JanelaContatos>
+    </div>
   );
 };
 
