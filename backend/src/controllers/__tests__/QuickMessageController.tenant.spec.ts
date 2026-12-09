@@ -28,6 +28,7 @@ jest.mock("../../services/QuickMessageService/FindService", () => ({
 describe("quick messages: isolated tenant guards without database", () => {
   const destroy = jest.fn();
   const emit = jest.fn();
+  const to = jest.fn();
   const request = () =>
     ({
       params: { id: "42" },
@@ -42,7 +43,8 @@ describe("quick messages: isolated tenant guards without database", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    (getIO as jest.Mock).mockReturnValue({ emit });
+    to.mockReturnValue({ emit });
+    (getIO as jest.Mock).mockReturnValue({ to });
   });
 
   it("denies reading another company's record and sends no body/event", async () => {
@@ -102,6 +104,7 @@ describe("quick messages: isolated tenant guards without database", () => {
       where: { id: "42", companyId: 7 }
     });
     expect(destroy).toHaveBeenCalledTimes(1);
+    expect(to).toHaveBeenCalledWith("company-7-mainchannel");
     expect(emit).toHaveBeenCalledWith("company-7-quickmessage", {
       action: "delete",
       id: "42"
