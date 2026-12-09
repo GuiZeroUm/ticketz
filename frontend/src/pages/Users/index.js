@@ -1,43 +1,31 @@
-import StardewEmblem from "../../components/StardewEmblem";
 import React, { useState, useEffect, useReducer, useContext } from "react";
 import { toast } from "react-toastify";
 
-import { makeStyles } from "@material-ui/core/styles";
-import Paper from "@material-ui/core/Paper";
-import Button from "@material-ui/core/Button";
-import Table from "@material-ui/core/Table";
-import TableBody from "@material-ui/core/TableBody";
-import TableCell from "@material-ui/core/TableCell";
-import TableHead from "@material-ui/core/TableHead";
-import TableRow from "@material-ui/core/TableRow";
-import IconButton from "@material-ui/core/IconButton";
-import SearchIcon from "@material-ui/icons/Search";
-import TextField from "@material-ui/core/TextField";
-import InputAdornment from "@material-ui/core/InputAdornment";
-import FormControl from "@material-ui/core/FormControl";
-import InputLabel from "@material-ui/core/InputLabel";
+import Menu from "@material-ui/core/Menu";
 import MenuItem from "@material-ui/core/MenuItem";
-import Select from "@material-ui/core/Select";
-import Chip from "@material-ui/core/Chip";
-
-import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
-import EditIcon from "@material-ui/icons/Edit";
-
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
-import Title from "../../components/Title";
+import Tooltip from "@material-ui/core/Tooltip";
+import {
+  Search,
+  UserPlus,
+  Pencil,
+  Ellipsis,
+  KeyRound,
+  Mail,
+  Pause,
+  Trash2
+} from "lucide-react";
 
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
-import TableRowSkeleton from "../../components/TableRowSkeleton";
-import AvatarUsuario from "../../components/AvatarUsuario";
-import UserModal from "../../components/UserModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
+import UserModal from "../../components/UserModal";
 import toastError from "../../errors/toastError";
+import { urlFotoUsuario } from "../../helpers/urlFotoUsuario";
+import { getInitials } from "../../helpers/getInitials";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { AuthContext } from "../../context/Auth/AuthContext";
-import { filterUsersByQueue, groupUsersByProfile } from "./usersView";
+import { filterUsersByQueue } from "./usersView";
+import "./membros.css";
 
 const reducer = (state, action) => {
   if (action.type === "LOAD_USERS") {
@@ -83,48 +71,29 @@ const reducer = (state, action) => {
   }
 };
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
-  },
-  queueFilter: {
-    minWidth: 190
-  },
-  profileHeader: {
-    backgroundColor: theme.palette.action.hover,
-    "& td": {
-      borderBottom: `1px solid ${theme.palette.divider}`,
-      color: theme.palette.text.secondary,
-      fontWeight: 700,
-      letterSpacing: 0.3
-    }
-  },
-  profileHeaderContent: {
-    display: "flex",
-    alignItems: "center",
-    gap: theme.spacing(1)
-  },
-  queueList: {
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: theme.spacing(0.5)
-  },
-  queueChip: {
-    maxWidth: 180
-  },
-  emptyCell: {
-    padding: theme.spacing(5),
-    color: theme.palette.text.secondary
-  }
-}));
+const t = (key, options) => i18n.t(`rebrand.usuarios.${key}`, options);
+
+const MANAGEMENT = ["admin", "supervisor"];
+const FILTERS = [
+  { id: "all", label: "filtroTodos" },
+  { id: "management", label: "filtroGestao" },
+  { id: "agents", label: "filtroAtendentes" }
+];
+
+const matchesRole = (user, filter) => {
+  const isManagement = MANAGEMENT.includes(user.profile || "user");
+  if (filter === "management") return isManagement;
+  if (filter === "agents") return !isManagement;
+  return true;
+};
+
+const Disabled = ({ reason, children }) => (
+  <Tooltip title={reason} arrow>
+    <span className="usr-disabled">{children}</span>
+  </Tooltip>
+);
 
 const Users = () => {
-  const classes = useStyles();
-
   const [loading, setLoading] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -134,11 +103,14 @@ const Users = () => {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [searchParam, setSearchParam] = useState("");
   const [selectedQueueId, setSelectedQueueId] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [menu, setMenu] = useState({ anchor: null, user: null });
   const [queues, setQueues] = useState([]);
   const [users, dispatch] = useReducer(reducer, []);
 
   const socketManager = useContext(SocketContext);
   const { user: loggedInUser } = useContext(AuthContext);
+  const isAdmin = loggedInUser.profile === "admin";
 
   useEffect(() => {
     const fetchQueues = async () => {
@@ -209,10 +181,6 @@ const Users = () => {
     setUserModalOpen(false);
   };
 
-  const handleSearch = event => {
-    setSearchParam(event.target.value.toLowerCase());
-  };
-
   const handleEditUser = user => {
     setSelectedUser(user);
     setUserModalOpen(true);
@@ -230,31 +198,51 @@ const Users = () => {
     setPageNumber(1);
   };
 
-  const loadMore = () => {
-    setPageNumber(prevState => prevState + 1);
-  };
-
   const handleScroll = e => {
     if (!hasMore || loading) return;
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
     if (scrollHeight - (scrollTop + 100) < clientHeight) {
-      loadMore();
+      setPageNumber(prevState => prevState + 1);
     }
   };
 
-  const visibleUsers = filterUsersByQueue(users, selectedQueueId);
-  const profileGroups = groupUsersByProfile(visibleUsers);
+  const closeMenu = () => setMenu({ anchor: null, user: null });
 
-  const profileLabel = profile =>
-    i18n.t(`users.profiles.${profile}`, { defaultValue: profile });
+  const visibleUsers = filterUsersByQueue(users, selectedQueueId).filter(user =>
+    matchesRole(user, roleFilter)
+  );
 
-  const groupLabel = profile =>
-    i18n.t(`users.groups.${profile}`, {
-      defaultValue: profileLabel(profile)
+  const limit = loggedInUser.company?.plan?.users;
+  const used = users.length;
+  const hasLimit = Number.isFinite(Number(limit)) && Number(limit) > 0;
+  const percent = hasLimit ? Math.min(100, (used / Number(limit)) * 100) : 0;
+  const filterIndex = Math.max(
+    0,
+    FILTERS.findIndex(f => f.id === roleFilter)
+  );
+
+  const roleLabel = profile =>
+    t(`papeis.${profile || "user"}`, {
+      defaultValue: i18n.t(`users.profiles.${profile || "user"}`, {
+        defaultValue: profile
+      })
     });
 
+  const renderAvatar = user => {
+    const photo = urlFotoUsuario(user.profilePicUrl);
+    return (
+      <span className={`r-av av-${(Number(user.id) % 7) + 1} usr-av`}>
+        {photo ? (
+          <img src={photo} alt="" className="usr-av-img" />
+        ) : (
+          getInitials(user.name)
+        )}
+      </span>
+    );
+  };
+
   return (
-    <MainContainer className="sv-operations sv-screen-users">
+    <div className="r-page">
       <ConfirmationModal
         title={
           deletingUser &&
@@ -274,175 +262,234 @@ const Users = () => {
         aria-labelledby="form-dialog-title"
         userId={selectedUser && selectedUser.id}
       />
-      <MainHeader>
-        <StardewEmblem item="villager" />
-        <Title>{i18n.t("users.title")}</Title>
-        <MainHeaderButtonsWrapper>
-          <TextField
-            placeholder={i18n.t("contacts.searchPlaceholder")}
-            type="search"
-            value={searchParam}
-            onChange={handleSearch}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon style={{ color: "gray" }} />
-                </InputAdornment>
-              )
-            }}
-          />
-          <FormControl
-            variant="outlined"
-            margin="dense"
-            className={classes.queueFilter}
-          >
-            <InputLabel id="users-queue-filter-label">
-              {i18n.t("users.filters.queue")}
-            </InputLabel>
-            <Select
-              labelId="users-queue-filter-label"
-              id="users-queue-filter"
-              value={selectedQueueId}
-              onChange={event => setSelectedQueueId(event.target.value)}
-              label={i18n.t("users.filters.queue")}
-            >
-              <MenuItem value="">
-                <em>{i18n.t("users.filters.allQueues")}</em>
-              </MenuItem>
-              {queues.map(queue => (
-                <MenuItem key={queue.id} value={queue.id}>
-                  {queue.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          {loggedInUser.profile === "admin" && (
-            <Button
-              variant="contained"
-              color="primary"
+      <header className="r-head">
+        <div>
+          <h1 className="r-title">{t("titulo")}</h1>
+          <p className="r-lead">
+            {hasLimit
+              ? t("resumo", { used, limit })
+              : t("resumoSemLimite", { used })}
+          </p>
+        </div>
+        <div className="r-actions">
+          {isAdmin && (
+            <button
+              type="button"
+              className="r-btn pri"
               onClick={handleOpenUserModal}
             >
-              {i18n.t("users.buttons.add")}
-            </Button>
+              <UserPlus size={16} />
+              {t("convidar")}
+            </button>
           )}
-        </MainHeaderButtonsWrapper>
-      </MainHeader>
-      <Paper
-        className={classes.mainPaper}
-        variant="outlined"
-        onScroll={handleScroll}
-      >
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell align="center">ID</TableCell>
-              <TableCell align="center">{i18n.t("users.table.name")}</TableCell>
-              <TableCell align="center">
-                {i18n.t("users.table.email")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("users.table.profile")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("users.table.queues")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("users.table.actions")}
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {profileGroups.map(group => (
-              <React.Fragment key={group.profile}>
-                <TableRow
-                  className={`${classes.profileHeader} sv-villager-group`}
-                >
-                  <TableCell colSpan={6}>
-                    <div className={classes.profileHeaderContent}>
-                      <span>{groupLabel(group.profile)}</span>
-                      <Chip size="small" label={group.users.length} />
-                    </div>
-                  </TableCell>
-                </TableRow>
-                {group.users.map(user => (
-                  <TableRow key={user.id}>
-                    <TableCell align="center">{user.id}</TableCell>
-                    <TableCell>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12
-                        }}
-                      >
-                        <AvatarUsuario usuario={user} preview />
-                        <strong>{user.name}</strong>
-                      </div>
-                    </TableCell>
-                    <TableCell align="center">{user.email}</TableCell>
-                    <TableCell align="center">
-                      {profileLabel(user.profile || "user")}
-                    </TableCell>
-                    <TableCell align="center">
-                      {user.queues?.length ? (
-                        <div className={classes.queueList}>
-                          {user.queues.map(queue => (
-                            <Chip
-                              key={queue.id}
-                              size="small"
-                              variant="outlined"
-                              label={queue.name}
-                              className={classes.queueChip}
-                              style={{ borderColor: queue.color }}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        i18n.t("users.table.noQueues")
-                      )}
-                    </TableCell>
-                    <TableCell align="center">
-                      {loggedInUser.profile === "admin" && (
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditUser(user)}
-                        >
-                          <EditIcon />
-                        </IconButton>
-                      )}
+        </div>
+      </header>
 
-                      {loggedInUser.profile === "admin" && (
-                        <IconButton
-                          size="small"
-                          onClick={e => {
-                            setConfirmModalOpen(true);
-                            setDeletingUser(user);
-                          }}
-                        >
-                          <DeleteOutlineIcon />
-                        </IconButton>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </React.Fragment>
+      <div className="r-toolbar">
+        <label className="r-search usr-search">
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder={t("buscar")}
+            aria-label={t("buscar")}
+            value={searchParam}
+            onChange={e => setSearchParam(e.target.value.toLowerCase())}
+          />
+        </label>
+        <div
+          className="r-seg"
+          style={{ "--n": FILTERS.length, "--i": filterIndex }}
+          aria-label={t("papel")}
+        >
+          <span className="r-seg-ind" />
+          {FILTERS.map(f => (
+            <button
+              key={f.id}
+              type="button"
+              className={f.id === roleFilter ? "on" : ""}
+              onClick={() => setRoleFilter(f.id)}
+            >
+              {t(f.label)}
+            </button>
+          ))}
+        </div>
+        <select
+          className="r-sel usr-queue"
+          aria-label={t("fila")}
+          value={selectedQueueId}
+          onChange={e => setSelectedQueueId(e.target.value)}
+        >
+          <option value="">{t("todasFilas")}</option>
+          {queues.map(queue => (
+            <option key={queue.id} value={queue.id}>
+              {queue.name}
+            </option>
+          ))}
+        </select>
+        <span className="r-sp" />
+        <div className="usr-seats">
+          <div
+            className="r-f r-sub usr-seats-row"
+            title={hasLimit ? undefined : t("lugaresSemLimite")}
+          >
+            <span>{t("lugares")}</span>
+            <span className="num">
+              {hasLimit ? t("lugaresDe", { used, limit }) : used}
+            </span>
+          </div>
+          <div className="r-meter usr-meter">
+            <i style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="r-scroll usr-scroll" onScroll={handleScroll}>
+        <table className="r-table">
+          <thead>
+            <tr>
+              <th>{t("pessoa")}</th>
+              <th>{t("papel")}</th>
+              <th>{t("filas")}</th>
+              <th title={t("ultimaAtividadeMotivo")}>{t("ultimaAtividade")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {visibleUsers.map(user => (
+              <tr key={user.id}>
+                <td>
+                  <span className="r-who">
+                    {renderAvatar(user)}
+                    <span>
+                      <b>{user.name}</b>
+                      <small>{user.email}</small>
+                    </span>
+                  </span>
+                </td>
+                <td>
+                  <span
+                    className={`r-badge${
+                      user.profile === "admin" ? " acc" : ""
+                    }`}
+                  >
+                    {roleLabel(user.profile)}
+                  </span>
+                </td>
+                <td>
+                  {user.queues?.length ? (
+                    <span className="r-f usr-queues">
+                      {user.queues.map(queue => (
+                        <span key={queue.id} className="r-tag">
+                          <i style={{ background: queue.color }} />
+                          {queue.name}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="dim">
+                      {i18n.t("users.table.noQueues")}
+                    </span>
+                  )}
+                </td>
+                <td className="dim" title={t("ultimaAtividadeMotivo")}>
+                  —
+                </td>
+                <td className="act">
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        className="r-ib"
+                        aria-label={t("editar")}
+                        onClick={() => handleEditUser(user)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="r-ib"
+                        aria-label={t("maisAcoes")}
+                        onClick={e =>
+                          setMenu({ anchor: e.currentTarget, user })
+                        }
+                      >
+                        <Ellipsis size={16} />
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
             ))}
-            {!loading && profileGroups.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  align="center"
-                  className={classes.emptyCell}
-                >
+            {!loading && visibleUsers.length === 0 && (
+              <tr>
+                <td colSpan={5} className="dim usr-empty">
                   {i18n.t("users.empty")}
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             )}
-            {loading && <TableRowSkeleton columns={6} />}
-          </TableBody>
-        </Table>
-      </Paper>
-    </MainContainer>
+          </tbody>
+        </table>
+        {hasMore && !loading && (
+          <div className="usr-more">
+            <button
+              type="button"
+              className="r-btn ghost sm"
+              onClick={() => setPageNumber(prev => prev + 1)}
+            >
+              {t("carregarMais")}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <Menu
+        anchorEl={menu.anchor}
+        open={Boolean(menu.anchor)}
+        onClose={closeMenu}
+        getContentAnchorEl={null}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleEditUser(menu.user);
+            closeMenu();
+          }}
+        >
+          <Pencil size={16} className="usr-mi-ic" />
+          {t("editarPapel")}
+        </MenuItem>
+        <Disabled reason={t("enviarSenhaMotivo")}>
+          <MenuItem disabled>
+            <KeyRound size={16} className="usr-mi-ic" />
+            {t("enviarSenha")}
+          </MenuItem>
+        </Disabled>
+        <Disabled reason={t("enviarSenhaMotivo")}>
+          <MenuItem disabled>
+            <Mail size={16} className="usr-mi-ic" />
+            {t("reenviarConvite")}
+          </MenuItem>
+        </Disabled>
+        <Disabled reason={t("desativarMotivo")}>
+          <MenuItem disabled>
+            <Pause size={16} className="usr-mi-ic" />
+            {t("desativar")}
+          </MenuItem>
+        </Disabled>
+        <MenuItem
+          className="usr-mi-danger"
+          onClick={() => {
+            setDeletingUser(menu.user);
+            setConfirmModalOpen(true);
+            closeMenu();
+          }}
+        >
+          <Trash2 size={16} className="usr-mi-ic" />
+          {t("excluir")}
+        </MenuItem>
+      </Menu>
+    </div>
   );
 };
 
