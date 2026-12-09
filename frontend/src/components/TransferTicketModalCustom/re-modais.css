@@ -35,6 +35,9 @@
 .re-modal .re-qr-wait{width:184px;height:184px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px}
 .re-modal .r-meter>i.re-meter-run{animation:none;transition:width 1s linear}
 
+/* avatar do contato: cor da marca da empresa (accent-wash / accent) */
+.re-modal .r-av.re-av-brand{background:var(--accent-wash);color:var(--accent)}
+
 /* tags do contato (chips do design: etiqueta + ponto de cor) */
 .re-modal .re-tagbtn{border:0;height:28px}
 
