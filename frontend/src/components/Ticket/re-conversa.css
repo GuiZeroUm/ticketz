@@ -214,6 +214,55 @@ html:not([data-theme="stardew"])
   font-size: 14px;
 }
 
+/* Responder e menu da bolha enviada: --on-accent a 85% sobre a primaria, 100% no hover/foco */
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"],
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"] {
+  color: var(--on-accent);
+  opacity: 0.85;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]:hover
+  [id^="messageReplyButton"],
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"]:hover,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"].Mui-focusVisible,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"]:hover,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"].Mui-focusVisible {
+  opacity: 1;
+}
+
 /* Mencao e links legiveis nas duas bolhas */
 html:not([data-theme="stardew"])
   .re
