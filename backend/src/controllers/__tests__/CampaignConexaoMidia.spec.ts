@@ -158,6 +158,65 @@ describe("CampaignController - conexão da empresa", () => {
     expect(record.update.mock.calls[0][0].companyId).toBe(3);
   });
 
+  it("update sem whatsappId recusa conexão gravada fora do escopo da empresa", async () => {
+    record.whatsappId = 77;
+    findOne.mockResolvedValue(null);
+
+    const res = await request(app)
+      .put("/campaigns/10")
+      .send({ name: "Campanha", status: "INATIVA" })
+      .expect(404);
+
+    expect(res.body.error).toBe("ERR_NO_WAPP_FOUND");
+    expect(findOne).toHaveBeenCalledTimes(1);
+    expect(findOne.mock.calls[0][0].where).toEqual({ id: 77, companyId: 3 });
+    expect(record.update).not.toHaveBeenCalled();
+  });
+
+  it("update sem whatsappId aceita conexão gravada da própria empresa", async () => {
+    record.whatsappId = 5;
+    findOne.mockResolvedValue({ id: 5, apiMode: "baileys" });
+
+    await request(app)
+      .put("/campaigns/10")
+      .send({ name: "Campanha", status: "INATIVA" })
+      .expect(200);
+
+    expect(findOne.mock.calls[0][0].where).toEqual({ id: 5, companyId: 3 });
+    expect(record.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("update com whatsappId da própria empresa substitui conexão gravada de fora", async () => {
+    record.whatsappId = 77;
+    findOne.mockImplementation(async ({ where }) =>
+      where.id === 5 && where.companyId === 3
+        ? { id: 5, apiMode: "baileys" }
+        : null
+    );
+
+    await request(app)
+      .put("/campaigns/10")
+      .send({ name: "Campanha", status: "INATIVA", whatsappId: 5 })
+      .expect(200);
+
+    expect(findOne).toHaveBeenCalledTimes(1);
+    expect(findOne.mock.calls[0][0].where).toEqual({ id: 5, companyId: 3 });
+    expect(record.update.mock.calls[0][0].whatsappId).toBe(5);
+  });
+
+  it("update com whatsappId null limpa a conexão sem conferir a gravada", async () => {
+    record.whatsappId = 77;
+    findOne.mockResolvedValue(null);
+
+    await request(app)
+      .put("/campaigns/10")
+      .send({ name: "Campanha", status: "INATIVA", whatsappId: null })
+      .expect(200);
+
+    expect(findOne).not.toHaveBeenCalled();
+    expect(record.update.mock.calls[0][0].whatsappId).toBeNull();
+  });
+
   it("store aceita conexão da própria empresa", async () => {
     findOne.mockResolvedValue({ id: 5, apiMode: "baileys" });
 
@@ -186,8 +245,8 @@ describe("CampaignController - conexão da empresa", () => {
 
 describe("CampaignController - mídia vinda do corpo", () => {
   const values = [
-    "../../etc/passwd",
-    "/etc/passwd",
+    "../../outro/arquivo.txt",
+    "/tmp/arquivo-fora.txt",
     "sub/dir/arquivo.png",
     VALID_MEDIA
   ];
@@ -247,7 +306,7 @@ describe("CampaignController.deleteMedia", () => {
     unlinkSpy.mockRestore();
   });
 
-  it.each(["../x", "/etc/hosts", `sub/${VALID_MEDIA}`, ".."])(
+  it.each(["../x", "/tmp/arquivo-fora.txt", `sub/${VALID_MEDIA}`, ".."])(
     "não remove arquivo com mediaPath fora do formato (%s) e limpa o registro",
     async mediaPath => {
       const record = makeRecord({ mediaPath, mediaName: "x.png" });
