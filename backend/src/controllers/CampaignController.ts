@@ -3,7 +3,6 @@ import { Request, Response } from "express";
 import { getIO } from "../libs/socket";
 import { head } from "lodash";
 import fs from "fs";
-import path from "path";
 
 import ListService from "../services/CampaignService/ListService";
 import CreateService from "../services/CampaignService/CreateService";
@@ -15,6 +14,7 @@ import FindService from "../services/CampaignService/FindService";
 import Campaign from "../models/Campaign";
 
 import AppError from "../errors/AppError";
+import resolveCampaignMediaFile from "../services/CampaignService/resolveCampaignMediaFile";
 import { CancelService } from "../services/CampaignService/CancelService";
 import { RestartService } from "../services/CampaignService/RestartService";
 
@@ -110,7 +110,8 @@ export const update = async (
 
   const record = await UpdateService({
     ...data,
-    id: parseInt(id, 10)
+    id: parseInt(id, 10),
+    companyId
   });
 
   const io = getIO();
@@ -205,9 +206,9 @@ export const deleteMedia = async (
 
   try {
     const campaign = await Campaign.findByPk(id);
-    const filePath = path.resolve("public", campaign.mediaPath);
-    const fileExists = fs.existsSync(filePath);
-    if (fileExists) {
+    // nome fora do formato do upload: só limpa o registro
+    const filePath = resolveCampaignMediaFile(campaign.mediaPath);
+    if (filePath && fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
 
