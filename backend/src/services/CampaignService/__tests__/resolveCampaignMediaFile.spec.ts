@@ -19,8 +19,8 @@ describe("resolveCampaignMediaFile", () => {
 
   it.each([
     `../1700000000000-${UUID}.png`,
-    "../../etc/passwd",
-    "/etc/passwd",
+    "../../outro/arquivo.txt",
+    "/tmp/arquivo-fora.txt",
     `/tmp/1700000000000-${UUID}.png`,
     `sub/1700000000000-${UUID}.png`,
     `sub\\1700000000000-${UUID}.png`,

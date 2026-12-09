@@ -13,7 +13,7 @@ interface Data {
   scheduledAt: Date;
   companyId: number;
   contactListId: number;
-  whatsappId?: number;
+  whatsappId?: number | null;
   message1?: string;
   message2?: string;
   message3?: string;
@@ -44,9 +44,16 @@ const UpdateService = async (data: Data): Promise<Campaign> => {
     );
   }
 
+  // Sem whatsappId no corpo, confere a conexão já gravada; whatsappId: null
+  // no corpo limpa a conexão e não precisa de conferência.
+  const connectionId =
+    data.whatsappId === null
+      ? undefined
+      : (data.whatsappId ?? record.whatsappId);
+
   await assertCampaignConnection({
-    whatsappId: data.whatsappId,
-    companyId: data.companyId
+    whatsappId: connectionId,
+    companyId: data.companyId ?? record.companyId
   });
 
   if (data.scheduledAt != null && data.status === "INATIVA") {
