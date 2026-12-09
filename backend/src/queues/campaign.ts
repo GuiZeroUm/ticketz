@@ -2,7 +2,6 @@ import Queue from "bull";
 import moment from "moment";
 import { QueryTypes } from "sequelize";
 import { isEmpty, isNil, isArray } from "lodash";
-import path from "path";
 import { AnyMessageContent } from "libzapitu-rf";
 import Campaign from "../models/Campaign";
 import ContactList from "../models/ContactList";
@@ -14,6 +13,7 @@ import { getMessageFileOptions } from "../services/WbotServices/SendWhatsAppMedi
 import { getIO } from "../libs/socket";
 import ShowService from "../services/CampaignService/ShowService";
 import { CancelService } from "../services/CampaignService/CancelService";
+import resolveCampaignMediaFile from "../services/CampaignService/resolveCampaignMediaFile";
 import sequelize from "../database";
 import { logger } from "../utils/logger";
 import { randomValue } from "../helpers/randomValue";
@@ -243,7 +243,7 @@ function getProcessedMessage(msg: string, variables: any[], contact: any) {
 }
 
 async function verifyAndFinalizeCampaign(campaign: Campaign) {
-  const data = await ShowService(campaign.id);
+  const data = await ShowService(campaign.id, campaign.companyId);
 
   if (data.valids === data.delivered) {
     await campaign.update({ status: "FINALIZADA", completedAt: moment() });
@@ -395,7 +395,7 @@ async function sendCampaignMessage(
   }
 }
 
-async function handleDispatchCampaign(job) {
+export async function handleDispatchCampaign(job) {
   try {
     const { data } = job;
     const { campaignShippingId, campaignId }: DispatchCampaignData = data;
@@ -408,6 +408,22 @@ async function handleDispatchCampaign(job) {
       return;
     }
 
+    // a conexão gravada precisa ser da empresa da campanha
+    const connection = campaign.whatsappId
+      ? await Whatsapp.findOne({
+          where: { id: campaign.whatsappId, companyId: campaign.companyId },
+          attributes: ["id"]
+        })
+      : null;
+
+    if (!connection) {
+      logger.warn(
+        { campaignId, campaignShippingId },
+        "disparo de campanha ignorado: conexão fora do escopo da empresa da campanha"
+      );
+      return;
+    }
+
     if (campaign.whatsapp?.apiMode === "official") {
       // Antes so pulava o disparo: a campanha ficava EM_ANDAMENTO para sempre,
       // com zero envios e sem nada na tela dizendo por que. Cancelar deixa o
@@ -416,7 +432,7 @@ async function handleDispatchCampaign(job) {
         { campaignId, campaignShippingId },
         "Campaign cancelled: official Meta connections require approved templates"
       );
-      await CancelService(campaign.id);
+      await CancelService(campaign.id, campaign.companyId);
       return;
     }
 
@@ -448,13 +464,28 @@ async function handleDispatchCampaign(job) {
         text: campaignShipping.message
       });
       if (campaign.mediaPath) {
-        const filePath = path.resolve("public", campaign.mediaPath);
-        const content = await getMessageFileOptions(
-          campaign.mediaName,
-          filePath
-        );
-        if (Object.keys(content).length) {
-          await sendCampaignMessage(campaign.whatsappId, wbot, chatId, content);
+        const filePath = resolveCampaignMediaFile(campaign.mediaPath);
+        if (!filePath) {
+          logger.warn(
+            {
+              campaignId,
+              mediaPath: String(campaign.mediaPath).slice(0, 80)
+            },
+            "mídia da campanha ignorada: caminho inválido"
+          );
+        } else {
+          const content = await getMessageFileOptions(
+            campaign.mediaName,
+            filePath
+          );
+          if (Object.keys(content).length) {
+            await sendCampaignMessage(
+              campaign.whatsappId,
+              wbot,
+              chatId,
+              content
+            );
+          }
         }
       }
       await campaignShipping.update({ deliveredAt: moment() });

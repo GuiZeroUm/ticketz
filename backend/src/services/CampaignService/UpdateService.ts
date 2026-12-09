@@ -1,8 +1,10 @@
+import { omit } from "lodash";
 import AppError from "../../errors/AppError";
 import Campaign from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
+import assertCampaignContactList from "./assertCampaignContactList";
 
 interface Data {
   id: number;
@@ -12,7 +14,7 @@ interface Data {
   scheduledAt: Date;
   companyId: number;
   contactListId: number;
-  whatsappId?: number;
+  whatsappId?: number | null;
   message1?: string;
   message2?: string;
   message3?: string;
@@ -23,16 +25,20 @@ interface Data {
   confirmationMessage3?: string;
   confirmationMessage4?: string;
   confirmationMessage5?: string;
+  mediaPath?: string;
+  mediaName?: string;
 }
 
 const UpdateService = async (data: Data): Promise<Campaign> => {
-  const { id } = data;
+  const { id, companyId } = data;
 
-  const record = await Campaign.findByPk(id);
+  const record = await Campaign.findOne({ where: { id, companyId } });
 
   if (!record) {
     throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
   }
+
+  await assertCampaignContactList(data);
 
   if (["INATIVA", "PROGRAMADA", "CANCELADA"].indexOf(data.status) === -1) {
     throw new AppError(
@@ -41,16 +47,26 @@ const UpdateService = async (data: Data): Promise<Campaign> => {
     );
   }
 
+  // Sem whatsappId no corpo, confere a conexão já gravada; whatsappId: null
+  // no corpo limpa a conexão e não precisa de conferência.
+  const connectionId =
+    data.whatsappId === null
+      ? undefined
+      : (data.whatsappId ?? record.whatsappId);
+
   await assertCampaignConnection({
-    whatsappId: data.whatsappId,
-    companyId: data.companyId
+    whatsappId: connectionId,
+    companyId: data.companyId ?? record.companyId
   });
 
   if (data.scheduledAt != null && data.status === "INATIVA") {
     data.status = "PROGRAMADA";
   }
 
-  await record.update(data);
+  // mídia só é definida pelo upload da campanha
+  const fields = omit(data, ["mediaPath", "mediaName"]);
+
+  await record.update(fields);
 
   await record.reload({
     include: [

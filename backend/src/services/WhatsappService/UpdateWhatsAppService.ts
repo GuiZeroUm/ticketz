@@ -63,6 +63,13 @@ const UpdateWhatsAppService = async ({
     throw new AppError((err as Error).message);
   }
 
+  // Localiza e valida o registro na empresa do usuario antes de qualquer escrita.
+  const whatsapp = await ShowWhatsAppService(whatsappId);
+
+  if (!whatsapp || whatsapp.companyId !== companyId) {
+    throw new AppError("ERR_NO_WAPP_FOUND", 404);
+  }
+
   let oldDefaultWhatsapp: Whatsapp | null = null;
 
   if (isDefault) {
@@ -78,12 +85,7 @@ const UpdateWhatsAppService = async ({
     }
   }
 
-  const whatsapp = await ShowWhatsAppService(whatsappId);
-
-  if (!whatsapp) {
-    throw new AppError("ERR_WAPP_NOT_FOUND", 404);
-  }
-
+  // companyId nao e alterado em conexao existente.
   await whatsapp.update({
     name,
     status,
@@ -93,7 +95,6 @@ const UpdateWhatsAppService = async ({
     outOfHoursMessage,
     ratingMessage,
     isDefault,
-    companyId,
     transferMessage,
     language
   });
