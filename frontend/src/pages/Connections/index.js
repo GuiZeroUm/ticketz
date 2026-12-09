@@ -542,7 +542,19 @@ const Connections = () => {
     const visual = visualDoStatus(w.status);
     const numero = formatWhatsappDigits(w.number);
     const filas = w.queues || [];
-    const dica = dicaStatus(w);
+    // Tooltip do status: textos de hoje (connections.toolTips.*) + a antiga
+    // coluna "Última atualização".
+    const dica = [
+      dicaStatus(w),
+      w.updatedAt
+        ? `${i18n.t("connections.table.lastUpdate")}: ${dataCurta(
+            w.updatedAt,
+            idioma
+          )}`
+        : ""
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const status = (
       <span className="r-f" style={{ flex: "1 1 190px", gap: 8 }}>
         <span className={visual.dot} style={{ color: "var(--signal)" }} />
@@ -550,11 +562,7 @@ const Connections = () => {
           <span style={{ display: "block", fontWeight: 500 }}>
             {t(`status.${visual.chave}`)}
           </span>
-          <span
-            className="r-sub"
-            style={{ display: "block", fontSize: 12.5 }}
-            title={w.updatedAt ? dataCurta(w.updatedAt, idioma) : undefined}
-          >
+          <span className="r-sub" style={{ display: "block", fontSize: 12.5 }}>
             {desde(w)}
           </span>
         </span>
@@ -571,7 +579,7 @@ const Connections = () => {
         </span>
         <span style={{ flex: "1.6 1 220px", minWidth: 0 }}>
           <span className="r-f" style={{ gap: 8 }}>
-            <b className="re-conexoes-nome r-trunc">{w.name}</b>
+            <b className="re-conexoes-nome">{w.name}</b>
             {w.isDefault && <span className="r-badge">{t("padrao")}</span>}
           </span>
           <span className="r-sub num" style={{ display: "block" }}>
