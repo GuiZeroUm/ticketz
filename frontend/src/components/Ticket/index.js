@@ -238,6 +238,7 @@ const Ticket = () => {
                       isGroup={ticket.isGroup}
                       markAsRead={true}
                       aoAtualizarMensagens={definirMensagens}
+                      versaoNotas={versaoNotas}
                     ></MessagesList>
                     <CompositorAtendimento
                       key={ticket.id}
