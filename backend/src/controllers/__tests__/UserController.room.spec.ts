@@ -171,7 +171,7 @@ describe("eventos company-X-user", () => {
     (User.findByPk as jest.Mock).mockResolvedValue({ id: 2, companyId: 1 });
   });
 
-  it("evento de usuário não inclui dados de plano no create", async () => {
+  it("evento de usuário envia apenas os campos usados pela tela no create", async () => {
     await request(appFor(1))
       .post("/users")
       .send({ name: "Usuária", email: "u@example.com", profile: "user" })
@@ -190,7 +190,7 @@ describe("eventos company-X-user", () => {
     expect(receivedB).toEqual([]);
   });
 
-  it("evento de usuário não inclui dados de plano no update", async () => {
+  it("evento de usuário envia apenas os campos usados pela tela no update", async () => {
     await request(appFor(1)).put("/users/9").send({ name: "x" }).expect(200);
     await settle();
 

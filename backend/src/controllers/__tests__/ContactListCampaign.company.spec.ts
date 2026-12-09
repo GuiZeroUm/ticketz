@@ -167,7 +167,7 @@ beforeEach(() => {
 });
 
 describe("ContactList por empresa", () => {
-  it("retorna 404 para lista de outra empresa em show", async () => {
+  it("retorna 404 fora do escopo da empresa em show de lista", async () => {
     await request(otherCompany).get("/contact-lists/10").expect(404);
     expect(lastWhere(ContactList.findOne as jest.Mock)).toEqual({
       id: "10",
@@ -175,7 +175,7 @@ describe("ContactList por empresa", () => {
     });
   });
 
-  it("retorna 404 para lista de outra empresa em update", async () => {
+  it("retorna 404 fora do escopo da empresa em update de lista", async () => {
     await request(otherCompany)
       .put("/contact-lists/10")
       .send({ name: "Outra", companyId: OWNER_COMPANY })
@@ -186,7 +186,7 @@ describe("ContactList por empresa", () => {
     expect(listRecord.update).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 para lista de outra empresa em delete", async () => {
+  it("retorna 404 fora do escopo da empresa em delete de lista", async () => {
     await request(otherCompany).delete("/contact-lists/10").expect(404);
     expect(lastWhere(ContactList.findOne as jest.Mock)).toMatchObject({
       companyId: OTHER_COMPANY
@@ -194,7 +194,7 @@ describe("ContactList por empresa", () => {
     expect(listRecord.destroy).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 e não importa em lista de outra empresa", async () => {
+  it("retorna 404 e não importa fora do escopo da empresa na lista", async () => {
     await request(otherCompany).post("/contact-lists/10/upload").expect(404);
     expect(lastWhere(ContactList.findOne as jest.Mock)).toEqual({
       id: 10,
@@ -229,7 +229,7 @@ describe("ContactList por empresa", () => {
 });
 
 describe("ContactListItem por empresa", () => {
-  it("retorna 404 para item de outra empresa em show", async () => {
+  it("retorna 404 fora do escopo da empresa em show de item", async () => {
     await request(otherCompany).get("/contact-list-items/10").expect(404);
     expect(lastWhere(ContactListItem.findOne as jest.Mock)).toEqual({
       id: "10",
@@ -237,7 +237,7 @@ describe("ContactListItem por empresa", () => {
     });
   });
 
-  it("retorna 404 para item de outra empresa em update", async () => {
+  it("retorna 404 fora do escopo da empresa em update de item", async () => {
     await request(otherCompany)
       .put("/contact-list-items/10")
       .send({ name: "Outro", number: "5511", contactListId: 10 })
@@ -248,7 +248,7 @@ describe("ContactListItem por empresa", () => {
     expect(itemRecord.update).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 para item de outra empresa em delete", async () => {
+  it("retorna 404 fora do escopo da empresa em delete de item", async () => {
     await request(otherCompany).delete("/contact-list-items/10").expect(404);
     expect(lastWhere(ContactListItem.findOne as jest.Mock)).toMatchObject({
       companyId: OTHER_COMPANY
@@ -256,7 +256,7 @@ describe("ContactListItem por empresa", () => {
     expect(itemRecord.destroy).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 ao criar item em lista de outra empresa", async () => {
+  it("restringe a criação de item à empresa do usuário", async () => {
     await request(otherCompany)
       .post("/contact-list-items")
       .send({ name: "Novo item", number: "5511", contactListId: 10 })
@@ -268,7 +268,7 @@ describe("ContactListItem por empresa", () => {
     expect(ContactListItem.findOrCreate).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 ao mover item próprio para lista de outra empresa", async () => {
+  it("restringe a lista de destino do item à empresa do usuário", async () => {
     const ownItem = makeRecord({ id: 20, name: "Item B", number: "5511" });
     (ContactListItem.findOne as jest.Mock).mockResolvedValueOnce(ownItem);
     await request(otherCompany)
@@ -299,7 +299,7 @@ describe("ContactListItem por empresa", () => {
 });
 
 describe("Campaign por empresa", () => {
-  it("retorna 404 para campanha de outra empresa em show", async () => {
+  it("retorna 404 fora do escopo da empresa em show de campanha", async () => {
     await request(otherCompany).get("/campaigns/10").expect(404);
     expect(lastWhere(Campaign.findOne as jest.Mock)).toEqual({
       id: "10",
@@ -307,7 +307,7 @@ describe("Campaign por empresa", () => {
     });
   });
 
-  it("retorna 404 para campanha de outra empresa em update", async () => {
+  it("retorna 404 fora do escopo da empresa em update de campanha", async () => {
     await request(otherCompany)
       .put("/campaigns/10")
       .send({ name: "Outra", status: "INATIVA", companyId: OWNER_COMPANY })
@@ -319,7 +319,7 @@ describe("Campaign por empresa", () => {
     expect(campaignRecord.update).not.toHaveBeenCalled();
   });
 
-  it("retorna 404 para campanha de outra empresa em delete", async () => {
+  it("retorna 404 fora do escopo da empresa em delete de campanha", async () => {
     await request(otherCompany).delete("/campaigns/10").expect(404);
     expect(lastWhere(Campaign.findOne as jest.Mock)).toMatchObject({
       companyId: OTHER_COMPANY
@@ -333,7 +333,7 @@ describe("Campaign por empresa", () => {
     ["post", "/campaigns/10/media-upload"],
     ["delete", "/campaigns/10/media-upload"]
   ])(
-    "retorna 404 para campanha de outra empresa em %s %s",
+    "retorna 404 fora do escopo da empresa em %s %s de campanha",
     async (method, url) => {
       await request(otherCompany)[method](url).expect(404);
       expect(lastWhere(Campaign.findOne as jest.Mock)).toMatchObject({
@@ -344,7 +344,7 @@ describe("Campaign por empresa", () => {
     }
   );
 
-  it("retorna 404 ao criar campanha com lista de outra empresa", async () => {
+  it("restringe a lista da campanha à empresa do usuário", async () => {
     await request(otherCompany)
       .post("/campaigns")
       .send({ name: "Campanha B", contactListId: 10 })
