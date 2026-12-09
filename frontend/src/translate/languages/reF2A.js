@@ -24,7 +24,9 @@ const pt = {
     todosAtendentes: "Conversas de todos os atendentes",
     maisFiltros: "Etiqueta, pessoa ou contato",
     grupos: "Grupos",
-    gruposSemSuporte: "Grupos não estão disponíveis na conexão oficial."
+    gruposSemSuporte: "Grupos não estão disponíveis na conexão oficial.",
+    stories: "Stories",
+    storiesSemSuporte: "Stories não estão disponíveis na conexão oficial."
   },
   acoes: "Ações da conversa"
 };
@@ -42,7 +44,9 @@ const pt_PT = {
     todosAtendentes: "Conversas de todos os operadores",
     maisFiltros: "Etiqueta, pessoa ou contacto",
     grupos: "Grupos",
-    gruposSemSuporte: "Os grupos não estão disponíveis na ligação oficial."
+    gruposSemSuporte: "Os grupos não estão disponíveis na ligação oficial.",
+    stories: "Stories",
+    storiesSemSuporte: "Os stories não estão disponíveis na ligação oficial."
   }
 };
 
@@ -69,7 +73,9 @@ const en = {
     todosAtendentes: "Conversations from all agents",
     maisFiltros: "Tag, person or contact",
     grupos: "Groups",
-    gruposSemSuporte: "Groups are not available on the official connection."
+    gruposSemSuporte: "Groups are not available on the official connection.",
+    stories: "Stories",
+    storiesSemSuporte: "Stories are not available on the official connection."
   },
   acoes: "Conversation actions"
 };
@@ -97,7 +103,10 @@ const es = {
     todosAtendentes: "Conversaciones de todos los agentes",
     maisFiltros: "Etiqueta, persona o contacto",
     grupos: "Grupos",
-    gruposSemSuporte: "Los grupos no están disponibles en la conexión oficial."
+    gruposSemSuporte: "Los grupos no están disponibles en la conexión oficial.",
+    stories: "Historias",
+    storiesSemSuporte:
+      "Las historias no están disponibles en la conexión oficial."
   },
   acoes: "Acciones de la conversación"
 };
@@ -126,7 +135,10 @@ const fr = {
     maisFiltros: "Étiquette, personne ou contact",
     grupos: "Groupes",
     gruposSemSuporte:
-      "Les groupes ne sont pas disponibles sur la connexion officielle."
+      "Les groupes ne sont pas disponibles sur la connexion officielle.",
+    stories: "Stories",
+    storiesSemSuporte:
+      "Les stories ne sont pas disponibles sur la connexion officielle."
   },
   acoes: "Actions de la conversation"
 };
@@ -155,7 +167,10 @@ const de = {
     maisFiltros: "Tag, Person oder Kontakt",
     grupos: "Gruppen",
     gruposSemSuporte:
-      "Gruppen sind über die offizielle Verbindung nicht verfügbar."
+      "Gruppen sind über die offizielle Verbindung nicht verfügbar.",
+    stories: "Storys",
+    storiesSemSuporte:
+      "Storys sind über die offizielle Verbindung nicht verfügbar."
   },
   acoes: "Aktionen der Unterhaltung"
 };
@@ -184,7 +199,10 @@ const it = {
     maisFiltros: "Etichetta, persona o contatto",
     grupos: "Gruppi",
     gruposSemSuporte:
-      "I gruppi non sono disponibili sulla connessione ufficiale."
+      "I gruppi non sono disponibili sulla connessione ufficiale.",
+    stories: "Storie",
+    storiesSemSuporte:
+      "Le storie non sono disponibili sulla connessione ufficiale."
   },
   acoes: "Azioni della conversazione"
 };
@@ -211,7 +229,9 @@ const id = {
     todosAtendentes: "Percakapan semua agen",
     maisFiltros: "Label, orang, atau kontak",
     grupos: "Grup",
-    gruposSemSuporte: "Grup tidak tersedia pada koneksi resmi."
+    gruposSemSuporte: "Grup tidak tersedia pada koneksi resmi.",
+    stories: "Status",
+    storiesSemSuporte: "Status tidak tersedia pada koneksi resmi."
   },
   acoes: "Tindakan percakapan"
 };

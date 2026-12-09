@@ -141,12 +141,13 @@ export default function TicketListItemCustom({
         aria-label={name}
         aria-current={selected ? "page" : undefined}
         onClick={() => {
-          if (ticket.status !== "pending" || !actions)
-            setCurrentTicket({
-              id: ticket.id,
-              uuid: ticket.uuid,
-              code: uuidv4()
-            });
+          // Como no design: clicar em qualquer item (inclusive "Na fila")
+          // abre a conversa; atender segue pela faixa da conversa ou pelo ✓.
+          setCurrentTicket({
+            id: ticket.id,
+            uuid: ticket.uuid,
+            code: uuidv4()
+          });
         }}
       >
         <span

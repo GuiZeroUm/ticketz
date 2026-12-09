@@ -10,6 +10,7 @@ import ClickAwayListener from "@material-ui/core/ClickAwayListener";
 import Tooltip from "@material-ui/core/Tooltip";
 import {
   CircleDot,
+  CircleFadingPlus,
   Layers,
   ListChecks,
   ListFilter,
@@ -39,8 +40,9 @@ import StoriesStrip from "../WhatsappStatus/StoriesStrip";
 import "./re-conversas-lista.css";
 
 // O design de Conversas (ReAtendimentos) não tem a faixa de Stories na lista,
-// e Stories não existem na conexão oficial (Cloud API). A faixa fica fora da
-// lista; mude para true para voltar a montá-la no topo da coluna.
+// e Stories não existem na conexão oficial (Cloud API). A faixa começa
+// fechada (valor abaixo) e é mostrada/ocultada pelo item "Stories" do menu do
+// filtro; na conexão oficial o item fica desabilitado com dica.
 export const RE_F2_STORIES_NA_LISTA = false;
 
 const ICONE = { strokeWidth: 1.75 };
@@ -111,6 +113,9 @@ const TicketsManagerTabs = () => {
   const [menuAberto, setMenuAberto] = useState(false);
   const [variasFilas, setVariasFilas] = useState(false);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [storiesVisiveis, setStoriesVisiveis] = useState(
+    RE_F2_STORIES_NA_LISTA
+  );
   const searchInputRef = useRef();
   const { user } = useContext(AuthContext);
   const { profile } = user;
@@ -377,7 +382,7 @@ const TicketsManagerTabs = () => {
           handleCloseOrOpenTicket(ticket);
         }}
       />
-      {RE_F2_STORIES_NA_LISTA && (
+      {storiesVisiveis && !conexaoOficial && (
         <StoriesStrip companyId={user.companyId} userId={user.id} />
       )}
       <div className="re-cv-cabeca">
@@ -485,6 +490,29 @@ const TicketsManagerTabs = () => {
                       {i18n.t("reF2A.filtro.grupos")}
                     </ItemMenu>
                   )}
+                  <ItemMenu
+                    icone={<CircleFadingPlus size={16} {...ICONE} />}
+                    role="menuitemcheckbox"
+                    aria-checked={storiesVisiveis && !conexaoOficial}
+                    disabled={conexaoOficial}
+                    dica={
+                      conexaoOficial
+                        ? i18n.t("reF2A.filtro.storiesSemSuporte")
+                        : null
+                    }
+                    onClick={() => {
+                      setStoriesVisiveis(valor => !valor);
+                      fecharMenu();
+                    }}
+                    extra={
+                      <span
+                        className={`r-sw${storiesVisiveis && !conexaoOficial ? " on" : ""}`}
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    {i18n.t("reF2A.filtro.stories")}
+                  </ItemMenu>
                 </div>
               )}
             </div>
