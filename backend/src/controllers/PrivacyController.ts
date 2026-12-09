@@ -17,8 +17,9 @@ interface PrivacyData {
   whatsappId?: number;
 }
 
-function checkWhatsapp(whatsapp: Whatsapp) {
-  if (!whatsapp) {
+function checkWhatsapp(whatsapp: Whatsapp, companyId: number) {
+  // Inexistente ou fora da empresa do usuario: mesma resposta.
+  if (!whatsapp || whatsapp.companyId !== companyId) {
     throw new AppError("ERR_NOT_FOUND", 404);
   }
 
@@ -37,10 +38,11 @@ function checkWhatsapp(whatsapp: Whatsapp) {
 
 export const show = async (req: Request, res: Response): Promise<Response> => {
   const { whatsappId } = req.params;
+  const { companyId } = req.user;
 
   const whatsapp: Whatsapp = await ShowWhatsAppService(whatsappId);
 
-  checkWhatsapp(whatsapp);
+  checkWhatsapp(whatsapp, companyId);
 
   const privacy: PrivacyData = await ShowPrivacyService(whatsappId);
   return res.status(200).json(privacy);
@@ -51,10 +53,11 @@ export const update = async (
   res: Response
 ): Promise<Response> => {
   const { whatsappId } = req.params;
+  const { companyId } = req.user;
 
   const whatsapp: Whatsapp = await ShowWhatsAppService(whatsappId);
 
-  checkWhatsapp(whatsapp);
+  checkWhatsapp(whatsapp, companyId);
 
   const privacyData: PrivacyData = req.body;
   await UpdatePrivacyWhatsapp(whatsapp.id, privacyData, true);
