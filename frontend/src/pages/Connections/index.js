@@ -1,128 +1,88 @@
-import { AuthContext } from "../../context/Auth/AuthContext";
-import StardewEmblem from "../../components/StardewEmblem";
+// Configurações > Canais > WhatsApp (rebrand #314, tela 22 ReConexoes).
+// Visual do design (lista .r-list.div, alerta .r-note.warn, chaves .r-set);
+// a lógica (sessões, QR, passkey, Meta, socket via WhatsAppsContext) é a
+// mesma da tabela antiga. O que não cabe no design ficou no menu "⋯".
 import React, { useState, useCallback, useContext, useEffect } from "react";
 import { toast } from "react-toastify";
-import { format, parseISO } from "date-fns";
-
-import { makeStyles, useTheme } from "@material-ui/core/styles";
-import { green } from "@material-ui/core/colors";
+import Tooltip from "@material-ui/core/Tooltip";
+import Menu from "@material-ui/core/Menu";
+import MenuItem from "@material-ui/core/MenuItem";
+import Dialog from "@material-ui/core/Dialog";
+import DialogTitle from "@material-ui/core/DialogTitle";
+import DialogContent from "@material-ui/core/DialogContent";
+import DialogActions from "@material-ui/core/DialogActions";
 import {
-  Button,
-  TableBody,
-  TableRow,
-  TableCell,
-  IconButton,
-  Table,
-  TableHead,
-  Paper,
-  Tooltip,
-  Typography,
-  CircularProgress,
-  Checkbox
-} from "@material-ui/core";
-import {
-  Edit,
-  CheckCircle,
-  SignalCellularConnectedNoInternet2Bar,
-  SignalCellularConnectedNoInternet0Bar,
-  SignalCellular4Bar,
-  CropFree,
-  DeleteOutline,
+  Smartphone,
+  Plus,
+  RotateCw,
+  Ellipsis,
+  Pencil,
+  Star,
+  ArrowRightLeft,
+  Unplug,
+  QrCode,
+  WandSparkles,
+  KeyRound,
   Lock,
-  Refresh,
-  Replay,
-  SettingsBackupRestore
-} from "@material-ui/icons";
+  Trash2,
+  Building2,
+  Phone
+} from "lucide-react";
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faPhoneSlash,
-  faQrcode,
-  faUserLock,
-  faWandMagicSparkles
-} from "@fortawesome/free-solid-svg-icons";
-
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
-import Title from "../../components/Title";
-import TableRowSkeleton from "../../components/TableRowSkeleton";
-
+import { AuthContext } from "../../context/Auth/AuthContext";
+import StardewEmblem from "../../components/StardewEmblem";
+import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
 import api from "../../services/api";
+import toastError from "../../errors/toastError";
+import { i18n } from "../../translate/i18n";
 import WhatsAppModal from "../../components/WhatsAppModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import QrcodeModal from "../../components/QrcodeModal";
 import PasskeyModal from "../../components/PasskeyModal";
 import PrivacyModal from "../../components/PrivacyModal";
-import { i18n } from "../../translate/i18n";
-import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
-import toastError from "../../errors/toastError";
-import wavoipIcon from "../../assets/wavoip.webp";
 import WavoipModal from "../../components/WavoipModal";
 import { wavoipAvailable } from "../../helpers/wavoipCallManager";
 import MetaOnboardingStatus from "../../components/MetaOnboardingStatus";
 import { formatWhatsappDigits } from "../../helpers/formatWhatsappDisplay";
+import {
+  STATUS,
+  visualDoStatus,
+  dicaDoStatus,
+  caiu,
+  conectado,
+  oficial,
+  podeDesconectar,
+  podeReiniciar,
+  tempoRelativo,
+  mesmoDia,
+  horaCurta,
+  dataCurta
+} from "./conexoesDados";
+import "./conexoes.css";
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
-  },
-  customTableCell: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  tooltip: {
-    backgroundColor: theme.isStardew ? theme.stardew.paper : "#f5f5f9",
-    color: theme.isStardew ? theme.stardew.ink : "rgba(0, 0, 0, 0.87)",
-    fontSize: theme.isStardew ? 19 : theme.typography.pxToRem(14),
-    border: theme.isStardew
-      ? `2px solid ${theme.stardew.border}`
-      : "1px solid #dadde9",
-    maxWidth: 450
-  },
-  tooltipPopper: {
-    textAlign: "center"
-  },
-  buttonProgress: {
-    color: theme.isStardew ? theme.stardew.green : green[500]
-  }
-}));
+const t = (chave, opcoes) => i18n.t(`rebrand.conexoes.${chave}`, opcoes);
 
-const CustomToolTip = ({ title, content, children }) => {
-  const classes = useStyles();
+// O atalho Wavoip estava desligado no código da tela antiga (`false && ...`);
+// continua desligado, no mesmo lugar (menu "⋯"), até alguém ligar aqui.
+const WAVOIP_NA_TELA = false;
 
-  return (
-    <Tooltip
-      arrow
-      classes={{
-        tooltip: classes.tooltip,
-        popper: classes.tooltipPopper
-      }}
-      title={
-        <React.Fragment>
-          <Typography gutterBottom color="inherit">
-            {title}
-          </Typography>
-          {content && <Typography>{content}</Typography>}
-        </React.Fragment>
-      }
-    >
-      {children}
+// Elemento desabilitado com o motivo no tooltip (padrão officialApiRestriction:
+// visível, nunca escondido).
+const ComMotivo = ({ motivo, children, className }) =>
+  motivo ? (
+    <Tooltip title={motivo} arrow>
+      <span className={className || "re-conexoes-tip"}>{children}</span>
     </Tooltip>
+  ) : (
+    children
   );
-};
 
 const Connections = () => {
   const { user } = useContext(AuthContext);
-  const classes = useStyles();
-  const theme = useTheme();
-
   const { whatsApps, loading, loadError, reload } =
     useContext(WhatsAppsContext);
+  const idioma = i18n.language;
+
   const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -142,6 +102,10 @@ const Connections = () => {
   const [passkeyModalOpen, setPasskeyModalOpen] = useState(false);
   const [passkeyInitialToken, setPasskeyInitialToken] = useState("");
   const [connectorReady, setConnectorReady] = useState(false);
+  const [metaWhatsApp, setMetaWhatsApp] = useState(null);
+  const [menu, setMenu] = useState(null); // { anchor, whatsApp }
+  const [reiniciando, setReiniciando] = useState({});
+  const [limitePlano, setLimitePlano] = useState(null);
   const [metaConfig, setMetaConfig] = useState({
     appId: null,
     configId: null,
@@ -187,6 +151,28 @@ const Connections = () => {
       controller.abort();
     };
   }, [user?.companyId, user?.company?.whatsappMode, metaConfigRefresh]);
+
+  // "Seu plano permite até N números": empresa -> plano (endpoints que já
+  // existem). Sem plano/limite, a frase não aparece (nada de número fictício).
+  useEffect(() => {
+    if (!user?.companyId) return undefined;
+    let active = true;
+    api
+      .get(`/companies/${user.companyId}`)
+      .then(({ data }) =>
+        data?.planId ? api.get(`/plans/${data.planId}`) : null
+      )
+      .then(res => {
+        const n = Number(res?.data?.connections);
+        if (active) setLimitePlano(n > 0 ? n : null);
+      })
+      .catch(() => {
+        if (active) setLimitePlano(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.companyId]);
 
   const handleStartWhatsAppSession = async whatsAppId => {
     try {
@@ -242,15 +228,6 @@ const Connections = () => {
     setPasskeyInitialToken("");
     setPasskeyModalOpen(false);
   }, [setPasskeyModalOpen, setSelectedWhatsApp, setPasskeyInitialToken]);
-
-  const handleTriggerCaptureFromQr = useCallback(
-    token => {
-      setQrModalOpen(false);
-      setPasskeyInitialToken(token);
-      setPasskeyModalOpen(true);
-    },
-    [setQrModalOpen, setPasskeyInitialToken, setPasskeyModalOpen]
-  );
 
   const handleOpenInstallInstructionsFromQr = useCallback(() => {
     setQrModalOpen(false);
@@ -317,7 +294,6 @@ const Connections = () => {
     setConfirmModalInfo(confirmationModalInitialState);
   };
 
-  // Add a handler to open the WavoipModal
   const handleOpenWavoipModal = whatsApp => {
     setSelectedWhatsApp(whatsApp);
     setWavoipModalOpen(true);
@@ -328,176 +304,327 @@ const Connections = () => {
     setSelectedWhatsApp(null);
   }, [setWavoipModalOpen, setSelectedWhatsApp]);
 
+  // "Reiniciar" do design = "Refazer conexão" de hoje (/whatsappsession/refresh).
   const refreshWhatsApp = async whatsApp => {
+    setReiniciando(r => ({ ...r, [whatsApp.id]: true }));
     try {
       await api.get(`/whatsappsession/refresh/${whatsApp.id}`);
     } catch (err) {
       toastError(err);
+    } finally {
+      setReiniciando(r => ({ ...r, [whatsApp.id]: false }));
     }
   };
 
-  const renderActionButtons = whatsApp => {
-    const isOfficial = whatsApp.apiMode === "official";
+  // "Reconectar": no não oficial é o "Tentar novamente" de hoje (retoma a
+  // sessão; se precisar de QR, o status vira qrcode e aparece "Conectar com
+  // QR"). No oficial abre a conta da Meta (Embedded Signup), pois não há QR.
+  const reconectar = whatsApp => {
+    if (oficial(whatsApp)) {
+      setMetaWhatsApp(whatsApp);
+      return;
+    }
+    handleStartWhatsAppSession(whatsApp.id);
+  };
 
-    if (isOfficial) {
+  const abrirMenu = (e, whatsApp) =>
+    setMenu({ anchor: e.currentTarget, whatsApp });
+  const fecharMenu = () => setMenu(null);
+  const doMenu = fn => () => {
+    const w = menu?.whatsApp;
+    fecharMenu();
+    if (w) fn(w);
+  };
+
+  const lista = whatsApps || [];
+  const total = lista.length;
+  const conectados = lista.filter(conectado).length;
+  const caidos = lista.filter(caiu);
+  const agora = new Date();
+
+  const desde = w => {
+    if (!w.updatedAt) return "";
+    const quando = tempoRelativo(w.updatedAt, idioma, agora);
+    if (conectado(w)) return t("desde.conectado", { quando });
+    if (w.status === STATUS.DESCONECTADO || w.status === STATUS.TIMEOUT) {
+      const d = new Date(w.updatedAt);
+      return mesmoDia(d, agora)
+        ? t("desde.caiuHora", { hora: horaCurta(d, idioma) })
+        : t("desde.caiuData", { data: dataCurta(d, idioma) });
+    }
+    return t("desde.atualizado", { quando });
+  };
+
+  const dicaStatus = w => {
+    const k = dicaDoStatus(w.status);
+    if (!k) return "";
+    const titulo = i18n.t(`connections.toolTips.${k}.title`);
+    const conteudo =
+      k === "connected" ? "" : i18n.t(`connections.toolTips.${k}.content`);
+    return conteudo ? `${titulo}. ${conteudo}` : titulo;
+  };
+
+  const semMetrica = (
+    <Tooltip title={t("indisponivel.mensagensHoje")} arrow>
+      <b className="num re-conexoes-off" tabIndex={0}>
+        —
+      </b>
+    </Tooltip>
+  );
+
+  const acaoPrincipal = w => {
+    const isOficial = oficial(w);
+    if (isOficial) {
+      if (conectado(w)) {
+        return (
+          <ComMotivo motivo={t("indisponivel.reiniciarOficial")}>
+            <button type="button" className="r-btn sm" disabled>
+              <RotateCw size={14} aria-hidden="true" />
+              {t("acoes.reiniciar")}
+            </button>
+          </ComMotivo>
+        );
+      }
       return (
-        <>
-          <MetaOnboardingStatus
-            key={`${user?.companyId}-${whatsApp.id}`}
-            whatsapp={whatsApp}
-            config={metaConfig}
-            onRefreshConfig={refreshMetaConfig}
-            companyId={user?.companyId}
-          />
-          {(whatsApp.status === "CONNECTED" ||
-            whatsApp.status === "PAIRING" ||
-            whatsApp.status === "TIMEOUT") && (
-            <Tooltip title={i18n.t("connections.toolTips.disconnect")}>
-              <IconButton
-                size="small"
-                onClick={() => {
-                  handleOpenConfirmationModal("disconnect", whatsApp.id);
-                }}
-              >
-                <FontAwesomeIcon icon={faPhoneSlash} />
-              </IconButton>
-            </Tooltip>
-          )}
-        </>
+        <button
+          type="button"
+          className="r-btn sm acc"
+          onClick={() => reconectar(w)}
+        >
+          {t("acoes.reconectar")}
+        </button>
       );
     }
-
-    return (
-      <>
-        {whatsApp.status === "qrcode" && (
-          <Tooltip title={i18n.t("connections.toolTips.scan")}>
-            <IconButton
-              size="small"
-              onClick={() => handleOpenQrModal(whatsApp)}
-            >
-              <FontAwesomeIcon icon={faQrcode} />
-            </IconButton>
-          </Tooltip>
-        )}
-        {whatsApp.status === "passkey_required" && (
-          <>
-            <Tooltip title={i18n.t("connections.toolTips.passkey.title")}>
-              <IconButton
-                size="small"
-                onClick={() => handleOpenPasskeyModal(whatsApp)}
-              >
-                <FontAwesomeIcon icon={faUserLock} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={i18n.t("connections.toolTips.resetPasskey")}>
-              <IconButton
-                size="small"
-                onClick={() => handleResetPasskeySession(whatsApp.id)}
-              >
-                <SettingsBackupRestore />
-              </IconButton>
-            </Tooltip>
-          </>
-        )}
-        {whatsApp.status === "DISCONNECTED" && (
-          <>
-            <Tooltip title={i18n.t("connections.toolTips.retry")}>
-              <IconButton
-                size="small"
-                onClick={() => handleStartWhatsAppSession(whatsApp.id)}
-              >
-                <Replay />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title={i18n.t("connections.toolTips.newQr")}>
-              <IconButton
-                size="small"
-                onClick={() => handleRequestNewQrCode(whatsApp.id)}
-              >
-                <FontAwesomeIcon icon={faWandMagicSparkles} />
-              </IconButton>
-            </Tooltip>
-          </>
-        )}
-        {(whatsApp.status === "CONNECTED" ||
-          whatsApp.status === "PAIRING" ||
-          whatsApp.status === "TIMEOUT") && (
-          <Tooltip title={i18n.t("connections.toolTips.disconnect")}>
-            <IconButton
-              size="small"
-              onClick={() => {
-                handleOpenConfirmationModal("disconnect", whatsApp.id);
-              }}
-            >
-              <FontAwesomeIcon icon={faPhoneSlash} />
-            </IconButton>
-          </Tooltip>
-        )}
-        {whatsApp.status === "CONNECTED" && whatsApp.channel === "whatsapp" && (
-          <Tooltip title={i18n.t("connections.toolTips.refresh")}>
-            <IconButton size="small" onClick={() => refreshWhatsApp(whatsApp)}>
-              <Refresh />
-            </IconButton>
-          </Tooltip>
-        )}
-      </>
-    );
+    if (w.status === STATUS.QRCODE) {
+      return (
+        <button
+          type="button"
+          className="r-btn sm acc"
+          onClick={() => handleOpenQrModal(w)}
+        >
+          <QrCode size={14} aria-hidden="true" />
+          {t("acoes.conectarQr")}
+        </button>
+      );
+    }
+    if (w.status === STATUS.PASSKEY) {
+      return (
+        <button
+          type="button"
+          className="r-btn sm acc"
+          onClick={() => handleOpenPasskeyModal(w)}
+        >
+          <KeyRound size={14} aria-hidden="true" />
+          {t("acoes.passkey")}
+        </button>
+      );
+    }
+    if (caiu(w)) {
+      return (
+        <button
+          type="button"
+          className="r-btn sm acc"
+          onClick={() => reconectar(w)}
+        >
+          {t("acoes.reconectar")}
+        </button>
+      );
+    }
+    if (podeReiniciar(w)) {
+      const re = !!reiniciando[w.id];
+      return (
+        <button
+          type="button"
+          className="r-btn sm"
+          onClick={() => refreshWhatsApp(w)}
+          disabled={re}
+        >
+          <RotateCw size={14} aria-hidden="true" />
+          {re ? t("acoes.reiniciando") : t("acoes.reiniciar")}
+        </button>
+      );
+    }
+    return null;
   };
 
-  const renderStatusToolTips = whatsApp => {
+  // Itens do menu "⋯": os 4 do design + as ações de hoje que não têm lugar
+  // na linha. Ação de um modo no outro: visível, desabilitada, com motivo.
+  const itensMenu = w => {
+    if (!w) return [];
+    const isOficial = oficial(w);
+    const itens = [
+      {
+        k: "renomear",
+        Icone: Pencil,
+        nome: t("menu.renomear"),
+        go: handleEditWhatsApp
+      },
+      {
+        k: "padrao",
+        Icone: Star,
+        nome: t("menu.padrao"),
+        go: handleEditWhatsApp
+      },
+      {
+        k: "fila",
+        Icone: ArrowRightLeft,
+        nome: t("menu.fila"),
+        go: handleEditWhatsApp
+      }
+    ];
+    if (isOficial) {
+      itens.push({
+        k: "qr",
+        Icone: QrCode,
+        nome: t("acoes.conectarQr"),
+        motivo: t("indisponivel.qrOficial")
+      });
+    } else if (w.status === STATUS.DESCONECTADO) {
+      itens.push({
+        k: "novoQr",
+        Icone: WandSparkles,
+        nome: t("menu.novoQr"),
+        go: x => handleRequestNewQrCode(x.id)
+      });
+    }
+    if (!isOficial && w.status === STATUS.PASSKEY) {
+      itens.push({
+        k: "resetPasskey",
+        Icone: RotateCw,
+        nome: t("menu.resetPasskey"),
+        go: x => handleResetPasskeySession(x.id)
+      });
+    }
+    if (conectado(w)) {
+      itens.push({
+        k: "privacidade",
+        Icone: Lock,
+        nome: t("menu.privacidade"),
+        go: handleOpenPrivacyWhatsApp,
+        motivo: isOficial ? t("indisponivel.privacidadeOficial") : null
+      });
+    }
+    itens.push({
+      k: "meta",
+      Icone: Building2,
+      nome: t("menu.contaMeta"),
+      go: setMetaWhatsApp,
+      motivo: isOficial ? null : t("indisponivel.soOficial")
+    });
+    if (WAVOIP_NA_TELA && w.channel === "whatsapp" && wavoipAvailable()) {
+      itens.push({
+        k: "wavoip",
+        Icone: Phone,
+        nome: t("menu.wavoip"),
+        go: handleOpenWavoipModal
+      });
+    }
+    if (podeDesconectar(w)) {
+      itens.push({
+        k: "desconectar",
+        Icone: Unplug,
+        nome: t("menu.desconectar"),
+        perigo: true,
+        go: x => handleOpenConfirmationModal("disconnect", x.id)
+      });
+    }
+    itens.push({
+      k: "excluir",
+      Icone: Trash2,
+      nome: t("menu.excluir"),
+      perigo: true,
+      go: x => handleOpenConfirmationModal("delete", x.id)
+    });
+    return itens;
+  };
+
+  const linha = w => {
+    const visual = visualDoStatus(w.status);
+    const numero = formatWhatsappDigits(w.number);
+    const filas = w.queues || [];
+    const dica = dicaStatus(w);
+    const status = (
+      <span className="r-f" style={{ flex: "1 1 190px", gap: 8 }}>
+        <span className={visual.dot} style={{ color: "var(--signal)" }} />
+        <span>
+          <span style={{ display: "block", fontWeight: 500 }}>
+            {t(`status.${visual.chave}`)}
+          </span>
+          <span
+            className="r-sub"
+            style={{ display: "block", fontSize: 12.5 }}
+            title={w.updatedAt ? dataCurta(w.updatedAt, idioma) : undefined}
+          >
+            {desde(w)}
+          </span>
+        </span>
+      </span>
+    );
     return (
-      <div className={classes.customTableCell}>
-        {whatsApp.status === "DISCONNECTED" && (
-          <CustomToolTip
-            title={i18n.t("connections.toolTips.disconnected.title")}
-            content={i18n.t("connections.toolTips.disconnected.content")}
+      <div
+        key={w.id}
+        className="r-row"
+        style={{ gap: 20, padding: "20px 4px" }}
+      >
+        <span className="r-av l" style={{ borderRadius: 16 }}>
+          <Smartphone size={24} aria-hidden="true" />
+        </span>
+        <span style={{ flex: "1.6 1 220px", minWidth: 0 }}>
+          <span className="r-f" style={{ gap: 8 }}>
+            <b className="re-conexoes-nome r-trunc">{w.name}</b>
+            {w.isDefault && <span className="r-badge">{t("padrao")}</span>}
+          </span>
+          <span className="r-sub num" style={{ display: "block" }}>
+            {numero || "—"}
+          </span>
+        </span>
+        {dica ? (
+          <Tooltip title={dica} arrow>
+            {status}
+          </Tooltip>
+        ) : (
+          status
+        )}
+        <span className="re-conexoes-filas">
+          {filas.map(q => (
+            <span key={q.id} className="r-tag" style={{ flex: "none" }}>
+              <i style={{ background: q.color }} />
+              {t("fila", { nome: q.name })}
+            </span>
+          ))}
+        </span>
+        <span className="r-col" style={{ flex: "0 0 110px" }}>
+          {semMetrica}
+          <span className="r-sub" style={{ fontSize: 12.5 }}>
+            {t("mensagensHoje")}
+          </span>
+        </span>
+        <span className="r-f" style={{ gap: 4, flex: "0 0 auto" }}>
+          {acaoPrincipal(w)}
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={t("acoes.maisAcoes")}
+            aria-haspopup="menu"
+            onClick={e => abrirMenu(e, w)}
           >
-            <SignalCellularConnectedNoInternet0Bar color="secondary" />
-          </CustomToolTip>
-        )}
-        {whatsApp.status === "OPENING" && (
-          <CircularProgress size={24} className={classes.buttonProgress} />
-        )}
-        {whatsApp.status === "qrcode" && (
-          <CustomToolTip
-            title={i18n.t("connections.toolTips.qrcode.title")}
-            content={i18n.t("connections.toolTips.qrcode.content")}
-          >
-            <CropFree />
-          </CustomToolTip>
-        )}
-        {whatsApp.status === "passkey_required" && (
-          <CustomToolTip
-            title={i18n.t("connections.toolTips.passkey.title")}
-            content={i18n.t("connections.toolTips.passkey.content")}
-          >
-            <FontAwesomeIcon icon={faUserLock} color="primary" />
-          </CustomToolTip>
-        )}
-        {whatsApp.status === "CONNECTED" && (
-          <CustomToolTip title={i18n.t("connections.toolTips.connected.title")}>
-            <SignalCellular4Bar
-              style={{
-                color: theme.isStardew ? theme.stardew.green : green[500]
-              }}
-            />
-          </CustomToolTip>
-        )}
-        {(whatsApp.status === "TIMEOUT" || whatsApp.status === "PAIRING") && (
-          <CustomToolTip
-            title={i18n.t("connections.toolTips.timeout.title")}
-            content={i18n.t("connections.toolTips.timeout.content")}
-          >
-            <SignalCellularConnectedNoInternet2Bar color="secondary" />
-          </CustomToolTip>
-        )}
+            <Ellipsis size={18} aria-hidden="true" />
+          </button>
+        </span>
       </div>
     );
   };
 
+  const resumo = () => {
+    const partes = [t("resumo", { conectados, total })];
+    if (limitePlano) partes.push(t("resumoPlano", { count: limitePlano }));
+    return partes.join(" ");
+  };
+
+  const isOficialEmpresa = user?.company?.whatsappMode === "meta";
+
   return (
-    <MainContainer className="sv-operations sv-screen-connections">
+    <div className="r-page re-conexoes sv-screen-connections">
       <ConfirmationModal
         title={confirmModalInfo.title}
         open={confirmModalOpen}
@@ -544,153 +671,204 @@ const Connections = () => {
         onClose={handleCloseWavoipModal}
         whatsappId={selectedWhatsApp?.id}
       />
-      <MainHeader>
-        <StardewEmblem item="lamp" />
-        <Title>{i18n.t("connections.title")}</Title>
-        <MainHeaderButtonsWrapper>
-          <Button
-            variant="contained"
-            color="primary"
+      <Dialog
+        open={!!metaWhatsApp}
+        onClose={() => setMetaWhatsApp(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {t("meta.titulo", { nome: metaWhatsApp?.name || "" })}
+        </DialogTitle>
+        <DialogContent>
+          {metaWhatsApp && (
+            <>
+              <MetaOnboardingStatus
+                key={`${user?.companyId}-${metaWhatsApp.id}`}
+                whatsapp={metaWhatsApp}
+                config={metaConfig}
+                onRefreshConfig={refreshMetaConfig}
+                companyId={user?.companyId}
+              />
+              <div className="r-f re-conexoes-token">
+                <span className="r-sp">{t("meta.token")}</span>
+                <ComMotivo motivo={t("indisponivel.token")}>
+                  <span className="r-badge re-conexoes-off" tabIndex={0}>
+                    —
+                  </span>
+                </ComMotivo>
+              </div>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <button
+            type="button"
+            className="r-btn ghost"
+            onClick={() => setMetaWhatsApp(null)}
+          >
+            {t("fechar")}
+          </button>
+        </DialogActions>
+      </Dialog>
+
+      <header className="r-head">
+        <div>
+          <StardewEmblem item="lamp" />
+          <h1 className="r-title">{t("titulo")}</h1>
+          {!loading && !loadError && <p className="r-lead">{resumo()}</p>}
+        </div>
+        <div className="r-actions">
+          <button
+            type="button"
+            className="r-btn pri"
             onClick={handleOpenWhatsAppModal}
           >
-            {i18n.t("connections.buttons.add")}
-          </Button>
-        </MainHeaderButtonsWrapper>
-      </MainHeader>
-      <Paper className={classes.mainPaper} variant="outlined">
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell align="center">
-                {i18n.t("connections.table.contact")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.name")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.status")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.session")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.lastUpdate")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.default")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("connections.table.actions")}
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {loading ? (
-              <TableRowSkeleton columns={7} />
-            ) : loadError ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center">
-                  <Typography>{i18n.t("connections.errors.load")}</Typography>
-                  <Button onClick={reload}>
-                    {i18n.t("connections.buttons.tryAgain")}
-                  </Button>
-                </TableCell>
-              </TableRow>
+            <Plus size={16} aria-hidden="true" />
+            {t("conectarNumero")}
+          </button>
+        </div>
+      </header>
+
+      {caidos.map(w => (
+        <div
+          key={w.id}
+          className="r-note warn"
+          style={{ alignItems: "center" }}
+          role="status"
+        >
+          <span
+            className="r-dot warn live"
+            style={{ color: "var(--signal)", margin: "0 4px" }}
+          />
+          <span className="r-sp">
+            {t("alerta.caiu", {
+              nome: w.name,
+              quando: tempoRelativo(w.updatedAt, idioma, agora)
+            })}{" "}
+            <Tooltip title={t("indisponivel.conversasAfetadas")} arrow>
+              <span className="re-conexoes-off" tabIndex={0}>
+                —
+              </span>
+            </Tooltip>{" "}
+            {t("alerta.conversas")}
+          </span>
+          <button
+            type="button"
+            className="r-btn sm acc"
+            onClick={() => reconectar(w)}
+          >
+            {t("alerta.reconectarAgora")}
+          </button>
+        </div>
+      ))}
+
+      {loading ? (
+        <div className="r-empty">{t("carregando")}</div>
+      ) : loadError ? (
+        <div className="r-empty">
+          <span>{i18n.t("connections.errors.load")}</span>
+          <button type="button" className="r-btn sm" onClick={reload}>
+            {i18n.t("connections.buttons.tryAgain")}
+          </button>
+        </div>
+      ) : total === 0 ? (
+        <div className="r-empty">
+          <Smartphone size={24} aria-hidden="true" />
+          <span>{t("vazio")}</span>
+          <button
+            type="button"
+            className="r-btn pri"
+            onClick={handleOpenWhatsAppModal}
+          >
+            <Plus size={16} aria-hidden="true" />
+            {t("conectarNumero")}
+          </button>
+        </div>
+      ) : (
+        <div className="r-list div">{lista.map(linha)}</div>
+      )}
+
+      <div className="r-cols" style={{ gap: 28 }}>
+        <div
+          className="r-set"
+          style={{ flex: "1 1 320px", border: 0, padding: 0 }}
+        >
+          <div>
+            <b>{t("ajustes.avisar.titulo")}</b>
+            <p>{t("ajustes.avisar.descricao")}</p>
+          </div>
+          <ComMotivo motivo={t("indisponivel.avisar")}>
+            <button
+              type="button"
+              className="r-sw"
+              role="switch"
+              aria-checked="false"
+              aria-label={t("ajustes.avisar.titulo")}
+              disabled
+            />
+          </ComMotivo>
+        </div>
+        <div
+          className="r-set"
+          style={{ flex: "1 1 320px", border: 0, padding: 0 }}
+        >
+          <div>
+            <b>{t("ajustes.importar.titulo")}</b>
+            <p>{t("ajustes.importar.descricao")}</p>
+          </div>
+          <ComMotivo
+            motivo={
+              isOficialEmpresa
+                ? t("indisponivel.importarOficial")
+                : t("indisponivel.importar")
+            }
+          >
+            <button
+              type="button"
+              className="r-sw"
+              role="switch"
+              aria-checked="false"
+              aria-label={t("ajustes.importar.titulo")}
+              disabled
+            />
+          </ComMotivo>
+        </div>
+      </div>
+
+      <Menu
+        anchorEl={menu?.anchor || null}
+        open={!!menu}
+        onClose={fecharMenu}
+        getContentAnchorEl={null}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        PaperProps={{ style: { minWidth: 220 } }}
+      >
+        {itensMenu(menu?.whatsApp).map(
+          ({ k, Icone, nome, go, motivo, perigo }) =>
+            motivo ? (
+              <Tooltip key={k} title={motivo} arrow placement="left">
+                <span>
+                  <MenuItem disabled>
+                    <Icone size={16} aria-hidden="true" />
+                    {nome}
+                  </MenuItem>
+                </span>
+              </Tooltip>
             ) : (
-              <>
-                {whatsApps?.length > 0 &&
-                  whatsApps.map(whatsApp => (
-                    <TableRow key={whatsApp.id}>
-                      <TableCell align="center">
-                        {formatWhatsappDigits(whatsApp.number) || "—"}
-                      </TableCell>
-                      <TableCell align="center">{whatsApp.name}</TableCell>
-                      <TableCell align="center">
-                        {renderStatusToolTips(whatsApp)}
-                      </TableCell>
-                      <TableCell align="center">
-                        {renderActionButtons(whatsApp)}
-                      </TableCell>
-                      <TableCell align="center">
-                        {format(parseISO(whatsApp.updatedAt), "dd/MM/yy HH:mm")}
-                      </TableCell>
-                      <TableCell align="center">
-                        {whatsApp.isDefault && (
-                          <div className={classes.customTableCell}>
-                            <CheckCircle
-                              style={{
-                                color: theme.isStardew
-                                  ? theme.stardew.green
-                                  : green[500]
-                              }}
-                            />
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell align="center">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditWhatsApp(whatsApp)}
-                        >
-                          <Edit />
-                        </IconButton>
-
-                        {whatsApp.status === "CONNECTED" && (
-                          <Tooltip
-                            title={
-                              whatsApp.apiMode === "official"
-                                ? i18n.t(
-                                    "connections.toolTips.notAvailableOfficial"
-                                  )
-                                : ""
-                            }
-                          >
-                            <span>
-                              <IconButton
-                                size="small"
-                                disabled={whatsApp.apiMode === "official"}
-                                onClick={() =>
-                                  handleOpenPrivacyWhatsApp(whatsApp)
-                                }
-                              >
-                                <Lock />
-                              </IconButton>
-                            </span>
-                          </Tooltip>
-                        )}
-
-                        {false &&
-                          whatsApp.channel === "whatsapp" &&
-                          wavoipAvailable() && (
-                            <IconButton
-                              size="small"
-                              onClick={() => handleOpenWavoipModal(whatsApp)}
-                            >
-                              <img
-                                src={wavoipIcon}
-                                alt="Wavoip"
-                                style={{ width: 20, height: 20 }}
-                              />
-                            </IconButton>
-                          )}
-
-                        <IconButton
-                          size="small"
-                          onClick={e => {
-                            handleOpenConfirmationModal("delete", whatsApp.id);
-                          }}
-                        >
-                          <DeleteOutline />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </>
-            )}
-          </TableBody>
-        </Table>
-      </Paper>
-    </MainContainer>
+              <MenuItem
+                key={k}
+                onClick={doMenu(go)}
+                className={perigo ? "re-conexoes-perigo" : undefined}
+              >
+                <Icone size={16} aria-hidden="true" />
+                {nome}
+              </MenuItem>
+            )
+        )}
+      </Menu>
+    </div>
   );
 };
 
