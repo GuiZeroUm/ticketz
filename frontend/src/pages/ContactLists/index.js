@@ -1,39 +1,31 @@
-import StardewEmblem from "../../components/StardewEmblem";
-import NavegacaoEnvios from "../../components/NavegacaoEnvios";
-import React, { useState, useEffect, useReducer, useContext } from "react";
+import React, {
+  useState,
+  useEffect,
+  useReducer,
+  useContext,
+  useRef
+} from "react";
 import { toast } from "react-toastify";
 
 import { useHistory } from "react-router-dom";
 
-import { makeStyles } from "@material-ui/core/styles";
-import Paper from "@material-ui/core/Paper";
-import Button from "@material-ui/core/Button";
-import Table from "@material-ui/core/Table";
-import TableBody from "@material-ui/core/TableBody";
-import TableCell from "@material-ui/core/TableCell";
-import TableHead from "@material-ui/core/TableHead";
-import TableRow from "@material-ui/core/TableRow";
-import IconButton from "@material-ui/core/IconButton";
-import SearchIcon from "@material-ui/icons/Search";
-import TextField from "@material-ui/core/TextField";
-import InputAdornment from "@material-ui/core/InputAdornment";
-
-import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
-import EditIcon from "@material-ui/icons/Edit";
-import PeopleIcon from "@material-ui/icons/People";
-import DownloadIcon from "@material-ui/icons/GetApp";
-
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import Title from "../../components/Title";
-
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
-import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ContactListDialog from "../../components/ContactListDialog";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import toastError from "../../errors/toastError";
-import { Grid } from "@material-ui/core";
+import Tooltip from "@material-ui/core/Tooltip";
+import {
+  List,
+  Upload,
+  ChevronRight,
+  Plus,
+  Pencil,
+  Trash2,
+  FileText,
+  Search
+} from "lucide-react";
+import "./listas.css";
 
 import planilhaExemplo from "../../assets/planilha.xlsx";
 import { SocketContext } from "../../context/Socket/SocketContext";
@@ -82,18 +74,24 @@ const reducer = (state, action) => {
   }
 };
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
+const formatarData = valor => {
+  if (!valor) return "";
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat((i18n.language || "pt").replace("_", "-"), {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    }).format(d);
+  } catch (e) {
+    return d.toLocaleDateString();
   }
-}));
+};
 
 const ContactLists = () => {
-  const classes = useStyles();
   const history = useHistory();
+  const t = (key, opts) => i18n.t(`rebrand.listas.${key}`, opts);
 
   const [loading, setLoading] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
@@ -104,6 +102,9 @@ const ContactLists = () => {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [searchParam, setSearchParam] = useState("");
   const [contactLists, dispatch] = useReducer(reducer, []);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef(null);
+  const sentinela = useRef(null);
 
   const socketManager = useContext(SocketContext);
 
@@ -153,6 +154,19 @@ const ContactLists = () => {
     };
   }, [socketManager]);
 
+  // Rolagem infinita: proxima pagina quando o fim da lista aparece.
+  useEffect(() => {
+    const el = sentinela.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const obs = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore && !loading) {
+        setPageNumber(prevState => prevState + 1);
+      }
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasMore, loading]);
+
   const handleOpenContactListModal = () => {
     setSelectedContactList(null);
     setContactListModalOpen(true);
@@ -161,10 +175,6 @@ const ContactLists = () => {
   const handleCloseContactListModal = () => {
     setSelectedContactList(null);
     setContactListModalOpen(false);
-  };
-
-  const handleSearch = event => {
-    setSearchParam(event.target.value.toLowerCase());
   };
 
   const handleEditContactList = contactList => {
@@ -184,24 +194,36 @@ const ContactLists = () => {
     setPageNumber(1);
   };
 
-  const loadMore = () => {
-    setPageNumber(prevState => prevState + 1);
-  };
-
-  const handleScroll = e => {
-    if (!hasMore || loading) return;
-    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    if (scrollHeight - (scrollTop + 100) < clientHeight) {
-      loadMore();
-    }
-  };
-
   const goToContacts = id => {
     history.push(`/contact-lists/${id}/contacts`);
   };
 
+  // "Importar planilha": cria a lista com o nome do arquivo, envia a planilha
+  // para ela (mesmo endpoint da tela de itens) e abre a lista.
+  const handleImportFile = async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    setImporting(true);
+    try {
+      const name = file.name.replace(/\.[^.]+$/, "") || file.name;
+      const { data: lista } = await api.post("/contact-lists", { name });
+      const formData = new FormData();
+      formData.append("file", file);
+      await api.request({
+        url: `contact-lists/${lista.id}/upload`,
+        method: "POST",
+        data: formData
+      });
+      toast.success(t("importadaOk"));
+      goToContacts(lista.id);
+    } catch (err) {
+      toastError(err);
+    }
+    setImporting(false);
+  };
+
   return (
-    <MainContainer className="sv-operations sv-screen-contact-lists">
+    <div className="r-page sv-operations sv-screen-contact-lists">
       <ConfirmationModal
         title={
           deletingContactList &&
@@ -221,111 +243,153 @@ const ContactLists = () => {
         aria-labelledby="form-dialog-title"
         contactListId={selectedContactList && selectedContactList.id}
       />
-      <MainHeader>
-        <StardewEmblem item="book" />
-        <Grid style={{ width: "99.6%" }} container>
-          <Grid xs={12} sm={8} item>
-            <Title>{i18n.t("contactLists.title")}</Title>
-          </Grid>
-          <Grid xs={12} sm={4} item>
-            <Grid spacing={2} container>
-              <Grid xs={7} sm={6} item>
-                <TextField
-                  fullWidth
-                  placeholder={i18n.t("contacts.searchPlaceholder")}
-                  type="search"
-                  value={searchParam}
-                  onChange={handleSearch}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon style={{ color: "gray" }} />
-                      </InputAdornment>
-                    )
-                  }}
-                />
-              </Grid>
-              <Grid xs={5} sm={6} item>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  color="primary"
-                  onClick={handleOpenContactListModal}
-                >
-                  {i18n.t("contactLists.buttons.add")}
-                </Button>
-              </Grid>
-            </Grid>
-          </Grid>
-        </Grid>
-      </MainHeader>
-      <NavegacaoEnvios />
-      <Paper
-        className={classes.mainPaper}
-        variant="outlined"
-        onScroll={handleScroll}
-      >
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell align="center">
-                {i18n.t("contactLists.table.name")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("contactLists.table.contacts")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("contactLists.table.actions")}
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <>
-              {contactLists.map(contactList => (
-                <TableRow key={contactList.id}>
-                  <TableCell align="center">{contactList.name}</TableCell>
-                  <TableCell align="center">
-                    {contactList.contactsCount || 0}
-                  </TableCell>
-                  <TableCell align="center">
-                    <a href={planilhaExemplo} download="planilha.xlsx">
-                      <IconButton size="small" title="Baixar Planilha Exemplo">
-                        <DownloadIcon />
-                      </IconButton>
-                    </a>
+      <input
+        ref={fileRef}
+        className="cl-hidden-input"
+        type="file"
+        accept=".xls,.xlsx"
+        onChange={handleImportFile}
+      />
+      <header className="r-head">
+        <div>
+          <h1 className="r-title">{t("titulo")}</h1>
+          <p className="r-lead">{t("lead")}</p>
+        </div>
+        <div className="r-actions">
+          <button
+            type="button"
+            className="r-btn"
+            disabled={importing}
+            onClick={() => {
+              fileRef.current.value = null;
+              fileRef.current.click();
+            }}
+          >
+            <Upload size={16} />
+            {t("importar")}
+          </button>
+          <button
+            type="button"
+            className="r-btn pri"
+            onClick={handleOpenContactListModal}
+          >
+            <Plus size={16} />
+            {t("nova")}
+          </button>
+        </div>
+      </header>
 
-                    <IconButton
-                      size="small"
-                      onClick={() => goToContacts(contactList.id)}
-                    >
-                      <PeopleIcon />
-                    </IconButton>
+      <label className="r-search" style={{ maxWidth: 360 }}>
+        <Search size={16} />
+        <input
+          type="search"
+          placeholder={t("buscar")}
+          aria-label={t("buscar")}
+          value={searchParam}
+          onChange={e => setSearchParam(e.target.value.toLowerCase())}
+        />
+      </label>
 
-                    <IconButton
-                      size="small"
-                      onClick={() => handleEditContactList(contactList)}
-                    >
-                      <EditIcon />
-                    </IconButton>
+      <div className="r-list div">
+        {contactLists.map(contactList => (
+          <div
+            key={contactList.id}
+            className="r-row cl-row"
+            role="link"
+            tabIndex={0}
+            aria-label={`${t("abrir")}: ${contactList.name}`}
+            onClick={() => goToContacts(contactList.id)}
+            onKeyDown={e => {
+              if (e.key === "Enter") goToContacts(contactList.id);
+            }}
+          >
+            <span className="r-av m cl-ic">
+              <List size={18} />
+            </span>
+            <span className="cl-name">
+              <b style={{ display: "block", fontWeight: 500 }}>
+                {contactList.name}
+              </b>
+              <Tooltip title={t("origemTooltip")}>
+                <span className="r-sub cl-off" style={{ display: "block" }}>
+                  {t("origemNd")}
+                </span>
+              </Tooltip>
+            </span>
+            <span className="cl-bar">
+              <span
+                className="r-f"
+                style={{ justifyContent: "space-between", fontSize: 13 }}
+              >
+                <span className="num">
+                  {t("contatosN", { n: contactList.contactsCount || 0 })}
+                </span>
+                <Tooltip title={t("validosTooltip")}>
+                  <span className="r-sub num cl-off">- {t("validos")}</span>
+                </Tooltip>
+              </span>
+              <span
+                className="r-meter ok cl-off"
+                style={{ display: "block", marginTop: 6 }}
+              />
+            </span>
+            <Tooltip title={t("usoTooltip")}>
+              <span className="r-sub cl-uso cl-off">{t("usoNd")}</span>
+            </Tooltip>
+            <span className="r-sub num cl-data">
+              {formatarData(contactList.createdAt)}
+            </span>
+            <span className="cl-acts">
+              <button
+                type="button"
+                className="r-ib"
+                aria-label={t("editar")}
+                onClick={e => {
+                  e.stopPropagation();
+                  handleEditContactList(contactList);
+                }}
+                onKeyDown={e => e.stopPropagation()}
+              >
+                <Pencil size={16} />
+              </button>
+              <button
+                type="button"
+                className="r-ib"
+                aria-label={t("excluir")}
+                onClick={e => {
+                  e.stopPropagation();
+                  setConfirmModalOpen(true);
+                  setDeletingContactList(contactList);
+                }}
+                onKeyDown={e => e.stopPropagation()}
+              >
+                <Trash2 size={16} />
+              </button>
+              <ChevronRight size={16} className="r-muted" />
+            </span>
+          </div>
+        ))}
+        {!loading && contactLists.length === 0 && (
+          <div className="r-empty">
+            {searchParam ? t("vazioBusca") : t("vazio")}
+          </div>
+        )}
+        {loading && contactLists.length === 0 && (
+          <div className="r-empty">{t("carregando")}</div>
+        )}
+        <div ref={sentinela} style={{ height: 1 }} />
+      </div>
 
-                    <IconButton
-                      size="small"
-                      onClick={e => {
-                        setConfirmModalOpen(true);
-                        setDeletingContactList(contactList);
-                      }}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {loading && <TableRowSkeleton columns={3} />}
-            </>
-          </TableBody>
-        </Table>
-      </Paper>
-    </MainContainer>
+      <div className="r-note">
+        <FileText size={16} style={{ marginTop: 2, flex: "none" }} />
+        <span>
+          {t("nota")}{" "}
+          <a className="r-link" href={planilhaExemplo} download="planilha.xlsx">
+            {t("baixarModelo")}
+          </a>
+        </span>
+      </div>
+    </div>
   );
 };
 

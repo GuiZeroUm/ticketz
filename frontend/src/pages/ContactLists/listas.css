@@ -1,0 +1,43 @@
+/* Listas de contatos (ReListasContatos). */
+.re .cl-row {
+  gap: 20px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.re .cl-ic {
+  border-radius: 12px;
+}
+.re .cl-name {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+.re .cl-bar {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.re .cl-off {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.re .cl-uso {
+  flex: 0 0 150px;
+}
+.re .cl-data {
+  flex: 0 0 110px;
+  text-align: right;
+}
+.re .cl-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.re .cl-hidden-input {
+  display: none;
+}
+@media (max-width: 760px) {
+  .re .cl-uso,
+  .re .cl-data {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+}
