@@ -109,10 +109,13 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
 
   const io = getIO();
   record.users.forEach(user => {
-    io.emit(`company-${actor.companyId}-chat-user-${user.userId}`, {
-      action: "create",
-      record
-    });
+    io.to(`user-${user.userId}`).emit(
+      `company-${actor.companyId}-chat-user-${user.userId}`,
+      {
+        action: "create",
+        record
+      }
+    );
   });
 
   return res.status(201).json(record);
