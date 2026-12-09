@@ -1,9 +1,3 @@
-import * as Abas from "@radix-ui/react-tabs";
-import { Plus, Search, Archive, UsersRound } from "../AnimatedIcon";
-import { Botao, BotaoIcone, useIdentidade } from "../interface";
-import "../../pages/TicketsCustom/atendimento.css";
-import "../TabelaDados/tabela.css";
-import "../Ticket/rebrand-atendimentos.css";
 import React, {
   useCallback,
   useContext,
@@ -12,14 +6,20 @@ import React, {
   useState
 } from "react";
 import { useHistory } from "react-router-dom";
-
-import { makeStyles } from "@material-ui/core/styles";
-import Paper from "@material-ui/core/Paper";
-import Tabs from "@material-ui/core/Tabs";
-import Tab from "@material-ui/core/Tab";
-
-import FormControlLabel from "@material-ui/core/FormControlLabel";
-import Switch from "@material-ui/core/Switch";
+import ClickAwayListener from "@material-ui/core/ClickAwayListener";
+import Tooltip from "@material-ui/core/Tooltip";
+import {
+  CircleDot,
+  CircleFadingPlus,
+  Layers,
+  ListChecks,
+  ListFilter,
+  Search,
+  SquarePen,
+  Tag,
+  Users,
+  UsersRound
+} from "lucide-react";
 
 import NewTicketModal from "../NewTicketModal";
 import TicketsList from "../TicketsListCustom";
@@ -29,7 +29,6 @@ import { i18n } from "../../translate/i18n";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { Can } from "../Can";
 import TicketsQueueSelect from "../TicketsQueueSelect";
-import { Box } from "@material-ui/core";
 import { TagsFilter } from "../TagsFilter";
 import { UsersFilter } from "../UsersFilter";
 import useSettings from "../../hooks/useSettings";
@@ -38,94 +37,71 @@ import { ContactSelect } from "../ContactSelect";
 import api from "../../services/api";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import StoriesStrip from "../WhatsappStatus/StoriesStrip";
+import "./re-conversas-lista.css";
 
-const useStyles = makeStyles(theme => ({
-  ticketsWrapper: {
-    "& .MuiTab-wrapper": { flexDirection: "row", gap: 6 },
-    "& .MuiTab-labelIcon": { minHeight: 44 },
-    "& .MuiTab-labelIcon .MuiTab-wrapper > *:first-child": { marginBottom: 0 },
-    position: "relative",
-    display: "flex",
-    height: "100%",
-    flexDirection: "column",
-    overflow: "hidden",
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 12
-  },
+// O design de Conversas (ReAtendimentos) não tem a faixa de Stories na lista,
+// e Stories não existem na conexão oficial (Cloud API). A faixa começa
+// fechada (valor abaixo) e é mostrada/ocultada pelo item "Stories" do menu do
+// filtro; na conexão oficial o item fica desabilitado com dica.
+export const RE_F2_STORIES_NA_LISTA = false;
 
-  tabsHeader: {
-    flex: "none"
-    // backgroundColor: "#eee",
-  },
+const ICONE = { strokeWidth: 1.75 };
 
-  settingsIcon: {
-    alignSelf: "center",
-    marginLeft: "auto",
-    padding: 8
-  },
+// Situações do segmentado do design → abas/consultas que já existiam.
+const SEGMENTOS = [
+  { chave: "minhas", tab: "open", tabOpen: "open" },
+  { chave: "fila", tab: "open", tabOpen: "pending" },
+  { chave: "resolvidas", tab: "closed" }
+];
 
-  tabWithGroups: {
-    minWidth: 0,
-    flex: 1,
-    fontSize: 12,
-    padding: "6px 8px"
-  },
+function Segmentado({ itens, indice, rotulo }) {
+  return (
+    <div
+      className={`r-seg block${indice < 0 ? " re-cv-seg-solto" : ""}`}
+      style={{ "--n": itens.length, "--i": Math.max(indice, 0) }}
+      role="tablist"
+      aria-label={rotulo}
+    >
+      <span className="r-seg-ind" />
+      {itens.map((item, i) => (
+        <button
+          key={item.chave}
+          type="button"
+          role="tab"
+          aria-selected={i === indice}
+          className={i === indice ? "on" : ""}
+          onClick={item.escolher}
+        >
+          {item.nome}
+          {item.contador}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-  tab: {
-    minWidth: 0,
-    flex: 1
-  },
-
-  ticketOptionsBox: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    // background: "#fafafa",
-    padding: theme.spacing(1)
-  },
-
-  serachInputWrapper: {
-    flex: 1,
-    // background: "#fff",
-    display: "flex",
-    borderRadius: 8,
-    border: `1px solid ${theme.palette.divider}`,
-    padding: 6,
-    marginRight: theme.spacing(1)
-  },
-
-  searchIcon: {
-    color: "grey",
-    marginLeft: 6,
-    marginRight: 6,
-    alignSelf: "center"
-  },
-
-  searchInput: {
-    flex: 1,
-    border: "none",
-    borderRadius: 8
-  },
-
-  badge: {
-    right: "-10px"
-  },
-  show: {
-    display: "block"
-  },
-  hide: {
-    display: "none !important"
-  },
-
-  icon24: {
-    width: 24,
-    height: 24
-  }
-}));
+function ItemMenu({ icone, children, on, dica, extra, ...props }) {
+  const botao = (
+    <button
+      type="button"
+      role="menuitem"
+      className={`r-mi${on ? " on" : ""}`}
+      {...props}
+    >
+      {icone}
+      {children}
+      {extra}
+    </button>
+  );
+  if (!dica) return botao;
+  return (
+    <Tooltip title={dica} placement="left">
+      <span style={{ display: "flex", flexDirection: "column" }}>{botao}</span>
+    </Tooltip>
+  );
+}
 
 const TicketsManagerTabs = () => {
-  const classes = useStyles();
-  const identidade = useIdentidade();
   const history = useHistory();
 
   const [searchParam, setSearchParam] = useState("");
@@ -134,6 +110,12 @@ const TicketsManagerTabs = () => {
   const [tabOpen, setTabOpen] = useState("open");
   const [newTicketModalOpen, setNewTicketModalOpen] = useState(false);
   const [showAllTickets, setShowAllTickets] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [variasFilas, setVariasFilas] = useState(false);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [storiesVisiveis, setStoriesVisiveis] = useState(
+    RE_F2_STORIES_NA_LISTA
+  );
   const searchInputRef = useRef();
   const { user } = useContext(AuthContext);
   const { profile } = user;
@@ -155,6 +137,7 @@ const TicketsManagerTabs = () => {
   const [groupMode, setGroupMode] = useState("conversation");
   const [groupTicketStatus, setGroupTicketStatus] = useState("pending");
   const socketManager = useContext(SocketContext);
+  const conexaoOficial = user?.company?.whatsappMode === "meta";
 
   useEffect(() => {
     if (profile !== "admin") {
@@ -277,6 +260,10 @@ const TicketsManagerTabs = () => {
       clearTimeout(searchTimeout.current);
       setTextoBusca("");
       setSearchParam("");
+      setFiltrosAbertos(false);
+      setSelectedContact(null);
+      setSelectedTags([]);
+      setSelectedUsers([]);
     }
   }, [tab]);
 
@@ -296,7 +283,7 @@ const TicketsManagerTabs = () => {
 
   const applyPanelStyle = status => {
     if (tabOpen !== status) {
-      return { width: 0, height: 0 };
+      return { width: 0, height: 0, flex: "none" };
     }
   };
 
@@ -317,12 +304,77 @@ const TicketsManagerTabs = () => {
     setSelectedUsers(users);
   };
 
+  // Estado do filtro de filas para marcar o item ativo do menu.
+  const todasFilasIds = availableQueues.map(queue => queue.id);
+  const todasSelecionadas =
+    todasFilasIds.length > 0 &&
+    todasFilasIds.every(queueId => selectedQueueIds.includes(queueId));
+  const filaUnica =
+    selectedQueueIds.length === 1 && !todasSelecionadas
+      ? selectedQueueIds[0]
+      : null;
+  const selecaoPersonalizada = !todasSelecionadas && filaUnica === null;
+
+  const fecharMenu = () => setMenuAberto(false);
+  const escolherFilas = ids => {
+    setSelectedQueueIds(ids);
+    setVariasFilas(false);
+    fecharMenu();
+  };
+
+  const indiceSegmento = SEGMENTOS.findIndex(seg =>
+    seg.tab === "open"
+      ? tab === "open" && tabOpen === seg.tabOpen
+      : tab === seg.tab
+  );
+
+  const contadorDe = chave => {
+    if (chave === "minhas") {
+      return (
+        <span className="num" style={{ opacity: 0.6 }}>
+          {openCount}
+        </span>
+      );
+    }
+    if (chave === "fila") {
+      return (
+        <span className="num" style={{ opacity: 0.6 }}>
+          {pendingCount}
+        </span>
+      );
+    }
+    // A API de tickets não devolve total; contar só a página carregada de
+    // resolvidas seria um número falso. Fica visível, indisponível, com dica.
+    return (
+      <Tooltip title={i18n.t("reF2A.contadorIndisponivel")}>
+        <span
+          className="num"
+          style={{ opacity: 0.6 }}
+          aria-label={i18n.t("reF2A.contadorIndisponivel")}
+        >
+          –
+        </span>
+      </Tooltip>
+    );
+  };
+
+  const segmentos = SEGMENTOS.map(seg => ({
+    chave: seg.chave,
+    nome: i18n.t(`reF2A.segs.${seg.chave}`),
+    contador: contadorDe(seg.chave),
+    escolher: () => {
+      setTab(seg.tab);
+      if (seg.tabOpen) setTabOpen(seg.tabOpen);
+    }
+  }));
+
+  const mostrarGrupos = showTabGroups || conexaoOficial;
+
   return (
-    <Paper
-      elevation={0}
-      variant="outlined"
-      className={`${classes.ticketsWrapper} ew-ui fila-atendimento`}
-      style={identidade}
+    <section
+      className="r-pane cv-list re-cv-lista fila-atendimento"
+      style={{ flex: "0 0 340px", width: 340 }}
+      aria-label={i18n.t("reF2A.listaAria")}
     >
       <NewTicketModal
         modalOpen={newTicketModalOpen}
@@ -330,134 +382,199 @@ const TicketsManagerTabs = () => {
           handleCloseOrOpenTicket(ticket);
         }}
       />
-      <StoriesStrip companyId={user.companyId} userId={user.id} />
-      <Abas.Root
-        value={tab === "open" ? tabOpen : tab}
-        onValueChange={valor => {
-          setTab("open");
-          setTabOpen(valor);
-        }}
-        className="fila-status"
-      >
-        <Abas.List className="ew-tabs" aria-label={i18n.t("visual.suporte")}>
-          <Abas.Trigger value="open" className="ew-tab">
-            {i18n.t("ticketsList.assignedHeader")}
-            <span className="ew-badge">{openCount}</span>
-          </Abas.Trigger>
-          <Abas.Trigger value="pending" className="ew-tab">
-            {i18n.t("ticketsList.pendingHeader")}
-            <span className="ew-badge">{pendingCount}</span>
-          </Abas.Trigger>
-        </Abas.List>
-      </Abas.Root>
-      <div className="fila-pesquisa">
-        <label className="tabela-busca">
-          <Search size={15} />
+      {storiesVisiveis && !conexaoOficial && (
+        <StoriesStrip companyId={user.companyId} userId={user.id} />
+      )}
+      <div className="re-cv-cabeca">
+        <div className="r-f">
+          <h1 className="r-sp">{i18n.t("reF2A.titulo")}</h1>
+          <ClickAwayListener onClickAway={fecharMenu}>
+            <div className="re-cv-acoes-topo">
+              <button
+                type="button"
+                className="r-ib"
+                aria-label={i18n.t("reF2A.filtrar")}
+                aria-haspopup="menu"
+                aria-expanded={menuAberto}
+                onClick={() => setMenuAberto(aberto => !aberto)}
+              >
+                <ListFilter size={18} {...ICONE} />
+              </button>
+              {menuAberto && (
+                <div
+                  className="r-menu re-cv-menu"
+                  role="menu"
+                  onKeyDown={event => {
+                    if (event.key === "Escape") fecharMenu();
+                  }}
+                >
+                  <ItemMenu
+                    icone={<Layers size={16} {...ICONE} />}
+                    on={todasSelecionadas}
+                    onClick={() => escolherFilas(todasFilasIds)}
+                  >
+                    {i18n.t("reF2A.filtro.todasFilas")}
+                  </ItemMenu>
+                  {availableQueues.map(queue => (
+                    <ItemMenu
+                      key={queue.id}
+                      icone={<CircleDot size={16} {...ICONE} />}
+                      on={filaUnica === queue.id}
+                      onClick={() => escolherFilas([queue.id])}
+                    >
+                      {i18n.t("reF2A.filtro.soFila", { fila: queue.name })}
+                    </ItemMenu>
+                  ))}
+                  <ItemMenu
+                    icone={<ListChecks size={16} {...ICONE} />}
+                    on={selecaoPersonalizada || variasFilas}
+                    onClick={() => {
+                      setVariasFilas(true);
+                      fecharMenu();
+                    }}
+                  >
+                    {i18n.t("reF2A.filtro.variasFilas")}
+                  </ItemMenu>
+                  <div className="re-cv-menu-div" role="separator" />
+                  <Can
+                    role={user.profile}
+                    perform="tickets-manager:showall"
+                    yes={() => (
+                      <ItemMenu
+                        icone={<Users size={16} {...ICONE} />}
+                        role="menuitemcheckbox"
+                        aria-checked={showAllTickets}
+                        onClick={() => setShowAllTickets(valor => !valor)}
+                        extra={
+                          <span
+                            className={`r-sw${showAllTickets ? " on" : ""}`}
+                            aria-hidden="true"
+                          />
+                        }
+                      >
+                        {i18n.t("reF2A.filtro.todosAtendentes")}
+                      </ItemMenu>
+                    )}
+                  />
+                  <ItemMenu
+                    icone={<Tag size={16} {...ICONE} />}
+                    on={tab === "search" && filtrosAbertos}
+                    onClick={() => {
+                      setTab("search");
+                      setFiltrosAbertos(true);
+                      fecharMenu();
+                    }}
+                  >
+                    {i18n.t("reF2A.filtro.maisFiltros")}
+                  </ItemMenu>
+                  {mostrarGrupos && (
+                    <ItemMenu
+                      icone={<UsersRound size={16} {...ICONE} />}
+                      on={tab === "groups"}
+                      disabled={!showTabGroups}
+                      dica={
+                        showTabGroups
+                          ? null
+                          : i18n.t("reF2A.filtro.gruposSemSuporte")
+                      }
+                      onClick={() => {
+                        setTab("groups");
+                        fecharMenu();
+                      }}
+                      extra={
+                        groupUnreadCount > 0 && (
+                          <span className="r-count">{groupUnreadCount}</span>
+                        )
+                      }
+                    >
+                      {i18n.t("reF2A.filtro.grupos")}
+                    </ItemMenu>
+                  )}
+                  <ItemMenu
+                    icone={<CircleFadingPlus size={16} {...ICONE} />}
+                    role="menuitemcheckbox"
+                    aria-checked={storiesVisiveis && !conexaoOficial}
+                    disabled={conexaoOficial}
+                    dica={
+                      conexaoOficial
+                        ? i18n.t("reF2A.filtro.storiesSemSuporte")
+                        : null
+                    }
+                    onClick={() => {
+                      setStoriesVisiveis(valor => !valor);
+                      fecharMenu();
+                    }}
+                    extra={
+                      <span
+                        className={`r-sw${storiesVisiveis && !conexaoOficial ? " on" : ""}`}
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    {i18n.t("reF2A.filtro.stories")}
+                  </ItemMenu>
+                </div>
+              )}
+            </div>
+          </ClickAwayListener>
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={i18n.t("reF2A.novaConversa")}
+            onClick={() => setNewTicketModalOpen(true)}
+          >
+            <SquarePen size={18} {...ICONE} />
+          </button>
+        </div>
+        <label className="r-search">
+          <Search size={16} {...ICONE} />
           <input
             type="search"
             ref={searchInputRef}
             value={textoBusca}
-            placeholder={i18n.t("visual.buscarAtendimentos")}
-            aria-label={i18n.t("visual.buscarAtendimentos")}
+            placeholder={i18n.t("reF2A.buscar")}
+            aria-label={i18n.t("reF2A.buscarAria")}
             onChange={event => {
               setTab("search");
               handleSearch(event);
             }}
           />
         </label>
-        <BotaoIcone
-          titulo={i18n.t("ticketsManager.buttons.newTicket")}
-          onClick={() => setNewTicketModalOpen(true)}
-        >
-          <Plus size={16} />
-        </BotaoIcone>
-      </div>
-      <div className="fila-atalhos">
-        <Botao
-          variante="ghost"
-          className={tab === "closed" ? "is-active" : ""}
-          onClick={() => setTab("closed")}
-        >
-          <Archive size={13} />
-          {i18n.t("tickets.tabs.closed.title")}
-        </Botao>
-        <Botao
-          variante="ghost"
-          className={tab === "search" ? "is-active" : ""}
-          onClick={() => setTab("search")}
-        >
-          <Search size={13} />
-          {i18n.t("visual.filtrar")}
-        </Botao>
-        {showTabGroups && (
-          <Botao
-            variante="ghost"
-            className={tab === "groups" ? "is-active" : ""}
-            onClick={() => setTab("groups")}
-          >
-            <UsersRound size={13} />
-            {i18n.t("tickets.tabs.groups.title")}
-            {groupUnreadCount > 0 && (
-              <span className="ew-badge">{groupUnreadCount}</span>
-            )}
-          </Botao>
-        )}
-      </div>
-      <Paper
-        square
-        elevation={0}
-        className={`${classes.ticketOptionsBox} fila-opcoes`}
-      >
-        {tab === "open" && (
-          <Can
-            role={user.profile}
-            perform="tickets-manager:showall"
-            yes={() => (
-              <FormControlLabel
-                label={i18n.t("tickets.buttons.showAll")}
-                labelPlacement="start"
-                control={
-                  <Switch
-                    size="small"
-                    checked={showAllTickets}
-                    onChange={() => setShowAllTickets(valor => !valor)}
-                    name="showAllTickets"
-                    color="primary"
-                  />
-                }
-              />
-            )}
-          />
-        )}
-        <TicketsQueueSelect
-          style={{ marginLeft: 6 }}
-          selectedQueueIds={selectedQueueIds}
-          userQueues={availableQueues}
-          onChange={values => setSelectedQueueIds(values)}
+        <Segmentado
+          itens={segmentos}
+          indice={indiceSegmento}
+          rotulo={i18n.t("reF2A.situacao")}
         />
-      </Paper>
-      <TabPanel value={tab} name="open" className={classes.ticketsWrapper}>
-        <Paper square elevation={0} className={classes.ticketsWrapper}>
-          <TicketsList
-            status="open"
-            showAll={showAllTickets}
+      </div>
+      {(variasFilas || selecaoPersonalizada) && (
+        <div className="re-cv-extra">
+          <TicketsQueueSelect
             selectedQueueIds={selectedQueueIds}
-            updateCount={val => setOpenCount(val)}
-            style={applyPanelStyle("open")}
-            setTabOpen={setTabOpen}
-            showTabGroups={showTabGroups}
+            userQueues={availableQueues}
+            onChange={values => setSelectedQueueIds(values)}
           />
-          <TicketsList
-            status="pending"
-            selectedQueueIds={selectedQueueIds}
-            updateCount={val => setPendingCount(val)}
-            style={applyPanelStyle("pending")}
-            setTabOpen={setTabOpen}
-            showTabGroups={showTabGroups}
-          />
-        </Paper>
+        </div>
+      )}
+      <TabPanel value={tab} name="open" className="re-cv-painel">
+        <TicketsList
+          status="open"
+          showAll={showAllTickets}
+          selectedQueueIds={selectedQueueIds}
+          updateCount={val => setOpenCount(val)}
+          style={applyPanelStyle("open")}
+          setTabOpen={setTabOpen}
+          showTabGroups={showTabGroups}
+        />
+        <TicketsList
+          status="pending"
+          selectedQueueIds={selectedQueueIds}
+          updateCount={val => setPendingCount(val)}
+          style={applyPanelStyle("pending")}
+          setTabOpen={setTabOpen}
+          showTabGroups={showTabGroups}
+        />
       </TabPanel>
-      <TabPanel value={tab} name="closed" className={classes.ticketsWrapper}>
+      <TabPanel value={tab} name="closed" className="re-cv-painel">
         <TicketsList
           status="closed"
           showAll={true}
@@ -465,23 +582,36 @@ const TicketsManagerTabs = () => {
           showTabGroups={showTabGroups}
         />
       </TabPanel>
-      <TabPanel value={tab} name="groups" className={classes.ticketsWrapper}>
-        <Tabs
-          value={groupMode}
-          onChange={(_, value) => setGroupMode(value)}
-          indicatorColor="primary"
-          textColor="primary"
-          variant="fullWidth"
-        >
-          <Tab
-            value="conversation"
-            label={i18n.t("tickets.tabs.groups.conversations")}
+      <TabPanel value={tab} name="groups" className="re-cv-painel">
+        <div className="re-cv-extra">
+          <Segmentado
+            rotulo={i18n.t("reF2A.filtro.grupos")}
+            indice={groupMode === "conversation" ? 0 : 1}
+            itens={[
+              {
+                chave: "conversation",
+                nome: i18n.t("tickets.tabs.groups.conversations"),
+                escolher: () => setGroupMode("conversation")
+              },
+              {
+                chave: "ticket",
+                nome: i18n.t("tickets.tabs.groups.attendances"),
+                escolher: () => setGroupMode("ticket")
+              }
+            ]}
           />
-          <Tab
-            value="ticket"
-            label={i18n.t("tickets.tabs.groups.attendances")}
-          />
-        </Tabs>
+          {groupMode === "ticket" && (
+            <Segmentado
+              rotulo={i18n.t("tickets.tabs.groups.attendances")}
+              indice={["pending", "open", "closed"].indexOf(groupTicketStatus)}
+              itens={["pending", "open", "closed"].map(valor => ({
+                chave: valor,
+                nome: i18n.t(`tickets.tabs.groups.${valor}`),
+                escolher: () => setGroupTicketStatus(valor)
+              }))}
+            />
+          )}
+        </div>
         {groupMode === "conversation" ? (
           <TicketsList
             groups={true}
@@ -491,47 +621,30 @@ const TicketsManagerTabs = () => {
             showTabGroups={showTabGroups}
           />
         ) : (
-          <>
-            <Tabs
-              value={groupTicketStatus}
-              onChange={(_, value) => setGroupTicketStatus(value)}
-              indicatorColor="secondary"
-              textColor="primary"
-              variant="fullWidth"
-            >
-              <Tab
-                value="pending"
-                label={i18n.t("tickets.tabs.groups.pending")}
-              />
-              <Tab value="open" label={i18n.t("tickets.tabs.groups.open")} />
-              <Tab
-                value="closed"
-                label={i18n.t("tickets.tabs.groups.closed")}
-              />
-            </Tabs>
-            <TicketsList
-              groups={true}
-              groupMode="ticket"
-              status={groupTicketStatus}
-              showAll={true}
-              selectedQueueIds={selectedQueueIds}
-              showTabGroups={showTabGroups}
-            />
-          </>
+          <TicketsList
+            groups={true}
+            groupMode="ticket"
+            status={groupTicketStatus}
+            showAll={true}
+            selectedQueueIds={selectedQueueIds}
+            showTabGroups={showTabGroups}
+          />
         )}
       </TabPanel>
-      <TabPanel value={tab} name="search" className={classes.ticketsWrapper}>
-        <Box style={{ paddingRight: 10, paddingLeft: 10 }}>
-          <ContactSelect
-            onSelected={contactId => {
-              setSelectedContact(contactId);
-            }}
-            allowCreate={false}
-          />
-        </Box>
-        <TagsFilter onFiltered={handleSelectedTags} />
-        {profile === "admin" && (
-          <UsersFilter onFiltered={handleSelectedUsers} />
+      <TabPanel value={tab} name="search" className="re-cv-painel">
+        {filtrosAbertos && (
+          <div className="re-cv-extra">
+            <ContactSelect
+              onSelected={contactId => {
+                setSelectedContact(contactId);
+              }}
+              allowCreate={false}
+            />
+            <TagsFilter onFiltered={handleSelectedTags} />
+            {profile === "admin" && (
+              <UsersFilter onFiltered={handleSelectedUsers} />
+            )}
+          </div>
         )}
         <TicketsList
           isSearch={true}
@@ -544,7 +657,7 @@ const TicketsManagerTabs = () => {
           showTabGroups={showTabGroups}
         />
       </TabPanel>
-    </Paper>
+    </section>
   );
 };
 

@@ -11,7 +11,7 @@ import React, {
   useMemo
 } from "react";
 
-import { isSameDay, parseISO, format } from "date-fns";
+import { isSameDay, parseISO, format, isToday, isYesterday } from "date-fns";
 import clsx from "clsx";
 
 import { green, blue } from "@material-ui/core/colors";
@@ -812,9 +812,40 @@ const MessagesList = ({
   isGroup,
   markAsRead,
   readOnly,
-  aoAtualizarMensagens
+  aoAtualizarMensagens,
+  versaoNotas
 }) => {
   const classes = useStyles();
+  // Notas internas no fio (.r-msg.note do design), so na conversa aberta.
+  // Vem do mesmo /ticket-notes do painel; nunca saem para o WhatsApp.
+  const mostrarNotas = versaoNotas !== undefined && !readOnly;
+  const [notasDoFio, definirNotasDoFio] = useState([]);
+  useEffect(() => {
+    if (!mostrarNotas || !ticketId) {
+      definirNotasDoFio([]);
+      return undefined;
+    }
+    let ativo = true;
+    api
+      .request({
+        url: "/ticket-notes/list",
+        method: "GET",
+        params: { ticketId }
+      })
+      .then(({ data }) => {
+        if (!ativo) return;
+        const lista = (Array.isArray(data) ? data : [])
+          .filter(
+            nota => !nota.ticketId || Number(nota.ticketId) === Number(ticketId)
+          )
+          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        definirNotasDoFio(lista);
+      })
+      .catch(() => ativo && definirNotasDoFio([]));
+    return () => {
+      ativo = false;
+    };
+  }, [mostrarNotas, ticketId, versaoNotas]);
 
   const [messagesList, dispatch] = useReducer(reducer, []);
   const messagesListRef = useRef(messagesList);
@@ -1375,6 +1406,14 @@ const MessagesList = ({
     }
   };
 
+  // Separador de dia do design (.r-day): "Hoje", "Ontem" ou a data.
+  const rotuloDoDia = createdAt => {
+    const dia = parseISO(createdAt);
+    if (isToday(dia)) return i18n.t("reF2B.hoje");
+    if (isYesterday(dia)) return i18n.t("reF2B.ontem");
+    return format(dia, "dd/MM/yyyy");
+  };
+
   const renderDailyTimestamps = (message, index) => {
     if (index === 0) {
       return (
@@ -1383,7 +1422,7 @@ const MessagesList = ({
           key={`timestamp-${message.id}`}
         >
           <div className={classes.dailyTimestampText}>
-            {format(parseISO(messagesList[index].createdAt), "dd/MM/yyyy")}
+            {rotuloDoDia(messagesList[index].createdAt)}
           </div>
         </span>
       );
@@ -1399,7 +1438,7 @@ const MessagesList = ({
             key={`timestamp-${message.id}`}
           >
             <div className={classes.dailyTimestampText}>
-              {format(parseISO(messagesList[index].createdAt), "dd/MM/yyyy")}
+              {rotuloDoDia(messagesList[index].createdAt)}
             </div>
           </span>
         );
@@ -1854,7 +1893,13 @@ const MessagesList = ({
         onClick={() => {
           window.open(mapUrl, "_blank");
         }}
-        className={[clsx(classes.textContentItem, classes.messageLocation)]}
+        className={[
+          clsx(
+            classes.textContentItem,
+            classes.messageLocation,
+            "conversa-texto"
+          )
+        ]}
       >
         <div>
           {location?.jpegThumbnail ? (
@@ -2031,7 +2076,7 @@ const MessagesList = ({
               ) : isVCard(message.body) ? (
                 <div
                   className={[
-                    clsx(classes.textContentItem, {
+                    clsx(classes.textContentItem, "conversa-texto", {
                       [classes.textContentItemEdited]: message.isEdited
                     }),
                     { marginRight: 0 }
@@ -2042,7 +2087,7 @@ const MessagesList = ({
               ) : (
                 <div
                   className={[
-                    clsx(classes.textContentItem, {
+                    clsx(classes.textContentItem, "conversa-texto", {
                       [classes.textContentItemDeleted]: message.isDeleted,
                       "conversa-apagada": message.isDeleted,
                       [classes.textContentItemEdited]: message.isEdited
@@ -2158,7 +2203,7 @@ const MessagesList = ({
               )}
 
               <div
-                className={clsx(classes.textContentItem, {
+                className={clsx(classes.textContentItem, "conversa-texto", {
                   [classes.textContentItemDeleted]: message.isDeleted,
                   "conversa-apagada": message.isDeleted,
                   [classes.textContentItemEdited]: message.isEdited
@@ -2219,9 +2264,52 @@ const MessagesList = ({
         );
       }
     });
+    const renderNota = nota => (
+      <React.Fragment key={`nota-${nota.id}`}>
+        <div
+          className="r-msg note ref2b-nota-fio"
+          title={nota.user?.name || undefined}
+        >
+          {nota.note}
+        </div>
+        <span className="r-msg-meta me">
+          {i18n.t("reF2B.compositor.notaMeta")}{" "}
+          {format(parseISO(nota.createdAt), "HH:mm")}
+        </span>
+      </React.Fragment>
+    );
+    let fioComNotas = viewMessagesList;
+    if (notasDoFio.length) {
+      fioComNotas = [];
+      let n = 0;
+      const tempo = valor => new Date(valor).getTime();
+      // Notas anteriores a primeira mensagem carregada so aparecem quando
+      // nao ha mais historico para buscar.
+      if (hasMore && messagesList.length) {
+        while (
+          n < notasDoFio.length &&
+          tempo(notasDoFio[n].createdAt) < tempo(messagesList[0].createdAt)
+        )
+          n += 1;
+      }
+      messagesList.forEach((message, index) => {
+        while (
+          n < notasDoFio.length &&
+          tempo(notasDoFio[n].createdAt) <= tempo(message.createdAt)
+        ) {
+          fioComNotas.push(renderNota(notasDoFio[n]));
+          n += 1;
+        }
+        fioComNotas.push(viewMessagesList[index]);
+      });
+      while (n < notasDoFio.length) {
+        fioComNotas.push(renderNota(notasDoFio[n]));
+        n += 1;
+      }
+    }
     return (
       <>
-        {viewMessagesList}
+        {fioComNotas}
         <div
           ref={stickedRef}
           className={`${classes.stickedMessages} conversa-fixadas`}

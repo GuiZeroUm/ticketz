@@ -1,0 +1,587 @@
+/* Conversa aberta do design reimaginado (ReAtendimentos.dc.html):
+   cabecalho .r-pane-head, fio .r-thread/.r-msg/.r-day, compositor
+   .r-composer e painel do contato .cv-ctx. Classes .r-* vem de theme/re.css;
+   aqui so o que liga os componentes existentes a elas. Cores sempre pelos
+   tokens (marca da empresa em --accent, sinal fixo em --signal).
+   Bolhas e fio ficam fora do tema stardew, que tem folha propria. */
+
+/* ---------- Painel do meio ---------- */
+.re .atendimento-conversa {
+  background: var(--paper);
+}
+html:not([data-theme="stardew"]) .re .atendimento-conversa .conversa-painel {
+  flex: 1;
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+}
+.re .atendimento-conversa .conversa-corpo {
+  min-height: 0;
+}
+.re .ref2b-voltar {
+  display: none;
+}
+.re .ref2b-voltar .ew-icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .re .ref2b-voltar {
+    display: inline-flex;
+    margin-right: -6px;
+  }
+}
+.re .ref2b-head-info {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.re .ref2b-head-info:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.re .r-pane-head .r-btn:disabled {
+  opacity: 0.5;
+}
+
+/* ---------- Fio (.r-thread) ---------- */
+html:not([data-theme="stardew"]) .re .conversa-principal #messagesList {
+  background: var(--paper);
+  background-image: none;
+  padding: 24px 28px 12px;
+  /* Bolha enviada = cor da marca (--accent) com texto em --on-accent. */
+  --ew-bubble-me: var(--accent);
+  --ew-bubble-me-border: transparent;
+  --ew-bubble-me-text: var(--on-accent);
+  --ew-bubble-me-meta: color-mix(in srgb, var(--on-accent) 78%, var(--accent));
+  --ew-bubble-me-link: var(--on-accent);
+  --ew-bubble-me-quote: color-mix(in srgb, var(--on-accent) 16%, transparent);
+  --ew-bubble-me-tick-read: var(--on-accent);
+}
+@media (max-width: 599px) {
+  html:not([data-theme="stardew"]) .re .conversa-principal #messagesList {
+    padding: 16px 14px 12px;
+  }
+}
+
+/* Separador de dia (.r-day): texto puro, sem pilula */
+html:not([data-theme="stardew"]) .re .conversa-principal .conversa-dia {
+  width: auto;
+  align-self: center;
+  margin: 6px 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  user-select: none;
+}
+html:not([data-theme="stardew"]) .re .conversa-principal .conversa-dia > div {
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Bolhas (.r-msg / .r-msg.me) */
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side] {
+  border: 0;
+  border-radius: 18px 18px 18px 6px;
+  background-color: var(--wash);
+  color: var(--ink);
+  box-shadow: none;
+  padding: 9px 13px;
+  margin-top: 0;
+  /* espaco da linha de hora (.r-msg-meta) que fica fora da bolha */
+  margin-bottom: 30px;
+  max-width: min(520px, 78%);
+  min-width: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  animation: r-rise 0.3s var(--ease) both;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+  border-radius: 18px 18px 6px 18px;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-kind="sticker"] {
+  background-color: transparent;
+  padding: 0;
+}
+html:not([data-theme="stardew"]) .re .conversa-principal .conversa-texto {
+  padding: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* Hora e confirmacao fora da bolha, como .r-msg-meta (11.5px, --faint) */
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side]
+  .conversa-horario {
+  position: absolute;
+  top: calc(100% + 2px);
+  bottom: auto !important;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--faint);
+  background: none;
+  box-shadow: none;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="received"]
+  .conversa-horario {
+  left: 0;
+  right: auto;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  .conversa-horario {
+  right: 0;
+  left: auto;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  .conversa-horario,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  .conversa-horario
+  > span,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  .conversa-tick {
+  color: var(--faint);
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  .conversa-tick-lido {
+  color: var(--accent);
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side]
+  .conversa-horario
+  svg {
+  font-size: 14px;
+}
+
+/* Responder e menu da bolha enviada: --on-accent a 85% sobre a primaria, 100% no hover/foco */
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"],
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"] {
+  color: var(--on-accent);
+  opacity: 0.85;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]:hover
+  [id^="messageReplyButton"],
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"]:hover,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageReplyButton"].Mui-focusVisible,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"]:hover,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  [id^="messageActionsButton"].Mui-focusVisible {
+  opacity: 1;
+}
+
+/* Mencao e links legiveis nas duas bolhas */
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="received"]
+  a,
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="received"]
+  span.ticketzMention {
+  color: var(--accent);
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="sent"]
+  span.ticketzMention {
+  color: var(--on-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html:not([data-theme="stardew"])
+  .re
+  .conversa-principal
+  #messagesList
+  > div[data-message-side="received"]
+  .conversa-citacao {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: 10px;
+}
+
+/* ---------- Faixas (fila e janela de 24h) ---------- */
+.re .ref2b-faixa,
+.re .ref2b-compositor .ref2b-faixa {
+  align-self: stretch;
+  width: auto;
+  margin: 0 20px 18px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 18px;
+  background: var(--signal-wash);
+  color: var(--signal-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* ---------- Sugestao de IA (desabilitada ate a fase do assistente) ---------- */
+.re .ref2b-sugestao {
+  align-self: stretch;
+  margin: 0 20px 8px;
+  cursor: default;
+}
+.re .ref2b-sugestao .r-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Compositor (.r-composer) ---------- */
+.re .ref2b-compositor {
+  flex-shrink: 0;
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+.re .ref2b-compositor .conversa-entrada {
+  border-top: 0;
+  background: none;
+  align-items: stretch;
+}
+.re .ref2b-compositor .conversa-resposta-previa {
+  padding: 0 20px 8px;
+  align-self: stretch;
+}
+.re .ref2b-compositor .conversa-anexos-previa {
+  width: auto;
+  margin: 0 20px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--wash);
+}
+.re .ref2b-compositor .r-composer.conversa-caixa-mensagem {
+  display: block;
+  position: relative;
+  width: auto !important;
+  min-height: 0;
+  margin: 0 20px 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: var(--paper) !important;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
+}
+.re .ref2b-compositor .r-composer.conversa-caixa-mensagem:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.re .ref2b-compositor .r-composer.conversa-caixa-mensagem.note {
+  background: var(--signal-wash) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent);
+}
+.re .ref2b-compositor .r-composer .conversa-entrada-texto {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+.re .ref2b-compositor .r-composer .MuiAutocomplete-root,
+.re .ref2b-compositor .r-composer .MuiInputBase-root {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+}
+.re .ref2b-compositor .r-composer textarea {
+  display: block;
+  width: 100%;
+  padding: 14px 16px 4px !important;
+  min-height: 54px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+.re .ref2b-compositor .r-composer textarea::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+.re .ref2b-compositor .r-composer.note textarea {
+  color: var(--signal-ink);
+}
+.re .ref2b-compositor .r-composer textarea:focus,
+.re .ref2b-compositor .r-composer textarea:focus-visible {
+  outline: 0;
+}
+.re .ref2b-compositor .r-composer-bar .r-seg button:disabled {
+  opacity: 0.5;
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-ib,
+.re .ref2b-compositor .r-composer-bar button.r-ib {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-ib:hover,
+.re .ref2b-compositor .r-composer-bar button.r-ib:not(:disabled):hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-ib.Mui-disabled,
+.re .ref2b-compositor .r-composer-bar button.r-ib:disabled {
+  opacity: 0.45;
+}
+.re .ref2b-compositor .r-composer-bar .ref2b-assinatura.on {
+  color: var(--accent);
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-send {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition:
+    transform 0.12s,
+    opacity 0.15s;
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-send:hover {
+  background: var(--accent);
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-send:active {
+  transform: scale(0.9);
+}
+.re .ref2b-compositor .r-composer-bar .MuiIconButton-root.r-send.Mui-disabled {
+  opacity: 0.45;
+  color: var(--on-accent);
+}
+
+/* ---------- Menus .r-menu (Popover MUI vai por portal) ---------- */
+.ref2b-menu.MuiPaper-root {
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--re-font);
+  max-height: min(420px, 70vh);
+  overflow: auto;
+}
+.ref2b-menu .r-mi {
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+.ref2b-menu .r-mi:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ref2b-menu .r-mi:disabled:hover {
+  background: none;
+}
+.ref2b-mi-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Painel do contato (.cv-ctx) ---------- */
+.re .ref2b-ctx {
+  flex: 0 0 300px;
+  width: 300px;
+  overflow: auto;
+  background: var(--paper);
+}
+.re .ref2b-ctx-corpo {
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.re .ref2b-ctx .r-btn:disabled,
+.re .ref2b-ctx .ref2b-desab {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .ref2b-ctx .r-dl dd.ref2b-vazio {
+  color: var(--faint);
+}
+.re .ref2b-nota {
+  font-size: 13.5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--signal-wash);
+  color: var(--signal-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.re .ref2b-nota + .ref2b-nota {
+  margin-top: 8px;
+}
+.re .ref2b-nota > span:not(.r-sp),
+.re .ref2b-nota > .r-sp > span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+  margin-top: 6px;
+}
+.re .ref2b-ctx .r-row {
+  color: inherit;
+  text-decoration: none;
+}
+.re .ref2b-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-theme="stardew"])
+    .re
+    .conversa-principal
+    #messagesList
+    > div[data-message-side] {
+    animation: none;
+  }
+}
+
+/* Menu de opcoes da mensagem (MUI Menu) no visual .r-menu / .r-mi */
+.ref2b-menu .MuiList-padding {
+  padding: 0;
+}
+.ref2b-menu .MuiMenuItem-root.r-mi {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.ref2b-menu .MuiMenuItem-root.r-mi:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ref2b-menu .MuiMenuItem-root.r-mi.Mui-disabled {
+  opacity: 0.5;
+}
+
+/* Celular (fio com menos de ~460px): o design nao desenha a conversa nessa
+   largura (a 760px ela some). Para nada sair da tela: o rotulo "Resolver" vira
+   so icone (como "Transferir" via .cv-hide) e a barra do compositor quebra em
+   duas linhas (segmentado em cima, ferramentas e Enviar embaixo). */
+@container (max-width: 460px) {
+  .re .ref2b-estreito-oculto {
+    display: none;
+  }
+  .re .ref2b-compositor .r-composer-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .re .ref2b-compositor .r-composer-bar::before {
+    content: "";
+    order: 1;
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .re .ref2b-compositor .r-composer-bar > * {
+    order: 2;
+  }
+  .re .ref2b-compositor .r-composer-bar > .r-seg {
+    order: 0;
+  }
+}
