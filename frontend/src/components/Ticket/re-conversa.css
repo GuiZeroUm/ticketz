@@ -559,3 +559,29 @@ html:not([data-theme="stardew"])
 .ref2b-menu .MuiMenuItem-root.r-mi.Mui-disabled {
   opacity: 0.5;
 }
+
+/* Celular (fio com menos de ~460px): o design nao desenha a conversa nessa
+   largura (a 760px ela some). Para nada sair da tela: o rotulo "Resolver" vira
+   so icone (como "Transferir" via .cv-hide) e a barra do compositor quebra em
+   duas linhas (segmentado em cima, ferramentas e Enviar embaixo). */
+@container (max-width: 460px) {
+  .re .ref2b-estreito-oculto {
+    display: none;
+  }
+  .re .ref2b-compositor .r-composer-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .re .ref2b-compositor .r-composer-bar::before {
+    content: "";
+    order: 1;
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .re .ref2b-compositor .r-composer-bar > * {
+    order: 2;
+  }
+  .re .ref2b-compositor .r-composer-bar > .r-seg {
+    order: 0;
+  }
+}

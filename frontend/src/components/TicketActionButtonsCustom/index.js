@@ -234,6 +234,7 @@ const TicketActionButtonsCustom = ({
               <button
                 type="button"
                 className="r-btn sm ghost"
+                aria-label={i18n.t("reF2B.transferir")}
                 onClick={acoes.transferir}
               >
                 <ArrowRightLeft size={16} strokeWidth={1.75} />
@@ -242,11 +243,14 @@ const TicketActionButtonsCustom = ({
               <button
                 type="button"
                 className="r-btn sm pri"
+                aria-label={i18n.t("reF2B.resolver")}
                 disabled={loading}
                 onClick={() => handleUpdateTicketStatus("closed", user?.id)}
               >
                 <Check size={16} strokeWidth={1.75} />
-                {i18n.t("reF2B.resolver")}
+                <span className="ref2b-estreito-oculto">
+                  {i18n.t("reF2B.resolver")}
+                </span>
               </button>
             </>
           )}
