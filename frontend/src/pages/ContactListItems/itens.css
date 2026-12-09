@@ -1,0 +1,20 @@
+/* Lista de contatos: itens (ReListaContatosItens). */
+.re .li-off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.re .li-off button {
+  cursor: not-allowed;
+}
+.re .li-hidden-input {
+  display: none;
+}
+.re .li-strip .r-stat > b {
+  font-size: 40px;
+}
+.re .li-who {
+  min-width: 0;
+}
+.re .li-who b {
+  overflow-wrap: anywhere;
+}
