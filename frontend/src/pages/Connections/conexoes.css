@@ -40,7 +40,8 @@
   font-size: 13.5px;
 }
 
-/* Itens perigosos do menu "⋯" (.r-mi.danger do design). */
-.re-on .MuiMenuItem-root.re-conexoes-perigo {
-  color: var(--bad-ink);
+/* Ícone da nota de aviso na janela "Desconectar o canal". */
+.re-conexoes-nota-ic {
+  margin-top: 2px;
+  flex: none;
 }

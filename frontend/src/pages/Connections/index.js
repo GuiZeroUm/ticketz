@@ -5,12 +5,6 @@
 import React, { useState, useCallback, useContext, useEffect } from "react";
 import { toast } from "react-toastify";
 import Tooltip from "@material-ui/core/Tooltip";
-import Menu from "@material-ui/core/Menu";
-import MenuItem from "@material-ui/core/MenuItem";
-import Dialog from "@material-ui/core/Dialog";
-import DialogTitle from "@material-ui/core/DialogTitle";
-import DialogContent from "@material-ui/core/DialogContent";
-import DialogActions from "@material-ui/core/DialogActions";
 import {
   Smartphone,
   Plus,
@@ -26,7 +20,8 @@ import {
   Lock,
   Trash2,
   Building2,
-  Phone
+  Phone,
+  Info
 } from "lucide-react";
 
 import { AuthContext } from "../../context/Auth/AuthContext";
@@ -58,6 +53,8 @@ import {
   horaCurta,
   dataCurta
 } from "./conexoesDados";
+import MenuContatos from "../Contacts/MenuContatos";
+import JanelaContatos from "../Contacts/JanelaContatos";
 import "./conexoes.css";
 
 const t = (chave, opcoes) => i18n.t(`rebrand.conexoes.${chave}`, opcoes);
@@ -104,6 +101,8 @@ const Connections = () => {
   const [connectorReady, setConnectorReady] = useState(false);
   const [metaWhatsApp, setMetaWhatsApp] = useState(null);
   const [menu, setMenu] = useState(null); // { anchor, whatsApp }
+  const [desconectando, setDesconectando] = useState(null);
+  const [desconectandoOcupado, setDesconectandoOcupado] = useState(false);
   const [reiniciando, setReiniciando] = useState({});
   const [limitePlano, setLimitePlano] = useState(null);
   const [metaConfig, setMetaConfig] = useState({
@@ -250,16 +249,20 @@ const Connections = () => {
     setPrivacyModalOpen(false);
   }, [setPrivacyModalOpen, setSelectedWhatsApp]);
 
-  const handleOpenConfirmationModal = (action, whatsAppId) => {
-    if (action === "disconnect") {
-      setConfirmModalInfo({
-        action: action,
-        title: i18n.t("connections.confirmationModal.disconnectTitle"),
-        message: i18n.t("connections.confirmationModal.disconnectMessage"),
-        whatsAppId: whatsAppId
-      });
+  // "Desconectar o canal X?" do design (r-dialog com nota de aviso).
+  const desconectar = async () => {
+    if (!desconectando) return;
+    setDesconectandoOcupado(true);
+    try {
+      await api.delete(`/whatsappsession/${desconectando.id}`);
+    } catch (err) {
+      toastError(err);
     }
+    setDesconectandoOcupado(false);
+    setDesconectando(null);
+  };
 
+  const handleOpenConfirmationModal = (action, whatsAppId) => {
     if (action === "delete") {
       setConfirmModalInfo({
         action: action,
@@ -272,14 +275,6 @@ const Connections = () => {
   };
 
   const handleSubmitConfirmationModal = async checked => {
-    if (confirmModalInfo.action === "disconnect") {
-      try {
-        await api.delete(`/whatsappsession/${confirmModalInfo.whatsAppId}`);
-      } catch (err) {
-        toastError(err);
-      }
-    }
-
     if (confirmModalInfo.action === "delete") {
       try {
         await api.delete(`/whatsapp/${confirmModalInfo.whatsAppId}`, {
@@ -330,11 +325,6 @@ const Connections = () => {
   const abrirMenu = (e, whatsApp) =>
     setMenu({ anchor: e.currentTarget, whatsApp });
   const fecharMenu = () => setMenu(null);
-  const doMenu = fn => () => {
-    const w = menu?.whatsApp;
-    fecharMenu();
-    if (w) fn(w);
-  };
 
   const lista = whatsApps || [];
   const total = lista.length;
@@ -525,7 +515,7 @@ const Connections = () => {
         Icone: Unplug,
         nome: t("menu.desconectar"),
         perigo: true,
-        go: x => handleOpenConfirmationModal("disconnect", x.id)
+        go: setDesconectando
       });
     }
     itens.push({
@@ -679,46 +669,56 @@ const Connections = () => {
         onClose={handleCloseWavoipModal}
         whatsappId={selectedWhatsApp?.id}
       />
-      <Dialog
-        open={!!metaWhatsApp}
-        onClose={() => setMetaWhatsApp(null)}
-        maxWidth="xs"
-        fullWidth
+      <JanelaContatos
+        aberta={!!metaWhatsApp}
+        aoFechar={() => setMetaWhatsApp(null)}
+        titulo={t("meta.titulo", { nome: metaWhatsApp?.name || "" })}
+        fecharTxt={t("fechar")}
       >
-        <DialogTitle>
-          {t("meta.titulo", { nome: metaWhatsApp?.name || "" })}
-        </DialogTitle>
-        <DialogContent>
-          {metaWhatsApp && (
-            <>
-              <MetaOnboardingStatus
-                key={`${user?.companyId}-${metaWhatsApp.id}`}
-                whatsapp={metaWhatsApp}
-                config={metaConfig}
-                onRefreshConfig={refreshMetaConfig}
-                companyId={user?.companyId}
-              />
-              <div className="r-f re-conexoes-token">
-                <span className="r-sp">{t("meta.token")}</span>
-                <ComMotivo motivo={t("indisponivel.token")}>
-                  <span className="r-badge re-conexoes-off" tabIndex={0}>
-                    —
-                  </span>
-                </ComMotivo>
-              </div>
-            </>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <button
-            type="button"
-            className="r-btn ghost"
-            onClick={() => setMetaWhatsApp(null)}
-          >
-            {t("fechar")}
-          </button>
-        </DialogActions>
-      </Dialog>
+        {metaWhatsApp && (
+          <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+            <MetaOnboardingStatus
+              key={`${user?.companyId}-${metaWhatsApp.id}`}
+              whatsapp={metaWhatsApp}
+              config={metaConfig}
+              onRefreshConfig={refreshMetaConfig}
+              companyId={user?.companyId}
+            />
+            <div className="r-f re-conexoes-token">
+              <span className="r-sp">{t("meta.token")}</span>
+              <ComMotivo motivo={t("indisponivel.token")}>
+                <span className="r-badge re-conexoes-off" tabIndex={0}>
+                  —
+                </span>
+              </ComMotivo>
+            </div>
+          </div>
+        )}
+      </JanelaContatos>
+      <JanelaContatos
+        aberta={!!desconectando}
+        aoFechar={() => setDesconectando(null)}
+        titulo={t("desconectarJanela.titulo", {
+          nome: desconectando?.name || ""
+        })}
+        lead={t("desconectarJanela.lead")}
+        okTxt={t("desconectarJanela.ok")}
+        perigo
+        ocupado={desconectandoOcupado}
+        aoConfirmar={desconectar}
+        fecharTxt={t("fechar")}
+      >
+        {desconectando && !oficial(desconectando) && (
+          <div className="r-note warn" style={{ flex: "1 1 100%" }}>
+            <Info
+              size={16}
+              aria-hidden="true"
+              className="re-conexoes-nota-ic"
+            />
+            <span>{t("desconectarJanela.notaQr")}</span>
+          </div>
+        )}
+      </JanelaContatos>
 
       <header className="r-head">
         <div>
@@ -844,38 +844,21 @@ const Connections = () => {
         </div>
       </div>
 
-      <Menu
-        anchorEl={menu?.anchor || null}
-        open={!!menu}
-        onClose={fecharMenu}
-        getContentAnchorEl={null}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-        PaperProps={{ style: { minWidth: 220 } }}
-      >
-        {itensMenu(menu?.whatsApp).map(
-          ({ k, Icone, nome, go, motivo, perigo }) =>
-            motivo ? (
-              <Tooltip key={k} title={motivo} arrow placement="left">
-                <span>
-                  <MenuItem disabled>
-                    <Icone size={16} aria-hidden="true" />
-                    {nome}
-                  </MenuItem>
-                </span>
-              </Tooltip>
-            ) : (
-              <MenuItem
-                key={k}
-                onClick={doMenu(go)}
-                className={perigo ? "re-conexoes-perigo" : undefined}
-              >
-                <Icone size={16} aria-hidden="true" />
-                {nome}
-              </MenuItem>
-            )
+      <MenuContatos
+        ancora={menu?.anchor || null}
+        aoFechar={fecharMenu}
+        rotulo={t("acoes.maisAcoes")}
+        itens={itensMenu(menu?.whatsApp).map(
+          ({ k, Icone, nome, go, motivo, perigo }) => ({
+            id: k,
+            icone: Icone,
+            nome,
+            motivo,
+            perigo,
+            aoClicar: () => go && go(menu.whatsApp)
+          })
         )}
-      </Menu>
+      />
     </div>
   );
 };

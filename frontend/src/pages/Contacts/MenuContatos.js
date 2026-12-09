@@ -6,6 +6,7 @@ import React from "react";
 import Popover from "@material-ui/core/Popover";
 import Tooltip from "@material-ui/core/Tooltip";
 import useClasseRe from "./useClasseRe";
+import "./contatos.css";
 
 const papel = {
   style: {

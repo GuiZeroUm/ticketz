@@ -713,8 +713,98 @@ const id = {
   }
 };
 
+// Chaves da F3-B (janela "Desconectar o canal" no r-dialog do design).
+const extras = {
+  pt: {
+    desconectarJanela: {
+      titulo: "Desconectar o canal {{nome}}?",
+      lead: "As conversas ficam guardadas, mas ninguém recebe nem envia por este número.",
+      notaQr:
+        "Para voltar, será preciso ler o QR Code de novo com o celular do número.",
+      ok: "Desconectar"
+    }
+  },
+  pt_PT: {
+    desconectarJanela: {
+      titulo: "Desligar o canal {{nome}}?",
+      lead: "As conversas ficam guardadas, mas ninguém recebe nem envia por este número.",
+      notaQr:
+        "Para voltar, será preciso ler o código QR de novo com o telemóvel do número.",
+      ok: "Desligar"
+    }
+  },
+  en: {
+    desconectarJanela: {
+      titulo: "Disconnect the {{nome}} channel?",
+      lead: "Conversations are kept, but no one can receive or send through this number.",
+      notaQr:
+        "To come back, you will need to scan the QR code again with this number's phone.",
+      ok: "Disconnect"
+    }
+  },
+  es: {
+    desconectarJanela: {
+      titulo: "¿Desconectar el canal {{nome}}?",
+      lead: "Las conversaciones se guardan, pero nadie recibe ni envía por este número.",
+      notaQr:
+        "Para volver, habrá que escanear el código QR de nuevo con el celular del número.",
+      ok: "Desconectar"
+    }
+  },
+  fr: {
+    desconectarJanela: {
+      titulo: "Déconnecter le canal {{nome}} ?",
+      lead: "Les conversations sont conservées, mais personne ne reçoit ni n'envoie par ce numéro.",
+      notaQr:
+        "Pour revenir, il faudra scanner à nouveau le QR code avec le téléphone du numéro.",
+      ok: "Déconnecter"
+    }
+  },
+  de: {
+    desconectarJanela: {
+      titulo: "Kanal {{nome}} trennen?",
+      lead: "Die Unterhaltungen bleiben gespeichert, aber über diese Nummer wird nichts mehr empfangen oder gesendet.",
+      notaQr:
+        "Um zurückzukommen, muss der QR-Code erneut mit dem Handy dieser Nummer gescannt werden.",
+      ok: "Trennen"
+    }
+  },
+  it: {
+    desconectarJanela: {
+      titulo: "Disconnettere il canale {{nome}}?",
+      lead: "Le conversazioni restano salvate, ma nessuno riceve né invia da questo numero.",
+      notaQr:
+        "Per tornare, bisognerà scansionare di nuovo il QR code con il telefono del numero.",
+      ok: "Disconnetti"
+    }
+  },
+  id: {
+    desconectarJanela: {
+      titulo: "Putuskan kanal {{nome}}?",
+      lead: "Percakapan tetap tersimpan, tetapi tidak ada yang menerima atau mengirim lewat nomor ini.",
+      notaQr:
+        "Untuk kembali, QR code perlu dipindai lagi dengan ponsel nomor ini.",
+      ok: "Putuskan"
+    }
+  }
+};
+
+const juntar = (base, extra) => {
+  const r = { ...base };
+  Object.entries(extra || {}).forEach(([k, v]) => {
+    r[k] =
+      v && typeof v === "object" && !Array.isArray(v)
+        ? juntar(r[k] || {}, v)
+        : v;
+  });
+  return r;
+};
+
 export const rebrandConexoesMessages = Object.fromEntries(
   Object.entries({ pt, pt_PT, en, es, fr, de, it, id }).map(
-    ([language, values]) => [language, { rebrand: { conexoes: values } }]
+    ([language, values]) => [
+      language,
+      { rebrand: { conexoes: juntar(values, extras[language]) } }
+    ]
   )
 );
