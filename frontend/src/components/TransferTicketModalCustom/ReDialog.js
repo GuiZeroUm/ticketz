@@ -66,7 +66,7 @@ const ReDialog = ({
             className="r-ib"
             aria-label={i18n.t("reF2C.common.close")}
             disabled={closeDisabled}
-            onClick={onClose}
+            onClick={() => onClose()}
           >
             <X size={16} strokeWidth={1.75} />
           </button>
