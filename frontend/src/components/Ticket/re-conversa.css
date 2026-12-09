@@ -508,7 +508,8 @@ html:not([data-theme="stardew"])
 .re .ref2b-nota + .ref2b-nota {
   margin-top: 8px;
 }
-.re .ref2b-nota > span {
+.re .ref2b-nota > span:not(.r-sp),
+.re .ref2b-nota > .r-sp > span {
   display: block;
   font-size: 12px;
   opacity: 0.8;
