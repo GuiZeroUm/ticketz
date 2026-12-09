@@ -488,3 +488,24 @@ html:not([data-theme="stardew"])
     animation: none;
   }
 }
+
+/* Menu de opcoes da mensagem (MUI Menu) no visual .r-menu / .r-mi */
+.ref2b-menu .MuiList-padding {
+  padding: 0;
+}
+.ref2b-menu .MuiMenuItem-root.r-mi {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.ref2b-menu .MuiMenuItem-root.r-mi:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ref2b-menu .MuiMenuItem-root.r-mi.Mui-disabled {
+  opacity: 0.5;
+}
