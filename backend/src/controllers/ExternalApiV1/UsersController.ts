@@ -174,10 +174,12 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     attributes: SAFE_ATTRIBUTES,
     include: [queueInclude]
   });
-  getIO().emit(`company-${actor.companyId}-user`, {
-    action: "create",
-    user: serializeUser(user)
-  });
+  getIO()
+    .to(`company-${actor.companyId}-mainchannel`)
+    .emit(`company-${actor.companyId}-user`, {
+      action: "create",
+      user: serializeUser(user)
+    });
   return res.status(201).json(serializeUser(user));
 };
 
@@ -208,10 +210,12 @@ export const update = async (
     attributes: SAFE_ATTRIBUTES,
     include: [queueInclude]
   });
-  getIO().emit(`company-${actor.companyId}-user`, {
-    action: "update",
-    user: serializeUser(user)
-  });
+  getIO()
+    .to(`company-${actor.companyId}-mainchannel`)
+    .emit(`company-${actor.companyId}-user`, {
+      action: "update",
+      user: serializeUser(user)
+    });
   return res.json(serializeUser(user));
 };
 
@@ -226,9 +230,11 @@ export const remove = async (
     throw new AppError("ERR_NO_PERMISSION", 403);
   }
   await DeleteUserService(target.id, actor.userId);
-  getIO().emit(`company-${actor.companyId}-user`, {
-    action: "delete",
-    userId: target.id
-  });
+  getIO()
+    .to(`company-${actor.companyId}-mainchannel`)
+    .emit(`company-${actor.companyId}-user`, {
+      action: "delete",
+      userId: target.id
+    });
   return res.json({ deleted: true, id: target.id });
 };

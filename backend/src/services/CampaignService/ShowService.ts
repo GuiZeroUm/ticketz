@@ -7,7 +7,8 @@ import ContactListItem from "../../models/ContactListItem";
 import Whatsapp from "../../models/Whatsapp";
 
 const ShowService = async (
-  id: string | number
+  id: string | number,
+  companyId: number
 ): Promise<{
   campaign: Campaign;
   valids: number;
@@ -15,7 +16,8 @@ const ShowService = async (
   confirmationRequested: number;
   confirmed: number;
 }> => {
-  const campaign = await Campaign.findByPk(id, {
+  const campaign = await Campaign.findOne({
+    where: { id, companyId },
     include: [
       { model: ContactList },
       { model: Whatsapp, attributes: ["id", "name"] }
