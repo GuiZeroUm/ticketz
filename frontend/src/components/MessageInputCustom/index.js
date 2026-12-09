@@ -21,31 +21,31 @@ import {
 } from "@material-ui/icons";
 
 import { makeStyles } from "@material-ui/core/styles";
-import Button from "@material-ui/core/Button";
 import Paper from "@material-ui/core/Paper";
 import InputBase from "@material-ui/core/InputBase";
 import CircularProgress from "@material-ui/core/CircularProgress";
 import { green } from "@material-ui/core/colors";
 import {
   Paperclip as AttachFileIcon,
-  Send as SendIcon,
-  Mic as MicIcon
-} from "../AnimatedIcon";
+  ArrowUp,
+  Mic as MicIcon,
+  Smile,
+  Zap,
+  Signature,
+  Sparkles,
+  X as XIcon,
+  Image as ImageIcon,
+  FileText,
+  Contact as ContactIcon,
+  MapPin
+} from "lucide-react";
 import IconButton from "@material-ui/core/IconButton";
-import MoodIcon from "@material-ui/icons/Mood";
 import CancelIcon from "@material-ui/icons/Cancel";
 import ClearIcon from "@material-ui/icons/Clear";
 import CheckCircleOutlineIcon from "@material-ui/icons/CheckCircleOutline";
 import HighlightOffIcon from "@material-ui/icons/HighlightOff";
 import CameraAltIcon from "@material-ui/icons/CameraAlt";
-import {
-  FormControlLabel,
-  Switch,
-  Tooltip,
-  InputAdornment,
-  Typography,
-  Popper
-} from "@material-ui/core";
+import { Tooltip, InputAdornment, Typography, Popper } from "@material-ui/core";
 import Autocomplete from "@material-ui/lab/Autocomplete";
 import { isString, isEmpty, isObject, has } from "lodash";
 
@@ -67,8 +67,9 @@ import LinearWithValueLabel from "./ProgressBarCustom";
 import { prepareMediaUpload } from "./prepareMediaUpload";
 import useRascunhoDoTicket from "./useRascunhoDoTicket";
 import WhatsMarked from "react-whatsmarked";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSignature } from "@fortawesome/free-solid-svg-icons";
+import { toast } from "react-toastify";
+import useTicketNotes from "../../hooks/useTicketNotes";
+import ReMenu from "../Conversa/ReMenu";
 import { isMobile } from "../../helpers/isMobile";
 import { SocketContext } from "../../context/Socket/SocketContext";
 
@@ -285,12 +286,13 @@ const EmojiOptions = props => {
   return (
     <>
       <IconButton
-        aria-label="emojiPicker"
+        aria-label={i18n.t("reF2B.compositor.emoji")}
         component="span"
+        className="r-ib"
         disabled={disabled}
         onClick={e => setShowEmoji(prevState => !prevState)}
       >
-        <MoodIcon className={classes.sendMessageIcons} />
+        <Smile size={18} strokeWidth={1.75} />
       </IconButton>
       {showEmoji ? (
         <div className={classes.emojiBox}>
@@ -312,91 +314,109 @@ const EmojiOptions = props => {
   );
 };
 
-const SignSwitch = props => {
-  const { setSignMessage, signMessage } = props;
-  const classes = useStyles({ signMessage });
-
-  return (
-    <IconButton
-      onClick={() => setSignMessage(!signMessage)}
-      className={classes.signatureIcon}
+const SignToggle = ({ value, setter }) => (
+  <Tooltip title={i18n.t("reF2B.compositor.assinatura")}>
+    <button
+      type="button"
+      className={clsx("r-ib", "ref2b-assinatura", { on: value })}
+      aria-label={i18n.t("reF2B.compositor.assinatura")}
+      aria-pressed={!!value}
+      onClick={() => setter(!value)}
     >
-      <FontAwesomeIcon icon={faSignature} />
-    </IconButton>
-  );
-};
-
-const IconSwitch = props => {
-  const { setter, value, icon, tooltip } = props;
-  const classes = useStyles({ value });
-
-  return (
-    <Tooltip title={tooltip}>
-      <IconButton onClick={() => setter(!value)} className={classes.iconSwitch}>
-        <FontAwesomeIcon icon={icon} />
-      </IconButton>
-    </Tooltip>
-  );
-};
+      <Signature size={18} strokeWidth={1.75} />
+    </button>
+  </Tooltip>
+);
 
 const FileInput = props => {
   const { handleChangeMedias, disableOption } = props;
   const classes = useStyles();
+  const [menuEl, setMenuEl] = useState(null);
+  const inputRef = useRef(null);
+  const escolher = accept => {
+    if (!inputRef.current) return;
+    if (accept) inputRef.current.setAttribute("accept", accept);
+    else inputRef.current.removeAttribute("accept");
+    inputRef.current.click();
+  };
+  const indisponivel = i18n.t("reF2B.compositor.anexo.indisponivel");
   return (
     <>
       <input
         multiple
         type="file"
         id="upload-button"
+        ref={inputRef}
         disabled={disableOption}
         className={classes.uploadInput}
         onChange={handleChangeMedias}
       />
-      <label htmlFor="upload-button">
-        <IconButton
-          aria-label="upload"
-          component="span"
-          disabled={disableOption}
-        >
-          <AttachFileIcon className={classes.sendMessageIcons} />
-        </IconButton>
-      </label>
+      <IconButton
+        aria-label="upload"
+        aria-haspopup="menu"
+        title={i18n.t("reF2B.compositor.anexar")}
+        component="span"
+        className="r-ib"
+        disabled={disableOption}
+        onClick={e => setMenuEl(e.currentTarget)}
+      >
+        <AttachFileIcon size={18} strokeWidth={1.75} />
+      </IconButton>
+      <ReMenu
+        anchorEl={menuEl}
+        open={Boolean(menuEl)}
+        onClose={() => setMenuEl(null)}
+        label={i18n.t("reF2B.compositor.anexar")}
+        itens={[
+          {
+            id: "foto",
+            icone: ImageIcon,
+            rotulo: i18n.t("reF2B.compositor.anexo.foto"),
+            onClick: () => escolher("image/*,video/*")
+          },
+          {
+            id: "documento",
+            icone: FileText,
+            rotulo: i18n.t("reF2B.compositor.anexo.documento"),
+            onClick: () => escolher(null)
+          },
+          {
+            id: "contato",
+            icone: ContactIcon,
+            rotulo: i18n.t("reF2B.compositor.anexo.contato"),
+            disabled: true,
+            tooltip: indisponivel
+          },
+          {
+            id: "localizacao",
+            icone: MapPin,
+            rotulo: i18n.t("reF2B.compositor.anexo.localizacao"),
+            disabled: true,
+            tooltip: indisponivel
+          }
+        ]}
+      />
     </>
   );
 };
 
-const ActionButtons = props => {
+const RecordButtons = props => {
   const {
-    inputMessage,
-    hasMedia,
     loading,
     recording,
-    ticketStatus,
-    handleSendMessage,
     handleCancelAudio,
     handleUploadAudio,
     handleStartRecording,
     disableOption
   } = props;
   const classes = useStyles();
-  if (inputMessage || hasMedia) {
-    return (
-      <IconButton
-        aria-label="sendMessage"
-        component="span"
-        onClick={handleSendMessage}
-        disabled={disableOption}
-      >
-        <SendIcon className={classes.sendMessageIcons} />
-      </IconButton>
-    );
-  } else if (recording) {
+  if (recording) {
     return (
       <div className={classes.recorderWrapper}>
         <IconButton
           aria-label="cancelRecording"
           component="span"
-          fontSize="large"
+          className="r-ib"
           disabled={disableOption}
           onClick={handleCancelAudio}
         >
@@ -404,7 +424,7 @@ const ActionButtons = props => {
         </IconButton>
         {loading ? (
           <div>
-            <CircularProgress className={classes.audioLoading} />
+            <CircularProgress size={20} className={classes.audioLoading} />
           </div>
         ) : (
           <RecordingTimer />
@@ -413,6 +433,7 @@ const ActionButtons = props => {
         <IconButton
           aria-label="sendRecordedAudio"
           component="span"
+          className="r-ib"
           onClick={handleUploadAudio}
           disabled={disableOption}
         >
@@ -420,18 +441,19 @@ const ActionButtons = props => {
         </IconButton>
       </div>
     );
-  } else {
-    return (
-      <IconButton
-        aria-label="showRecorder"
-        component="span"
-        disabled={disableOption}
-        onClick={handleStartRecording}
-      >
-        <MicIcon className={classes.sendMessageIcons} />
-      </IconButton>
-    );
   }
+  return (
+    <IconButton
+      aria-label="showRecorder"
+      title={i18n.t("reF2B.compositor.audio")}
+      component="span"
+      className="r-ib"
+      disabled={disableOption}
+      onClick={handleStartRecording}
+    >
+      <MicIcon size={18} strokeWidth={1.75} />
+    </IconButton>
+  );
 };
 
 function UpwardPopper(props) {
@@ -460,7 +482,9 @@ const CustomInput = props => {
     handleInputPaste,
     handleChangeMedias,
     handlePresenceUpdate,
-    disableOption
+    disableOption,
+    placeholder,
+    aoCarregarRapidas
   } = props;
   const classes = useStyles();
   const [quickMessages, setQuickMessages] = useState([]);
@@ -497,6 +521,7 @@ const CustomInput = props => {
         };
       });
       setQuickMessages(options);
+      aoCarregarRapidas && aoCarregarRapidas(options);
     }
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -538,6 +563,7 @@ const CustomInput = props => {
   };
 
   const renderPlaceholder = () => {
+    if (placeholder) return placeholder;
     if (ticketStatus === "open") {
       return i18n.t("messagesInput.placeholderOpen");
     }
@@ -706,30 +732,6 @@ const CustomInput = props => {
       className={`${classes.messageInputWrapper} conversa-entrada-texto`}
       style={{ flexDirection: "column" }}
     >
-      {quickMessages.length > 0 && (
-        <div
-          className="conversa-respostas-rapidas"
-          role="group"
-          aria-label={i18n.t("mainDrawer.listItems.quickMessages")}
-        >
-          {quickMessages.slice(0, 6).map(opcao => (
-            <Tooltip key={opcao.atalho} title={opcao.value || ""}>
-              <Button
-                size="small"
-                disabled={disableOption}
-                onClick={() => {
-                  setInputMessage(atual =>
-                    atual ? `${atual}\n${opcao.value}` : opcao.value
-                  );
-                  inputRef.current?.focus();
-                }}
-              >
-                /{opcao.atalho}
-              </Button>
-            </Tooltip>
-          ))}
-        </div>
-      )}
       <Autocomplete
         disabled={disableOption}
         freeSolo
@@ -907,9 +909,24 @@ const CustomInput = props => {
 };
 
 const MessageInputCustom = props => {
-  const { ticket, showTabGroups, compact = false } = props;
+  const {
+    ticket,
+    showTabGroups,
+    compact = false,
+    primeiroNome,
+    aoSalvarNota
+  } = props;
   const { status: ticketStatus, id: ticketId } = ticket;
   const classes = useStyles();
+  // Compositor do design: "Responder" envia ao cliente; "Nota interna" grava
+  // pelo mesmo fluxo de notas do ticket (/ticket-notes), que nunca sai para o
+  // WhatsApp e por isso vale igual na conexao oficial e na nao oficial.
+  const [modo, definirModo] = useState("resposta");
+  const modoNota = compact && modo === "nota";
+  const [rapidas, definirRapidas] = useState([]);
+  const [rapidasEl, definirRapidasEl] = useState(null);
+  const [sugestaoVisivel, definirSugestaoVisivel] = useState(true);
+  const { saveNote } = useTicketNotes();
 
   const [medias, setMedias] = useState([]);
   const [inputMessage, setInputMessage] = useState("");
@@ -1169,7 +1186,28 @@ const MessageInputCustom = props => {
     }
   };
 
+  const handleSaveNote = async () => {
+    const note = inputMessage.trim();
+    if (!note || loading) return;
+    setLoading(true);
+    try {
+      await saveNote({ note, ticketId });
+      setInputMessage("");
+      setShowEmoji(false);
+      toast.success(i18n.t("reF2B.compositor.notaSalva"));
+      aoSalvarNota && aoSalvarNota();
+    } catch (err) {
+      toastError(err);
+    }
+    setLoading(false);
+    inputRef.current && inputRef.current.focus();
+  };
+
   const handleSendMessage = async () => {
+    if (modoNota) {
+      handleSaveNote();
+      return;
+    }
     if (inputMessage.trim() === "") return;
     //if (disableOption) return
     setLoading(true);
@@ -1267,6 +1305,16 @@ const MessageInputCustom = props => {
   // propria gravacao: cancelar e enviar sao a unica saida do modo gravacao.
   const disableActionButtons =
     (!isGroup && loading) || ticketStatus === "closed" || windowClosed;
+  // Nota interna nao passa pela Meta: a janela de 24h nao a bloqueia.
+  const disableTexto = modoNota
+    ? loading || ticketStatus === "closed"
+    : disableOption;
+  const podeResponder = compact && ticketStatus !== "closed" && !windowClosed;
+  const enviar = modoNota
+    ? handleSaveNote
+    : medias.length
+      ? handleUploadMedia
+      : handleSendMessage;
 
   const renderReplyingMessage = message => {
     const attachmentName = message.mediaUrl?.split("/").pop();
@@ -1331,18 +1379,20 @@ const MessageInputCustom = props => {
       {(replyingMessage && renderReplyingMessage(replyingMessage)) ||
         (editingMessage && renderReplyingMessage(editingMessage))}
       {windowClosed && ticketStatus !== "closed" && (
-        <div className={classes.serviceWindowBar}>
-          <Typography variant="body2" className={classes.serviceWindowText}>
+        <div
+          className={clsx(classes.serviceWindowBar, "r-f", "ref2b-faixa")}
+          role="status"
+        >
+          <span className={clsx(classes.serviceWindowText, "r-sp")}>
             {i18n.t("messagesInput.serviceWindowClosed")}
-          </Typography>
-          <Button
-            size="small"
-            color="primary"
-            variant="contained"
+          </span>
+          <button
+            type="button"
+            className="r-btn acc"
             onClick={() => setTemplateModalOpen(true)}
           >
             {i18n.t("messagesInput.sendTemplate")}
-          </Button>
+          </button>
         </div>
       )}
       <TemplateMessageModal
@@ -1381,32 +1431,46 @@ const MessageInputCustom = props => {
           )}
         </div>
       )}
+      {podeResponder && !modoNota && sugestaoVisivel && (
+        <Tooltip title={i18n.t("reF2B.compositor.sugestaoIndisponivel")}>
+          <div className="r-sugg cv-sug ref2b-sugestao" aria-disabled="true">
+            <Sparkles
+              size={16}
+              strokeWidth={1.75}
+              style={{ color: "var(--accent)", flex: "none" }}
+            />
+            <span className="r-shine" style={{ fontWeight: 500, flex: "none" }}>
+              {i18n.t("reF2B.compositor.sugestao")}
+            </span>
+            <span className="r-sp r-trunc">
+              {i18n.t("reF2B.compositor.sugestaoTexto")}
+            </span>
+            <button type="button" className="r-btn sm" disabled>
+              {i18n.t("reF2B.compositor.usar")}
+            </button>
+            <button
+              type="button"
+              className="r-ib"
+              style={{ width: 30, height: 30 }}
+              aria-label={i18n.t("reF2B.compositor.dispensar")}
+              onClick={() => definirSugestaoVisivel(false)}
+            >
+              <XIcon size={16} strokeWidth={1.75} />
+            </button>
+          </div>
+        </Tooltip>
+      )}
       <div
-        className={clsx(classes.newMessageBox, "conversa-caixa-mensagem", {
-          "conversa-caixa-mensagem--compact": compact
-        })}
-      >
-        {isMobile() || (
-          <EmojiOptions
-            disabled={disableOption}
-            handleAddEmoji={handleAddEmoji}
-            showEmoji={showEmoji}
-            setShowEmoji={setShowEmoji}
-          />
+        className={clsx(
+          classes.newMessageBox,
+          "conversa-caixa-mensagem",
+          "r-composer",
+          {
+            "conversa-caixa-mensagem--compact": compact,
+            note: modoNota
+          }
         )}
-
-        <FileInput
-          disableOption={disableOption}
-          handleChangeMedias={handleChangeMedias}
-        />
-
-        <IconSwitch
-          setter={setSignMessage}
-          value={signMessage}
-          icon={faSignature}
-          tooltip={i18n.t("messagesInput.signMessage")}
-        />
-
+      >
         <CustomInput
           compact={compact}
           loading={loading}
@@ -1415,29 +1479,157 @@ const MessageInputCustom = props => {
           inputMessage={inputMessage}
           setInputMessage={setInputMessage}
           // handleChangeInput={handleChangeInput}
-          handleSendMessage={
-            medias.length ? handleUploadMedia : handleSendMessage
-          }
+          handleSendMessage={enviar}
           handleInputPaste={handleInputPaste}
           handleChangeMedias={handleChangeMedias}
-          handlePresenceUpdate={handlePresenceUpdate}
-          disableOption={disableOption}
+          handlePresenceUpdate={modoNota ? null : handlePresenceUpdate}
+          disableOption={disableTexto}
+          placeholder={
+            !compact
+              ? null
+              : modoNota
+                ? i18n.t("reF2B.compositor.placeholderNota")
+                : ticketStatus === "open" || isGroup
+                  ? i18n.t("reF2B.compositor.placeholder", {
+                      nome: primeiroNome || ""
+                    })
+                  : null
+          }
+          aoCarregarRapidas={definirRapidas}
         />
 
-        <ActionButtons
-          inputMessage={inputMessage}
-          hasMedia={medias.length > 0}
-          loading={loading}
-          recording={recording}
-          ticketStatus={ticketStatus}
-          disableOption={disableActionButtons}
-          handleSendMessage={
-            medias.length ? handleUploadMedia : handleSendMessage
-          }
-          handleCancelAudio={handleCancelAudio}
-          handleUploadAudio={handleUploadAudio}
-          handleStartRecording={handleStartRecording}
-        />
+        <div className="r-composer-bar">
+          {compact && (
+            <div
+              className="r-seg"
+              style={{ "--n": 2, "--i": modoNota ? 1 : 0, marginRight: 6 }}
+              role="group"
+              aria-label={i18n.t("reF2B.compositor.tipo")}
+            >
+              <span className="r-seg-ind"></span>
+              <button
+                type="button"
+                className={modoNota ? "" : "on"}
+                aria-pressed={!modoNota}
+                style={{ height: 28, padding: "0 11px", fontSize: 12.5 }}
+                onClick={() => definirModo("resposta")}
+              >
+                {i18n.t("reF2B.compositor.responder")}
+              </button>
+              <button
+                type="button"
+                className={modoNota ? "on" : ""}
+                aria-pressed={modoNota}
+                disabled={recording}
+                style={{ height: 28, padding: "0 11px", fontSize: 12.5 }}
+                onClick={() => definirModo("nota")}
+              >
+                {i18n.t("reF2B.compositor.nota")}
+              </button>
+            </div>
+          )}
+          {isMobile() || (
+            <EmojiOptions
+              disabled={disableTexto}
+              handleAddEmoji={handleAddEmoji}
+              showEmoji={showEmoji}
+              setShowEmoji={setShowEmoji}
+            />
+          )}
+
+          <FileInput
+            disableOption={disableOption || modoNota}
+            handleChangeMedias={handleChangeMedias}
+          />
+
+          <button
+            type="button"
+            className="r-ib"
+            aria-label={i18n.t("reF2B.compositor.rapidas")}
+            title={i18n.t("reF2B.compositor.rapidas")}
+            aria-haspopup="menu"
+            disabled={disableTexto}
+            onClick={e => definirRapidasEl(e.currentTarget)}
+          >
+            <Zap size={18} strokeWidth={1.75} />
+          </button>
+          <ReMenu
+            anchorEl={rapidasEl}
+            open={Boolean(rapidasEl)}
+            onClose={() => definirRapidasEl(null)}
+            label={i18n.t("reF2B.compositor.rapidas")}
+            itens={
+              rapidas.length
+                ? rapidas.map(opcao => ({
+                    id: opcao.atalho,
+                    icone: Zap,
+                    rotulo: `/${opcao.atalho}  ${opcao.label.replace(
+                      `/${opcao.atalho} - `,
+                      ""
+                    )}`,
+                    onClick: () => {
+                      setInputMessage(atual =>
+                        atual ? `${atual}\n${opcao.value}` : opcao.value
+                      );
+                      inputRef.current?.focus();
+                    }
+                  }))
+                : [
+                    {
+                      id: "vazio",
+                      rotulo: i18n.t("reF2B.compositor.semRapidas"),
+                      disabled: true
+                    }
+                  ]
+            }
+          />
+
+          {modoNota ? (
+            <IconButton
+              aria-label="showRecorder"
+              title={i18n.t("reF2B.compositor.audio")}
+              component="span"
+              className="r-ib"
+              disabled
+            >
+              <MicIcon size={18} strokeWidth={1.75} />
+            </IconButton>
+          ) : (
+            <RecordButtons
+              loading={loading}
+              recording={recording}
+              disableOption={recording ? disableActionButtons : disableOption}
+              handleCancelAudio={handleCancelAudio}
+              handleUploadAudio={handleUploadAudio}
+              handleStartRecording={handleStartRecording}
+            />
+          )}
+
+          <SignToggle setter={setSignMessage} value={signMessage} />
+
+          <span className="r-sp"></span>
+          {compact && (
+            <span
+              className="r-f r-sub cv-hide"
+              style={{ gap: 6, fontSize: 12, marginRight: 8 }}
+            >
+              <kbd className="r-kbd">{i18n.t("reF2B.compositor.enter")}</kbd>
+              {i18n.t("reF2B.compositor.paraEnviar")}
+            </span>
+          )}
+          {recording || (
+            <IconButton
+              aria-label="sendMessage"
+              title={i18n.t("reF2B.compositor.enviar")}
+              component="span"
+              className="r-send"
+              onClick={enviar}
+              disabled={modoNota ? disableTexto : disableActionButtons}
+            >
+              <ArrowUp size={18} strokeWidth={1.75} />
+            </IconButton>
+          )}
+        </div>
       </div>
     </Paper>
   );

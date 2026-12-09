@@ -11,7 +11,7 @@ import React, {
   useMemo
 } from "react";
 
-import { isSameDay, parseISO, format } from "date-fns";
+import { isSameDay, parseISO, format, isToday, isYesterday } from "date-fns";
 import clsx from "clsx";
 
 import { green, blue } from "@material-ui/core/colors";
@@ -1375,6 +1375,14 @@ const MessagesList = ({
     }
   };
 
+  // Separador de dia do design (.r-day): "Hoje", "Ontem" ou a data.
+  const rotuloDoDia = createdAt => {
+    const dia = parseISO(createdAt);
+    if (isToday(dia)) return i18n.t("reF2B.hoje");
+    if (isYesterday(dia)) return i18n.t("reF2B.ontem");
+    return format(dia, "dd/MM/yyyy");
+  };
+
   const renderDailyTimestamps = (message, index) => {
     if (index === 0) {
       return (
@@ -1383,7 +1391,7 @@ const MessagesList = ({
           key={`timestamp-${message.id}`}
         >
           <div className={classes.dailyTimestampText}>
-            {format(parseISO(messagesList[index].createdAt), "dd/MM/yyyy")}
+            {rotuloDoDia(messagesList[index].createdAt)}
           </div>
         </span>
       );
@@ -1399,7 +1407,7 @@ const MessagesList = ({
             key={`timestamp-${message.id}`}
           >
             <div className={classes.dailyTimestampText}>
-              {format(parseISO(messagesList[index].createdAt), "dd/MM/yyyy")}
+              {rotuloDoDia(messagesList[index].createdAt)}
             </div>
           </span>
         );
@@ -1854,7 +1862,13 @@ const MessagesList = ({
         onClick={() => {
           window.open(mapUrl, "_blank");
         }}
-        className={[clsx(classes.textContentItem, classes.messageLocation)]}
+        className={[
+          clsx(
+            classes.textContentItem,
+            classes.messageLocation,
+            "conversa-texto"
+          )
+        ]}
       >
         <div>
           {location?.jpegThumbnail ? (
@@ -2031,7 +2045,7 @@ const MessagesList = ({
               ) : isVCard(message.body) ? (
                 <div
                   className={[
-                    clsx(classes.textContentItem, {
+                    clsx(classes.textContentItem, "conversa-texto", {
                       [classes.textContentItemEdited]: message.isEdited
                     }),
                     { marginRight: 0 }
@@ -2042,7 +2056,7 @@ const MessagesList = ({
               ) : (
                 <div
                   className={[
-                    clsx(classes.textContentItem, {
+                    clsx(classes.textContentItem, "conversa-texto", {
                       [classes.textContentItemDeleted]: message.isDeleted,
                       "conversa-apagada": message.isDeleted,
                       [classes.textContentItemEdited]: message.isEdited
@@ -2158,7 +2172,7 @@ const MessagesList = ({
               )}
 
               <div
-                className={clsx(classes.textContentItem, {
+                className={clsx(classes.textContentItem, "conversa-texto", {
                   [classes.textContentItemDeleted]: message.isDeleted,
                   "conversa-apagada": message.isDeleted,
                   [classes.textContentItemEdited]: message.isEdited
