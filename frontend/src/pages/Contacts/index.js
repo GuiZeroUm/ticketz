@@ -48,6 +48,7 @@ import useSettings from "../../hooks/useSettings";
 import ContactModal from "../../components/ContactModal";
 import ConfirmationModal from "../../components/ConfirmationModal/";
 import AbasSecao from "../../layout/AbasSecao";
+import StardewEmblem from "../../components/StardewEmblem";
 import TabelaContatos from "./TabelaContatos";
 import MenuContatos from "./MenuContatos";
 import JanelaContatos from "./JanelaContatos";
@@ -529,6 +530,7 @@ const Contacts = () => {
 
       <header className="r-head">
         <div>
+          <StardewEmblem item="villager" />
           <h1 className="r-title">{t("titulo")}</h1>
           <p className="r-lead num">{lead}</p>
         </div>

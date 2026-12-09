@@ -8,6 +8,7 @@ import toastError from "../../errors/toastError";
 import api from "../../services/api";
 import QueueModal from "../../components/QueueModal";
 import AbasSecao from "../../layout/AbasSecao";
+import StardewEmblem from "../../components/StardewEmblem";
 import JanelaContatos from "../Contacts/JanelaContatos";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
@@ -263,8 +264,8 @@ const Queues = () => {
     const gente = usuariosDaFila(usuarios, queue.id);
     const horario = textoHorario(queue);
     return (
-      <div key={queue.id} className="r-row ew-filas-row">
-        <span className="ew-filas-ud">
+      <div key={queue.id} className="r-row ew-filas-row sv-queue-card">
+        <span className="ew-filas-ud sv-queue-handle">
           <button
             type="button"
             className="r-ib"
@@ -284,9 +285,9 @@ const Queues = () => {
             <ChevronDown size={14} />
           </button>
         </span>
-        <kbd className="r-kbd ew-filas-n">{index + 1}</kbd>
+        <kbd className="r-kbd ew-filas-n sv-queue-count">{index + 1}</kbd>
         <span
-          className="r-dot ew-filas-cor"
+          className="r-dot ew-filas-cor sv-queue-stripe"
           style={{ background: queue.color }}
         />
         <span className="r-sp">
@@ -332,7 +333,7 @@ const Queues = () => {
   };
 
   return (
-    <div className="r-page">
+    <div className="r-page sv-operations sv-screen-queues">
       <QueueModal
         open={queueModalOpen}
         onClose={handleCloseQueueModal}
@@ -341,6 +342,7 @@ const Queues = () => {
 
       <header className="r-head">
         <div>
+          <StardewEmblem item="chest" />
           <h1 className="r-title">{t("titulo")}</h1>
           <p className="r-lead">{t("lead")}</p>
         </div>
