@@ -8,6 +8,7 @@ import {
 import ShowUserService from "../services/UserServices/ShowUserService";
 import { SerializeUser } from "../helpers/SerializeUser";
 import { getIO } from "../libs/socket";
+import { companyUserEvent } from "../helpers/companyUserEvent";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -56,6 +57,9 @@ export const salvar = async (
   );
   getIO()
     .to(`company-${usuario.companyId}-mainchannel`)
-    .emit(`company-${usuario.companyId}-user`, { action: "update", user });
+    .emit(`company-${usuario.companyId}-user`, {
+      action: "update",
+      user: companyUserEvent(user)
+    });
   return res.json(user);
 };

@@ -5,11 +5,12 @@ import { AddressInfo } from "net";
 import { Server as IOServer } from "socket.io";
 import { io as ioClient, Socket as ClientSocket } from "socket.io-client";
 import * as UserController from "../UserController";
-import * as ExternalUsersController from "../ExternalApiV1/UsersController";
+import * as FotoUsuarioController from "../FotoUsuarioController";
 import CreateUserService from "../../services/UserServices/CreateUserService";
 import UpdateUserService from "../../services/UserServices/UpdateUserService";
 import DeleteUserService from "../../services/UserServices/DeleteUserService";
 import User from "../../models/User";
+import ShowUserService from "../../services/UserServices/ShowUserService";
 import { getIO } from "../../libs/socket";
 
 jest.mock("../../services/UserServices/CreateUserService", () => ({
@@ -45,8 +46,9 @@ jest.mock("../../models/Queue", () => ({
   __esModule: true,
   default: { count: jest.fn() }
 }));
-jest.mock("../../helpers/platformSuper", () => ({
-  isPlatformSuper: jest.fn(() => false)
+jest.mock("../../services/UserServices/FotoUsuarioService", () => ({
+  autorizarFotoUsuario: jest.fn(),
+  salvarFotoUsuario: jest.fn()
 }));
 jest.mock("../../libs/socket", () => ({ getIO: jest.fn() }));
 
@@ -101,7 +103,6 @@ const appFor = (companyId: number) => {
   app.post("/users", wrap(UserController.store));
   app.put("/users/:userId", wrap(UserController.update));
   app.delete("/users/:userId", wrap(UserController.remove));
-  app.put("/api/v1/users/:id", wrap(ExternalUsersController.update));
   app.use((error, _req, res, _next) => {
     res.status(error.statusCode || 500).json({ error: error.message });
   });
@@ -216,46 +217,30 @@ describe("eventos company-X-user", () => {
     expect(receivedB).toEqual([]);
   });
 
-  it("api externa emite update só para a empresa do usuário", async () => {
-    const target = {
-      id: 9,
-      name: "Usuária",
-      email: "usuaria@example.com",
-      profile: "user",
-      companyId: 1,
-      profilePicUrl: null,
-      super: false,
-      queues: []
-    };
-    (User.findOne as jest.Mock).mockResolvedValue(target);
-    (User.findByPk as jest.Mock).mockResolvedValue(target);
-
+  it("foto do usuário emite update só para a empresa, com campos reduzidos", async () => {
+    (ShowUserService as jest.Mock).mockResolvedValue(serviceUser);
     const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => {
-      (req as unknown as { apiKey: unknown }).apiKey = {
-        companyId: 1,
-        userId: 2,
-        effectiveRole: "admin"
-      };
-      req.user = { id: "2", companyId: 1, profile: "admin", isSuper: false };
+    app.use((req, res, next) => {
+      req.user = { id: "9", companyId: 1, profile: "user", isSuper: false };
+      res.locals.usuarioFoto = { id: 9, companyId: 1 };
       next();
     });
-    app.put("/api/v1/users/:id", (req, res, next) => {
-      ExternalUsersController.update(req, res).catch(next);
+    app.delete("/users/:userId/photo", (req, res, next) => {
+      FotoUsuarioController.salvar(req, res).catch(next);
     });
     app.use((error, _req, res, _next) => {
       res.status(error.statusCode || 500).json({ error: error.message });
     });
 
-    await request(app)
-      .put("/api/v1/users/9")
-      .send({ name: "Nova" })
-      .expect(200);
+    await request(app).delete("/users/9/photo").expect(200);
     await settle();
 
+    expect(receivedA).toEqual([
+      {
+        event: "company-1-user",
+        payload: { action: "update", user: expectedUser }
+      }
+    ]);
     expect(receivedB).toEqual([]);
-    expect(receivedA.map(item => item.event)).toEqual(["company-1-user"]);
-    expect(JSON.stringify(receivedA)).not.toMatch(/platformBilling/);
   });
 });

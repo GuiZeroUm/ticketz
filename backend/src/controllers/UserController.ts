@@ -11,37 +11,7 @@ import DeleteUserService from "../services/UserServices/DeleteUserService";
 import SimpleListService from "../services/UserServices/SimpleListService";
 import User from "../models/User";
 import Contact from "../models/Contact";
-
-// Campos lidos pelos listeners de company-X-user no frontend.
-type CompanyUserEventSource = {
-  id: number;
-  name: string;
-  email: string;
-  profile: string;
-  visibleScreens: string[] | null;
-  profilePicUrl?: string | null;
-  super?: boolean;
-  companyId?: number;
-  groupAccessIds?: number[] | null;
-  queues?: { id: number; name: string; color: string }[];
-};
-
-const companyUserEvent = (user: CompanyUserEventSource) => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  profile: user.profile,
-  profilePicUrl: user.profilePicUrl,
-  super: user.super,
-  companyId: user.companyId,
-  visibleScreens: user.visibleScreens,
-  groupAccessIds: user.groupAccessIds,
-  queues: (user.queues || []).map(queue => ({
-    id: queue.id,
-    name: queue.name,
-    color: queue.color
-  }))
-});
+import { companyUserEvent } from "../helpers/companyUserEvent";
 
 type IndexQuery = {
   searchParam: string;
@@ -107,8 +77,8 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   });
 
   const io = getIO();
-  io.to(`company-${userCompanyId}-mainchannel`).emit(
-    `company-${userCompanyId}-user`,
+  io.to(`company-${newUserCompanyId}-mainchannel`).emit(
+    `company-${newUserCompanyId}-user`,
     {
       action: "create",
       user: companyUserEvent(user)
