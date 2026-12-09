@@ -1,43 +1,22 @@
-import StardewEmblem from "../../components/StardewEmblem";
 import React, {
   useState,
   useEffect,
   useReducer,
   useCallback,
-  useContext
+  useContext,
+  useRef
 } from "react";
 import { toast } from "react-toastify";
 
-import { makeStyles } from "@material-ui/core/styles";
-import Paper from "@material-ui/core/Paper";
-import Button from "@material-ui/core/Button";
-import Table from "@material-ui/core/Table";
-import TableBody from "@material-ui/core/TableBody";
-import TableCell from "@material-ui/core/TableCell";
-import FlagIcon from "@material-ui/icons/Flag";
-import CheckCircleIcon from "@material-ui/icons/CheckCircle";
-import TableHead from "@material-ui/core/TableHead";
-import TableRow from "@material-ui/core/TableRow";
-import IconButton from "@material-ui/core/IconButton";
-import SearchIcon from "@material-ui/icons/Search";
-import TextField from "@material-ui/core/TextField";
-import InputAdornment from "@material-ui/core/InputAdornment";
-
-import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
-import EditIcon from "@material-ui/icons/Edit";
-
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
-import Title from "../../components/Title";
-
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
-import TableRowSkeleton from "../../components/TableRowSkeleton";
 import TagModal from "../../components/TagModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import toastError from "../../errors/toastError";
-import { Chip } from "@material-ui/core";
+import Tooltip from "@material-ui/core/Tooltip";
+import { Pencil, Trash2 } from "lucide-react";
+import { RE_BRAND_FALLBACK } from "../../theme/reFlags";
+import "./etiquetas.css";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import { AuthContext } from "../../context/Auth/AuthContext";
 
@@ -85,20 +64,26 @@ const reducer = (state, action) => {
   }
 };
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
-  }
-}));
+// Cores da paleta de criacao (ReTags). A primeira acompanha a marca da empresa.
+const corMarca = () => {
+  if (typeof document === "undefined") return RE_BRAND_FALLBACK;
+  const v = getComputedStyle(document.documentElement)
+    .getPropertyValue("--brand")
+    .trim();
+  return v || RE_BRAND_FALLBACK;
+};
+
+const paleta = () => [
+  ["azul", corMarca()],
+  ["verde", "#12A46B"],
+  ["laranja", "#F59E0B"],
+  ["vermelho", "#E5484D"],
+  ["roxo", "#7C3AED"],
+  ["cinza", "#6B7786"]
+];
 
 const Tags = () => {
-  const classes = useStyles();
-
   const { user } = useContext(AuthContext);
-  const { id, profile, name } = user;
 
   const [loading, setLoading] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
@@ -107,9 +92,16 @@ const Tags = () => {
   const [selectedTag, setSelectedTag] = useState(null);
   const [deletingTag, setDeletingTag] = useState(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [searchParam, setSearchParam] = useState("");
+  const [searchParam] = useState("");
   const [tags, dispatch] = useReducer(reducer, []);
   const [tagModalOpen, setTagModalOpen] = useState(false);
+  const [novoNome, setNovoNome] = useState("");
+  const [corIdx, setCorIdx] = useState(0);
+  const [criando, setCriando] = useState(false);
+  const sentinela = useRef(null);
+  const cores = paleta();
+  const t = key => i18n.t(`rebrand.tags.${key}`);
+  const podeEditar = user.profile === "admin" || user.profile === "supervisor";
 
   const fetchTags = useCallback(async () => {
     try {
@@ -170,23 +162,50 @@ const Tags = () => {
     };
   }, [user, socketManager]);
 
-  const handleOpenTagModal = () => {
-    setSelectedTag(null);
-    setTagModalOpen(true);
-  };
+  // Rolagem infinita: carrega a proxima pagina quando o fim da lista aparece.
+  useEffect(() => {
+    const el = sentinela.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const obs = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore && !loading) {
+        setNeedMore(true);
+      }
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasMore, loading]);
 
   const handleCloseTagModal = () => {
     setSelectedTag(null);
     setTagModalOpen(false);
   };
 
-  const handleSearch = event => {
-    setSearchParam(event.target.value.toLowerCase());
-  };
-
   const handleEditTag = tag => {
     setSelectedTag(tag);
     setTagModalOpen(true);
+  };
+
+  const handleCreateTag = async () => {
+    const name = novoNome.trim();
+    if (!name) {
+      toast.error(t("nomeObrigatorio"));
+      return;
+    }
+    setCriando(true);
+    try {
+      await api.post("/tags", {
+        name,
+        color: cores[corIdx][1],
+        userId: user.id,
+        kanban: 0
+      });
+      toast.success(`${i18n.t("tagModal.success")}`);
+      setNovoNome("");
+      await fetchTags();
+    } catch (err) {
+      toastError(err);
+    }
+    setCriando(false);
   };
 
   const handleDeleteTag = async tagId => {
@@ -197,7 +216,6 @@ const Tags = () => {
       toastError(err);
     }
     setDeletingTag(null);
-    setSearchParam("");
     setPageNumber(1);
 
     dispatch({ type: "RESET" });
@@ -205,20 +223,8 @@ const Tags = () => {
     await fetchTags();
   };
 
-  const loadMore = () => {
-    setNeedMore(true);
-  };
-
-  const handleScroll = e => {
-    if (!hasMore || loading) return;
-    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    if (scrollHeight - (scrollTop + 100) < clientHeight) {
-      loadMore();
-    }
-  };
-
   return (
-    <MainContainer className="sv-operations sv-screen-tags">
+    <div className="r-page sv-operations sv-screen-tags">
       <ConfirmationModal
         title={deletingTag && `${i18n.t("tags.confirmationModal.deleteTitle")}`}
         open={confirmModalOpen}
@@ -235,106 +241,146 @@ const Tags = () => {
         tagId={selectedTag && selectedTag.id}
         kanban={0}
       />
-      <MainHeader>
-        <StardewEmblem item="star" />
-        <Title>{i18n.t("tags.title")}</Title>
-        <MainHeaderButtonsWrapper>
-          <TextField
-            placeholder={i18n.t("contacts.searchPlaceholder")}
-            type="search"
-            value={searchParam}
-            onChange={handleSearch}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon style={{ color: "gray" }} />
-                </InputAdornment>
-              )
-            }}
-          />
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleOpenTagModal}
-          >
-            {i18n.t("tags.buttons.add")}
-          </Button>
-        </MainHeaderButtonsWrapper>
-      </MainHeader>
-      <Paper
-        className={classes.mainPaper}
-        variant="outlined"
-        onScroll={handleScroll}
-      >
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell align="center">"ID"</TableCell>
-              <TableCell align="center">{i18n.t("tags.table.name")}</TableCell>
-              <TableCell align="center">
-                {i18n.t("tags.table.contacts")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("tags.table.tickets")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("tags.table.actions")}
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <>
-              {tags.map(tag => (
-                <TableRow key={tag.id}>
-                  <TableCell align="center">{tag.id}</TableCell>
-                  <TableCell align="center">
-                    <Chip
-                      variant="outlined"
-                      style={{
-                        backgroundColor: tag.color,
-                        textShadow: "1px 1px 1px #000",
-                        color: "white"
-                      }}
-                      label={tag.name}
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell align="center">{tag.contactsCount}</TableCell>
-                  <TableCell align="center">{tag.ticketsCount}</TableCell>
-                  <TableCell align="center">
-                    <>
-                      {(user.profile === "admin" ||
-                        user.profile === "supervisor") && (
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditTag(tag)}
-                        >
-                          <EditIcon />
-                        </IconButton>
-                      )}
+      <header className="r-head">
+        <div>
+          <h1 className="r-title">{t("titulo")}</h1>
+          <p className="r-lead">{t("lead")}</p>
+        </div>
+      </header>
 
-                      {(user.profile === "admin" ||
-                        user.profile === "supervisor") && (
-                        <IconButton
-                          size="small"
-                          onClick={e => {
-                            setConfirmModalOpen(true);
-                            setDeletingTag(tag);
-                          }}
-                        >
-                          <DeleteOutlineIcon />
-                        </IconButton>
-                      )}
+      <div className="r-soft r-f" style={{ flexWrap: "wrap", gap: 14 }}>
+        <div
+          className="r-f"
+          style={{ gap: 8 }}
+          role="radiogroup"
+          aria-label={t("corLabel")}
+        >
+          {cores.map(([nome, cor], i) => (
+            <button
+              key={nome}
+              type="button"
+              role="radio"
+              aria-checked={i === corIdx}
+              className={i === corIdx ? "tg-sw on" : "tg-sw"}
+              style={{ background: cor }}
+              aria-label={t(`cores.${nome}`)}
+              onClick={() => setCorIdx(i)}
+            />
+          ))}
+        </div>
+        <input
+          className="r-in tg-input"
+          placeholder={t("nomePlaceholder")}
+          aria-label={t("nomePlaceholder")}
+          value={novoNome}
+          onChange={e => setNovoNome(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" && !criando) handleCreateTag();
+          }}
+        />
+        <span className="r-tag" style={{ background: "var(--paper)" }}>
+          <i style={{ background: cores[corIdx][1] }} />
+          {novoNome.trim() || t("previa")}
+        </span>
+        <span className="r-sp" />
+        <button
+          type="button"
+          className="r-btn pri"
+          onClick={handleCreateTag}
+          disabled={criando}
+        >
+          {t("criar")}
+        </button>
+      </div>
+
+      <div className="r-scroll">
+        <table className="r-table">
+          <thead>
+            <tr>
+              <th>{t("colEtiqueta")}</th>
+              <th>{t("colContatos")}</th>
+              <th style={{ width: "30%" }}>{t("colUso")}</th>
+              <th>{t("colFunil")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {tags.map(tag => (
+              <tr key={tag.id}>
+                <td>
+                  <span className="r-f" style={{ gap: 10 }}>
+                    <span
+                      className="r-dot"
+                      style={{ background: tag.color, width: 10, height: 10 }}
+                    />
+                    <b style={{ fontWeight: 500 }}>{tag.name}</b>
+                  </span>
+                </td>
+                <td className="num dim">{tag.contactsCount}</td>
+                <td>
+                  <Tooltip title={t("usoTooltip")}>
+                    <span className="tg-meter-off" aria-disabled="true">
+                      <span className="r-meter" />
+                      <span
+                        className="num dim"
+                        style={{ minWidth: 28, textAlign: "right" }}
+                      >
+                        -
+                      </span>
+                    </span>
+                  </Tooltip>
+                </td>
+                <td>
+                  <Tooltip title={t("funilTooltip")}>
+                    <span>
+                      <button
+                        type="button"
+                        className="r-sw tg-off"
+                        role="switch"
+                        aria-checked="false"
+                        aria-disabled="true"
+                        aria-label={t("colFunil")}
+                        disabled
+                      />
+                    </span>
+                  </Tooltip>
+                </td>
+                <td className="act">
+                  {podeEditar && (
+                    <>
+                      <button
+                        type="button"
+                        className="r-ib"
+                        aria-label={t("renomear")}
+                        onClick={() => handleEditTag(tag)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="r-ib"
+                        aria-label={t("excluir")}
+                        onClick={() => {
+                          setConfirmModalOpen(true);
+                          setDeletingTag(tag);
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {loading && <TableRowSkeleton columns={4} />}
-            </>
-          </TableBody>
-        </Table>
-      </Paper>
-    </MainContainer>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!loading && tags.length === 0 && (
+          <div className="r-empty">{t("vazio")}</div>
+        )}
+        <div ref={sentinela} style={{ height: 1 }} />
+      </div>
+      <p className="r-sub">{t("notaFunil")}</p>
+    </div>
   );
 };
 

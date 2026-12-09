@@ -1,0 +1,51 @@
+/* Respostas rapidas (ReRespostasRapidas): mestre-detalhe com edicao inline. */
+.re .rq-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.re .rq-list {
+  flex: 1 1 340px;
+  min-width: 0;
+  padding-right: 20px;
+}
+.re .rq-edit {
+  flex: 1.2 1 400px;
+  min-width: 0;
+  padding: 4px 0 0 32px;
+  border-left: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.re .rq-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.re .rq-off {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.re .rq-off:disabled {
+  cursor: not-allowed;
+}
+.re .rq-prev {
+  display: flex;
+  flex-direction: column;
+}
+.re .rq-prev .r-msg {
+  animation: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .re .rq-list {
+    padding-right: 0;
+  }
+  .re .rq-edit {
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line-2);
+    margin-top: 16px;
+  }
+}

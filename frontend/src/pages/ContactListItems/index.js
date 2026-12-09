@@ -1,4 +1,3 @@
-import StardewEmblem from "../../components/StardewEmblem";
 import React, {
   useState,
   useEffect,
@@ -8,43 +7,31 @@ import React, {
 } from "react";
 
 import { toast } from "react-toastify";
-import { useParams, useHistory } from "react-router-dom";
-
-import { makeStyles } from "@material-ui/core/styles";
-import Table from "@material-ui/core/Table";
-import TableBody from "@material-ui/core/TableBody";
-import TableCell from "@material-ui/core/TableCell";
-import TableHead from "@material-ui/core/TableHead";
-import TableRow from "@material-ui/core/TableRow";
-import Paper from "@material-ui/core/Paper";
-import Button from "@material-ui/core/Button";
-import SearchIcon from "@material-ui/icons/Search";
-import TextField from "@material-ui/core/TextField";
-import InputAdornment from "@material-ui/core/InputAdornment";
-
-import IconButton from "@material-ui/core/IconButton";
-import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
-import EditIcon from "@material-ui/icons/Edit";
-import CheckCircleIcon from "@material-ui/icons/CheckCircle";
-import BlockIcon from "@material-ui/icons/Block";
+import { useParams, useHistory, Link } from "react-router-dom";
+import Tooltip from "@material-ui/core/Tooltip";
+import {
+  ChevronRight,
+  Megaphone,
+  Pencil,
+  Plus,
+  Search,
+  Upload,
+  X
+} from "lucide-react";
 
 import api from "../../services/api";
-import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ContactListItemModal from "../../components/ContactListItemModal";
 import ConfirmationModal from "../../components/ConfirmationModal/";
 
 import { i18n } from "../../translate/i18n";
-import MainHeader from "../../components/MainHeader";
-import Title from "../../components/Title";
-import MainContainer from "../../components/MainContainer";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
 import { Can } from "../../components/Can";
 import useContactLists from "../../hooks/useContactLists";
-import { Grid } from "@material-ui/core";
-
 import planilhaExemplo from "../../assets/planilha.xlsx";
 import { SocketContext } from "../../context/Socket/SocketContext";
+import "./itens.css";
 
 const reducer = (state, action) => {
   if (action.type === "LOAD_CONTACTS") {
@@ -90,19 +77,34 @@ const reducer = (state, action) => {
   }
 };
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
+const iniciais = nome =>
+  (nome || "?")
+    .split(" ")
+    .filter(Boolean)
+    .map(p => p.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+const formatarData = valor => {
+  if (!valor) return "";
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat((i18n.language || "pt").replace("_", "-"), {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(d);
+  } catch (e) {
+    return d.toLocaleDateString();
   }
-}));
+};
 
 const ContactListItems = () => {
-  const classes = useStyles();
-
+  const t = (key, opts) => i18n.t(`rebrand.listaItens.${key}`, opts);
   const { user } = useContext(AuthContext);
+  const { whatsApps } = useContext(WhatsAppsContext) || {};
   const { contactListId } = useParams();
   const history = useHistory();
 
@@ -110,6 +112,7 @@ const ContactListItems = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const [searchParam, setSearchParam] = useState("");
   const [contacts, dispatch] = useReducer(reducer, []);
+  const [total, setTotal] = useState(0);
   const [selectedContactId, setSelectedContactId] = useState(null);
   const [contactListItemModalOpen, setContactListItemModalOpen] =
     useState(false);
@@ -117,11 +120,21 @@ const ContactListItems = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [contactList, setContactList] = useState({});
+
   const fileUploadRef = useRef(null);
 
   const { findById: findContactList } = useContactLists();
 
   const socketManager = useContext(SocketContext);
+
+  // Sem checagem previa de numero na API oficial: a validade nao se aplica.
+  const soOficial =
+    Array.isArray(whatsApps) &&
+    whatsApps.length > 0 &&
+    whatsApps.every(w => w.apiMode === "official");
+  const validadeTooltip = soOficial
+    ? t("validadeOficialTooltip")
+    : t("validadeTooltip");
 
   useEffect(() => {
     findContactList(contactListId).then(data => {
@@ -143,8 +156,11 @@ const ContactListItems = () => {
           const { data } = await api.get(`contact-list-items`, {
             params: { searchParam, pageNumber, contactListId }
           });
+          // Paginacao por paginas (Anterior/Proxima): substitui a pagina atual.
+          dispatch({ type: "RESET" });
           dispatch({ type: "LOAD_CONTACTS", payload: data.contacts });
           setHasMore(data.hasMore);
+          if (typeof data.count === "number") setTotal(data.count);
           setLoading(false);
         } catch (err) {
           toastError(err);
@@ -190,10 +206,6 @@ const ContactListItems = () => {
     };
   }, [contactListId, socketManager]);
 
-  const handleSearch = event => {
-    setSearchParam(event.target.value.toLowerCase());
-  };
-
   const handleOpenContactListItemModal = () => {
     setSelectedContactId(null);
     setContactListItemModalOpen(true);
@@ -213,6 +225,7 @@ const ContactListItems = () => {
     try {
       await api.delete(`/contact-list-items/${contactId}`);
       toast.success(i18n.t("contacts.toasts.deleted"));
+      setTotal(prev => Math.max(0, prev - 1));
     } catch (err) {
       toastError(err);
     }
@@ -235,26 +248,26 @@ const ContactListItems = () => {
     }
   };
 
-  const loadMore = () => {
-    setPageNumber(prevState => prevState + 1);
-  };
+  const mostrando = contacts.length;
+  const data = formatarData(contactList.createdAt);
 
-  const handleScroll = e => {
-    if (!hasMore || loading) return;
-    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    if (scrollHeight - (scrollTop + 100) < clientHeight) {
-      loadMore();
+  const chip = contact => {
+    if (soOficial) {
+      return (
+        <Tooltip title={t("validadeOficialTooltip")}>
+          <span className="r-badge">{t("chipNaoVerificado")}</span>
+        </Tooltip>
+      );
     }
-  };
-
-  const goToContactLists = () => {
-    history.push("/contact-lists");
+    return contact.isWhatsappValid ? (
+      <span className="r-badge ok">{t("chipValido")}</span>
+    ) : (
+      <span className="r-badge bad">{t("chipSem")}</span>
+    );
   };
 
   return (
-    <MainContainer
-      className={`${classes.mainContainer} sv-operations sv-screen-contact-list-items`}
-    >
+    <div className="r-page sv-operations sv-screen-contact-list-items">
       <ContactListItemModal
         open={contactListItemModalOpen}
         onClose={handleCloseContactListItemModal}
@@ -288,156 +301,215 @@ const ContactListItems = () => {
           </>
         )}
       </ConfirmationModal>
-      <MainHeader>
-        <StardewEmblem item="book" />
-        <Grid style={{ width: "99.6%" }} container>
-          <Grid xs={12} sm={5} item>
-            <Title>{contactList.name}</Title>
-          </Grid>
-          <Grid xs={12} sm={7} item>
-            <Grid spacing={2} container>
-              <Grid xs={12} sm={6} item>
-                <TextField
-                  fullWidth
-                  placeholder={i18n.t("contactListItems.searchPlaceholder")}
-                  type="search"
-                  value={searchParam}
-                  onChange={handleSearch}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon style={{ color: "gray" }} />
-                      </InputAdornment>
-                    )
-                  }}
-                />
-              </Grid>
-              <Grid xs={4} sm={2} item>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  color="primary"
-                  onClick={goToContactLists}
-                >
-                  {i18n.t("contactListItems.buttons.lists")}
-                </Button>
-              </Grid>
-              <Grid xs={4} sm={2} item>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  color="primary"
-                  onClick={() => {
-                    fileUploadRef.current.value = null;
-                    fileUploadRef.current.click();
-                  }}
-                >
-                  {i18n.t("contactListItems.buttons.import")}
-                </Button>
-              </Grid>
-              <Grid xs={4} sm={2} item>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  color="primary"
-                  onClick={handleOpenContactListItemModal}
-                >
-                  {i18n.t("contactListItems.buttons.add")}
-                </Button>
-              </Grid>
-            </Grid>
-          </Grid>
-        </Grid>
-      </MainHeader>
-      <Paper
-        className={classes.mainPaper}
-        variant="outlined"
-        onScroll={handleScroll}
-      >
-        <>
-          <input
-            style={{ display: "none" }}
-            id="upload"
-            name="file"
-            type="file"
-            accept=".xls,.xlsx"
-            onChange={() => {
-              setConfirmOpen(true);
+      <input
+        className="li-hidden-input"
+        id="upload"
+        name="file"
+        type="file"
+        accept=".xls,.xlsx"
+        onChange={() => {
+          setConfirmOpen(true);
+        }}
+        ref={fileUploadRef}
+      />
+
+      <header className="r-head">
+        <div>
+          <nav className="r-crumb" aria-label={t("crumbLabel")}>
+            <Link to="/contacts">{t("crumbContatos")}</Link>
+            <ChevronRight size={12} />
+            <Link to="/contact-lists">{t("crumbListas")}</Link>
+          </nav>
+          <h1 className="r-title">{contactList.name}</h1>
+          <p className="r-lead">
+            {data
+              ? t("leadComData", { n: total, data })
+              : t("lead", { n: total })}
+          </p>
+        </div>
+        <div className="r-actions">
+          <button
+            type="button"
+            className="r-btn"
+            onClick={() => {
+              fileUploadRef.current.value = null;
+              fileUploadRef.current.click();
             }}
-            ref={fileUploadRef}
+          >
+            <Upload size={16} />
+            {t("importar")}
+          </button>
+          <button
+            type="button"
+            className="r-btn"
+            onClick={() => history.push("/campaigns")}
+          >
+            <Megaphone size={16} />
+            {t("enviarCampanha")}
+          </button>
+          <button
+            type="button"
+            className="r-btn pri"
+            onClick={handleOpenContactListItemModal}
+          >
+            <Plus size={16} />
+            {t("adicionar")}
+          </button>
+        </div>
+      </header>
+
+      <div className="r-strip li-strip">
+        <div className="r-stat">
+          <b>{total}</b>
+          <span>{t("kTotal")}</span>
+        </div>
+        <Tooltip title={validadeTooltip}>
+          <div className="r-stat li-off">
+            <b>-</b>
+            <span>{t("kValidos")}</span>
+          </div>
+        </Tooltip>
+        <Tooltip title={validadeTooltip}>
+          <div className="r-stat li-off">
+            <b>-</b>
+            <span>{t("kSem")}</span>
+          </div>
+        </Tooltip>
+        <Tooltip title={t("campanhasTooltip")}>
+          <div className="r-stat li-off">
+            <b>-</b>
+            <span>{t("kCampanhas")}</span>
+          </div>
+        </Tooltip>
+      </div>
+
+      <div className="r-toolbar">
+        <label
+          className="r-search"
+          style={{ flex: "1 1 280px", maxWidth: 420 }}
+        >
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder={t("buscar")}
+            aria-label={t("buscar")}
+            value={searchParam}
+            onChange={e => setSearchParam(e.target.value.toLowerCase())}
           />
-        </>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell align="center" style={{ width: "0%" }}>
-                #
-              </TableCell>
-              <TableCell>{i18n.t("contactListItems.table.name")}</TableCell>
-              <TableCell align="center">
-                {i18n.t("contactListItems.table.number")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("contactListItems.table.email")}
-              </TableCell>
-              <TableCell align="center">
-                {i18n.t("contactListItems.table.actions")}
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <>
-              {contacts.map(contact => (
-                <TableRow key={contact.id}>
-                  <TableCell align="center" style={{ width: "0%" }}>
-                    <IconButton>
-                      {contact.isWhatsappValid ? (
-                        <CheckCircleIcon
-                          titleAccess="Whatsapp Válido"
-                          htmlColor="green"
-                        />
-                      ) : (
-                        <BlockIcon
-                          titleAccess="Whatsapp Inválido"
-                          htmlColor="grey"
-                        />
-                      )}
-                    </IconButton>
-                  </TableCell>
-                  <TableCell>{contact.name}</TableCell>
-                  <TableCell align="center">{contact.number}</TableCell>
-                  <TableCell align="center">{contact.email}</TableCell>
-                  <TableCell align="center">
-                    <IconButton
-                      size="small"
-                      onClick={() => hadleEditContact(contact.id)}
-                    >
-                      <EditIcon />
-                    </IconButton>
-                    <Can
-                      role={user.profile}
-                      perform="contacts-page:deleteContact"
-                      yes={() => (
-                        <IconButton
-                          size="small"
-                          onClick={() => {
-                            setConfirmOpen(true);
-                            setDeletingContact(contact);
-                          }}
-                        >
-                          <DeleteOutlineIcon />
-                        </IconButton>
-                      )}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-              {loading && <TableRowSkeleton columns={4} />}
-            </>
-          </TableBody>
-        </Table>
-      </Paper>
-    </MainContainer>
+        </label>
+        <Tooltip title={validadeTooltip}>
+          <div
+            className="r-seg li-off"
+            style={{ "--n": 3, "--i": 0 }}
+            role="group"
+            aria-label={t("filtroLabel")}
+          >
+            <span className="r-seg-ind" />
+            <button type="button" className="on" disabled>
+              {t("todos")}
+            </button>
+            <button type="button" disabled>
+              {t("validos")}
+            </button>
+            <button type="button" disabled>
+              {t("semWhatsapp")}
+            </button>
+          </div>
+        </Tooltip>
+      </div>
+
+      <div className="r-scroll">
+        <table className="r-table">
+          <thead>
+            <tr>
+              <th>{t("colNome")}</th>
+              <th>{t("colNumero")}</th>
+              <th>{t("colEmail")}</th>
+              <th>{t("colWhatsapp")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {contacts.map(contact => (
+              <tr key={contact.id}>
+                <td>
+                  <span className="r-who li-who">
+                    <span className={`r-av av-${(contact.id % 7) + 1}`}>
+                      {iniciais(contact.name)}
+                    </span>
+                    <b>{contact.name}</b>
+                  </span>
+                </td>
+                <td className="num dim">{contact.number}</td>
+                <td className="dim">{contact.email || t("semEmail")}</td>
+                <td>{chip(contact)}</td>
+                <td className="act">
+                  <button
+                    type="button"
+                    className="r-ib"
+                    aria-label={t("editar")}
+                    onClick={() => hadleEditContact(contact.id)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <Can
+                    role={user.profile}
+                    perform="contacts-page:deleteContact"
+                    yes={() => (
+                      <button
+                        type="button"
+                        className="r-ib"
+                        aria-label={t("tirar")}
+                        onClick={() => {
+                          setConfirmOpen(true);
+                          setDeletingContact(contact);
+                        }}
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!loading && contacts.length === 0 && (
+          <div className="r-empty">{t("vazio")}</div>
+        )}
+        {loading && contacts.length === 0 && (
+          <div className="r-empty">{t("carregando")}</div>
+        )}
+      </div>
+      <div className="r-foot">
+        <span className="num">
+          {t("rodape", {
+            n: (pageNumber - 1) * 20 + mostrando,
+            total
+          })}
+        </span>
+        <span className="r-f" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="r-btn sm"
+            disabled={pageNumber <= 1 || loading}
+            style={pageNumber <= 1 ? { opacity: 0.5 } : undefined}
+            onClick={() => setPageNumber(p => Math.max(1, p - 1))}
+          >
+            {t("anterior")}
+          </button>
+          <button
+            type="button"
+            className="r-btn sm"
+            disabled={!hasMore || loading}
+            style={!hasMore ? { opacity: 0.5 } : undefined}
+            onClick={() => setPageNumber(p => p + 1)}
+          >
+            {t("proxima")}
+          </button>
+        </span>
+      </div>
+    </div>
   );
 };
 

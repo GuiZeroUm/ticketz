@@ -7,20 +7,25 @@ import React, {
 } from "react";
 import { toast } from "react-toastify";
 import { useHistory } from "react-router-dom";
-import { Rocket, Search, RefreshCw } from "lucide-react";
-import NavegacaoEnvios from "../../components/NavegacaoEnvios";
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import CabecalhoPagina from "../../components/CabecalhoPagina";
-import { Botao, BotaoIcone, useIdentidade } from "../../components/interface";
+import { Plus, Search } from "lucide-react";
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
 import CampaignModal from "../../components/CampaignModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import toastError from "../../errors/toastError";
 import { SocketContext } from "../../context/Socket/SocketContext";
-import TabelaCampanhas from "./TabelaCampanhas";
-import IndicadoresCampanhas from "./IndicadoresCampanhas";
+import ListaCampanhas from "./ListaCampanhas";
+import "./campanhasLista.css";
+
+const FILTROS = ["todas", "andamento", "agendadas", "concluidas"];
+const GRUPO = {
+  EM_ANDAMENTO: "andamento",
+  CANCELADA: "andamento",
+  PROGRAMADA: "agendadas",
+  FINALIZADA: "concluidas"
+};
+
+const juntar = (partes, conj) => partes.join(` ${conj} `);
 
 const reducer = (state, action) => {
   if (action.type === "LOAD_CAMPAIGNS") {
@@ -55,7 +60,7 @@ const reducer = (state, action) => {
 };
 
 const Campaigns = () => {
-  const identidade = useIdentidade();
+  const [filtro, setFiltro] = useState(0);
   const ultimaBusca = useRef(0);
   const [total, setTotal] = useState(0);
   const [atualizacao, setAtualizacao] = useState(0);
@@ -181,8 +186,34 @@ const Campaigns = () => {
     }
   };
 
+  const visiveis = campaigns.filter(
+    campanha => filtro === 0 || GRUPO[campanha.status] === FILTROS[filtro]
+  );
+  const emAndamento = campaigns.filter(c => c.status === "EM_ANDAMENTO").length;
+  const agendadas = campaigns.filter(c => c.status === "PROGRAMADA").length;
+  const partes = [];
+  if (emAndamento) {
+    partes.push(
+      i18n.t(
+        `rebrand.campanhas.lead.andamento${emAndamento === 1 ? "Um" : "Outros"}`,
+        { count: emAndamento }
+      )
+    );
+  }
+  if (agendadas) {
+    partes.push(
+      i18n.t(
+        `rebrand.campanhas.lead.agendado${agendadas === 1 ? "Um" : "Outros"}`,
+        { count: agendadas }
+      )
+    );
+  }
+  const lead = partes.length
+    ? `${juntar(partes, i18n.t("rebrand.campanhas.lead.e"))}.`
+    : i18n.t("rebrand.campanhas.lead.nenhum");
+
   return (
-    <MainContainer className="sd-business sd-campaigns">
+    <div className="r-page">
       <ConfirmationModal
         title={
           deletingCampaign &&
@@ -206,62 +237,73 @@ const Campaigns = () => {
         aria-labelledby="form-dialog-title"
         campaignId={selectedCampaign && selectedCampaign.id}
       />
-      <MainHeader>
-        <CabecalhoPagina
-          titulo={i18n.t("visual.campanhas")}
-          descricao={i18n.t("visual.campanhasDescricao")}
-        />
-        <div className="ew-ui" style={identidade}>
-          <Botao variante="primary" onClick={handleOpenCampaignModal}>
-            <Rocket size={16} />
-            {i18n.t("visual.novoEnvio")}
-          </Botao>
+      <header className="r-head">
+        <div>
+          <h1 className="r-title">{i18n.t("rebrand.campanhas.titulo")}</h1>
+          <p className="r-lead">{lead}</p>
         </div>
-      </MainHeader>
-      <NavegacaoEnvios />
-      <div className="campanhas-conteudo ew-ui" style={identidade}>
-        <IndicadoresCampanhas campanhas={campaigns} />
-        <TabelaCampanhas
-          campanhas={campaigns}
-          carregando={loading}
-          pagina={pageNumber}
-          total={total}
-          proxima={hasMore}
-          aoPaginar={setPageNumber}
-          editar={handleEditCampaign}
-          excluir={campanha => {
-            setDeletingCampaign(campanha);
-            setConfirmModalOpen(true);
-          }}
-          pausar={cancelCampaign}
-          retomar={restartCampaign}
-          relatorio={campanha =>
-            history.push(`/campaign/${campanha.id}/report`)
-          }
-          ferramentas={
-            <>
-              <label className="tabela-busca">
-                <Search size={16} />
-                <input
-                  type="search"
-                  aria-label={i18n.t("campaigns.searchPlaceholder")}
-                  placeholder={i18n.t("campaigns.searchPlaceholder")}
-                  value={searchParam}
-                  onChange={handleSearch}
-                />
-              </label>
-              <BotaoIcone
-                titulo={i18n.t("visual.atualizar")}
-                onClick={() => fetchCampaigns()}
-                disabled={loading}
-              >
-                <RefreshCw size={16} />
-              </BotaoIcone>
-            </>
-          }
-        />
+        <div className="r-actions">
+          <button
+            type="button"
+            className="r-btn pri"
+            onClick={handleOpenCampaignModal}
+          >
+            <Plus size={16} />
+            {i18n.t("rebrand.campanhas.nova")}
+          </button>
+        </div>
+      </header>
+
+      <div className="r-toolbar">
+        <div
+          className="r-seg"
+          style={{ "--n": FILTROS.length, "--i": filtro }}
+          role="group"
+          aria-label={i18n.t("rebrand.campanhas.situacao")}
+        >
+          <span className="r-seg-ind" />
+          {FILTROS.map((chave, indice) => (
+            <button
+              type="button"
+              key={chave}
+              className={indice === filtro ? "on" : ""}
+              aria-pressed={indice === filtro}
+              onClick={() => setFiltro(indice)}
+            >
+              {i18n.t(`rebrand.campanhas.filtros.${chave}`)}
+            </button>
+          ))}
+        </div>
+        <span className="r-sp" />
+        <label className="r-search" style={{ flex: "0 1 280px" }}>
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label={i18n.t("rebrand.campanhas.buscar")}
+            placeholder={i18n.t("rebrand.campanhas.buscar")}
+            value={searchParam}
+            onChange={handleSearch}
+          />
+        </label>
       </div>
-    </MainContainer>
+
+      <ListaCampanhas
+        campanhas={visiveis}
+        carregando={loading}
+        pagina={pageNumber}
+        total={total}
+        proxima={hasMore}
+        aoPaginar={setPageNumber}
+        editar={handleEditCampaign}
+        excluir={campanha => {
+          setDeletingCampaign(campanha);
+          setConfirmModalOpen(true);
+        }}
+        pausar={cancelCampaign}
+        retomar={restartCampaign}
+        relatorio={campanha => history.push(`/campaign/${campanha.id}/report`)}
+      />
+    </div>
   );
 };
 export default Campaigns;

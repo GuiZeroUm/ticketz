@@ -1,14 +1,32 @@
-import StardewEmblem from "../../components/StardewEmblem";
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from "react";
 import {
   Button,
   CircularProgress,
-  makeStyles,
-  Paper,
-  Typography,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Popover,
+  Tooltip,
   useTheme
 } from "@material-ui/core";
-import { Add, DateRange, Settings } from "@material-ui/icons";
+import {
+  Kanban,
+  List as ListIcon,
+  MessageCircle,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Settings,
+  CalendarRange,
+  Check
+} from "lucide-react";
 import {
   KeyboardDatePicker,
   MuiPickersUtilsProvider
@@ -29,92 +47,21 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { SocketContext } from "../../context/Socket/SocketContext";
 import ConfirmationModal from "../../components/ConfirmationModal";
-import MainContainer from "../../components/MainContainer";
-import MainHeader from "../../components/MainHeader";
-import MainHeaderButtonsWrapper from "../../components/MainHeaderButtonsWrapper";
-import Title from "../../components/Title";
 import { UsersFilter } from "../../components/UsersFilter";
 import toastError from "../../errors/toastError";
 import { i18nToast } from "../../helpers/i18nToast";
 import api from "../../services/api";
 import { i18n } from "../../translate/i18n";
 import KanbanColumn from "./KanbanColumn";
+import { avatarClass, initialsOf } from "./TaskCard";
 import TaskBoardSettingsDialog from "./TaskBoardSettingsDialog";
 import TaskDetailsDrawer from "./TaskDetailsDrawer";
 import TaskDialog from "./TaskDialog";
 import { optimisticMove, tasksInColumn } from "./taskBoardState";
-
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    display: "flex",
-    flex: 1,
-    minHeight: 0,
-    flexDirection: "column",
-    overflow: "hidden",
-    padding: theme.spacing(2),
-    borderColor: theme.palette.divider,
-    backgroundColor: theme.palette.background.paper
-  },
-  controls: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: theme.spacing(1.5),
-    marginBottom: theme.spacing(2)
-  },
-  addForm: {
-    display: "flex",
-    flex: "1 1 420px",
-    gap: theme.spacing(1),
-    minWidth: 260
-  },
-  taskInput: { flex: 1 },
-  filters: {
-    display: "flex",
-    flex: "1 1 auto",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: theme.spacing(1)
-  },
-  dateField: { width: 150 },
-  filterIcon: { color: theme.palette.text.secondary },
-  board: {
-    display: "flex",
-    flex: 1,
-    minHeight: 0,
-    gap: theme.spacing(2),
-    overflowX: "auto",
-    overflowY: "hidden",
-    paddingBottom: theme.spacing(1),
-    ...theme.scrollbarStyles
-  },
-  center: {
-    display: "flex",
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing(1.5),
-    color: theme.palette.text.secondary,
-    textAlign: "center"
-  },
-  overlay: {
-    width: 280,
-    padding: theme.spacing(1.5),
-    borderRadius: 8,
-    backgroundColor: theme.palette.background.paper,
-    boxShadow: theme.shadows[8],
-    color: theme.palette.text.primary,
-    fontSize: 14,
-    fontWeight: 500,
-    overflowWrap: "anywhere",
-    transform: "rotate(2deg)"
-  }
-}));
+import { deadlineChip, deadlineLabel, isDueToday } from "./taskChip";
+import "./tarefas.css";
 
 const ToDoList = () => {
-  const classes = useStyles();
   const theme = useTheme();
   const { user } = useContext(AuthContext);
   const socketManager = useContext(SocketContext);
@@ -131,6 +78,11 @@ const ToDoList = () => {
   const [filterUserId, setFilterUserId] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [activeTask, setActiveTask] = useState(null);
+  const [view, setView] = useState("board");
+  const [owner, setOwner] = useState("team");
+  const [search, setSearch] = useState("");
+  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [dateFilterOpen, setDateFilterOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -234,12 +186,16 @@ const ToDoList = () => {
       return;
     }
 
+    await commitMove(moving, destinationColumn, destinationPosition);
+  };
+
+  const commitMove = async (moving, destinationColumn, destinationPosition) => {
     const previous = tasks;
     setTasks(
-      optimisticMove(tasks, taskId, destinationColumn, destinationPosition)
+      optimisticMove(tasks, moving.id, destinationColumn, destinationPosition)
     );
     try {
-      await api.put(`/task-board/tasks/${taskId}/move`, {
+      await api.put(`/task-board/tasks/${moving.id}/move`, {
         columnId: destinationColumn.id,
         position: destinationPosition,
         version: moving.version
@@ -251,72 +207,410 @@ const ToDoList = () => {
     }
   };
 
+  // Check redondo: concluir move para a primeira coluna "feito"; reabrir
+  // devolve para a primeira coluna que nao e "feito".
+  const handleToggleTask = async (task, done) => {
+    const destination = done
+      ? columns.find(column => !column.isDone)
+      : columns.find(column => column.isDone);
+    if (!destination) return;
+    await commitMove(
+      task,
+      destination,
+      tasksInColumn(tasks, destination.id).length
+    );
+  };
+
   const themedColumns = columns.map(column => ({
     ...column,
     fallbackColor: theme.palette.primary.main,
     getContrastText: theme.palette.getContrastText
   }));
 
+  const columnIndex = useMemo(
+    () => new Map(columns.map((column, index) => [Number(column.id), index])),
+    [columns]
+  );
+
+  const visibleTasks = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return tasks.filter(task => {
+      if (owner === "mine" && Number(task.assignedUserId) !== Number(user?.id))
+        return false;
+      if (
+        term &&
+        !String(task.title || "")
+          .toLowerCase()
+          .includes(term)
+      )
+        return false;
+      return true;
+    });
+  }, [tasks, owner, search, user]);
+
+  const doneIds = useMemo(
+    () => new Set(columns.filter(c => c.isDone).map(c => Number(c.id))),
+    [columns]
+  );
+  const openTasks = visibleTasks.filter(
+    task => !doneIds.has(Number(task.columnId)) && !task.completedAt
+  );
+  const dueToday = openTasks.filter(task => isDueToday(task)).length;
+
+  const listTasks = useMemo(
+    () =>
+      [...visibleTasks].sort(
+        (a, b) =>
+          (columnIndex.get(Number(a.columnId)) ?? 0) -
+            (columnIndex.get(Number(b.columnId)) ?? 0) ||
+          a.position - b.position ||
+          a.id - b.id
+      ),
+    [visibleTasks, columnIndex]
+  );
+
+  const isAdmin = user?.profile === "admin";
+  const hasDateFilter = !!(completedFrom || completedTo);
+  const t = i18n.t.bind(i18n);
+
   return (
-    <MainContainer className="sv-operations sv-screen-tasks">
-      <MainHeader>
-        <StardewEmblem item="scroll" />
-        <Title>{i18n.t("todolist.title")}</Title>
-        <MainHeaderButtonsWrapper>
-          <Button
-            color="primary"
-            variant="contained"
-            startIcon={<Add />}
+    <div className="r-page tk-page sv-operations sv-screen-tasks">
+      <header className="r-head">
+        <div>
+          <h1 className="r-title">{t("rebrand.tarefas.titulo")}</h1>
+          <p className="r-lead">
+            {t("rebrand.tarefas.resumo", {
+              abertas: openTasks.length,
+              hoje: dueToday
+            })}
+          </p>
+        </div>
+        <div className="r-actions">
+          <div
+            className="r-seg"
+            style={{ "--n": 2, "--i": view === "board" ? 0 : 1 }}
+            aria-label={t("rebrand.tarefas.visualizacao")}
+          >
+            <span className="r-seg-ind" />
+            <button
+              type="button"
+              className={view === "board" ? "on" : ""}
+              onClick={() => setView("board")}
+            >
+              <Kanban size={14} />
+              {t("rebrand.tarefas.quadro")}
+            </button>
+            <button
+              type="button"
+              className={view === "list" ? "on" : ""}
+              onClick={() => setView("list")}
+            >
+              <ListIcon size={14} />
+              {t("rebrand.tarefas.lista")}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="r-btn pri"
             onClick={() => setCreatingTask(true)}
           >
-            {i18n.t("todolist.buttons.newTask")}
-          </Button>
-          {user?.profile === "admin" && (
-            <Button
-              color="primary"
-              variant="outlined"
-              startIcon={<Settings />}
-              onClick={() => setSettingsOpen(true)}
+            <Plus size={16} />
+            {t("rebrand.tarefas.nova")}
+          </button>
+          <Tooltip title={t("rebrand.tarefas.mais")}>
+            <button
+              type="button"
+              className="r-ib"
+              aria-label={t("rebrand.tarefas.mais")}
+              onClick={event => setMenuAnchor(event.currentTarget)}
             >
-              {i18n.t("todolist.buttons.configure")}
-            </Button>
-          )}
-        </MainHeaderButtonsWrapper>
-      </MainHeader>
+              <MoreHorizontal size={18} />
+            </button>
+          </Tooltip>
+        </div>
+      </header>
 
-      <Paper className={classes.mainPaper} variant="outlined">
-        <div className={classes.controls}>
-          {user?.profile === "admin" && (
-            <div style={{ minWidth: 240, flex: "1 1 300px" }}>
-              <UsersFilter
-                onFiltered={selected =>
-                  setFilterUserId(selected[0]?.id || null)
-                }
-              />
+      <div className="r-toolbar">
+        <label
+          className="r-search"
+          style={{ flex: "1 1 260px", maxWidth: 360 }}
+        >
+          <Search size={16} />
+          <input
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder={t("rebrand.tarefas.busca")}
+            aria-label={t("rebrand.tarefas.busca")}
+          />
+        </label>
+        <div
+          className="r-seg"
+          style={{ "--n": 2, "--i": owner === "mine" ? 0 : 1 }}
+          aria-label={t("rebrand.tarefas.dono")}
+        >
+          <span className="r-seg-ind" />
+          <button
+            type="button"
+            className={owner === "mine" ? "on" : ""}
+            onClick={() => setOwner("mine")}
+          >
+            {t("rebrand.tarefas.minhas")}
+          </button>
+          <button
+            type="button"
+            className={owner === "team" ? "on" : ""}
+            onClick={() => setOwner("team")}
+          >
+            {t("rebrand.tarefas.equipe")}
+          </button>
+        </div>
+        {isAdmin && (
+          <div style={{ minWidth: 220, flex: "0 1 280px" }}>
+            <UsersFilter
+              onFiltered={selected => setFilterUserId(selected[0]?.id || null)}
+            />
+          </div>
+        )}
+        {hasDateFilter && (
+          <button
+            type="button"
+            className="r-badge acc"
+            onClick={() => {
+              setCompletedFrom(null);
+              setCompletedTo(null);
+            }}
+          >
+            <CalendarRange size={12} />
+            {t("rebrand.tarefas.limpar")}
+          </button>
+        )}
+      </div>
+
+      {loading && (
+        <div className="tk-state">
+          <CircularProgress size={32} />
+          <span>{t("todolist.loading")}</span>
+        </div>
+      )}
+
+      {!loading && loadError && (
+        <div className="tk-state">
+          <span>{t("todolist.loadError")}</span>
+          <button
+            type="button"
+            className="r-btn sm"
+            onClick={() => fetchBoard(true)}
+          >
+            {t("todolist.buttons.tryAgain")}
+          </button>
+        </div>
+      )}
+
+      {!loading && !loadError && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragCancel={() => setActiveTask(null)}
+          onDragEnd={handleDragEnd}
+        >
+          {view === "board" && (
+            <div className="r-kan sv-quest-board">
+              {themedColumns.map((column, index) => (
+                <KanbanColumn
+                  key={column.id}
+                  column={column}
+                  index={index}
+                  tasks={tasksInColumn(visibleTasks, column.id)}
+                  onEditTask={setEditingTask}
+                  onDeleteTask={setTaskToDelete}
+                  onOpenTask={task => setDetailTaskId(task.id)}
+                  onToggleTask={handleToggleTask}
+                  onAddTask={() => setCreatingTask(true)}
+                  canAdminister={isAdmin}
+                />
+              ))}
             </div>
           )}
+          {view === "list" && (
+            <div className="r-scroll">
+              <table className="r-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 44 }} />
+                    <th>{t("rebrand.tarefas.tarefa")}</th>
+                    <th>{t("rebrand.tarefas.relacionada")}</th>
+                    <th>{t("rebrand.tarefas.responsavel")}</th>
+                    <th>{t("rebrand.tarefas.prazoCol")}</th>
+                    <th>{t("rebrand.tarefas.situacao")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {listTasks.map(task => {
+                    const column = columns.find(
+                      c => Number(c.id) === Number(task.columnId)
+                    );
+                    const done = !!column?.isDone || !!task.completedAt;
+                    const chip = deadlineChip(task);
+                    const who =
+                      task.assignedUser?.name || task.assignedQueue?.name || "";
+                    return (
+                      <tr key={task.id}>
+                        <td>
+                          <button
+                            type="button"
+                            className={`tk-check ${done ? "on" : ""}`}
+                            aria-label={t(
+                              done
+                                ? "rebrand.tarefas.reabrir"
+                                : "rebrand.tarefas.concluir"
+                            )}
+                            onClick={() => handleToggleTask(task, done)}
+                          >
+                            <Check size={12} />
+                          </button>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`tk-title ${done ? "tk-done" : ""}`}
+                            onClick={() => setDetailTaskId(task.id)}
+                          >
+                            {task.title}
+                          </button>
+                        </td>
+                        <td className="dim">
+                          <Tooltip title={t("rebrand.tarefas.contatoTip")}>
+                            <span className="tk-contact" aria-disabled="true">
+                              <MessageCircle size={14} />
+                              {t("rebrand.tarefas.semVinculo")}
+                            </span>
+                          </Tooltip>
+                        </td>
+                        <td>
+                          {who ? (
+                            <span className="r-f" style={{ gap: 8 }}>
+                              <span
+                                className={avatarClass(task.assignedUserId)}
+                              >
+                                {initialsOf(who)}
+                              </span>
+                              {who}
+                            </span>
+                          ) : (
+                            <span className="r-muted">
+                              {t("rebrand.tarefas.semResp")}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {chip ? (
+                            <span className={`r-badge ${chip.tone}`}>
+                              {deadlineLabel(chip, t, i18n.language)}
+                            </span>
+                          ) : (
+                            <span className="r-muted">
+                              {t("rebrand.tarefas.semPrazo")}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span className="r-f" style={{ gap: 8 }}>
+                            <span
+                              className={`r-dot ${
+                                column?.isDone
+                                  ? "ok"
+                                  : columnIndex.get(Number(task.columnId)) > 0
+                                    ? "acc"
+                                    : "off"
+                              }`}
+                            />
+                            {column?.title}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {listTasks.length === 0 && (
+                <div className="tk-empty">{t("rebrand.tarefas.vazio")}</div>
+              )}
+            </div>
+          )}
+          <DragOverlay>
+            {activeTask ? (
+              <div className="tk-overlay sv-quest-overlay">
+                {activeTask.title}
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+      )}
 
+      <Popover
+        open={!!menuAnchor}
+        anchorEl={menuAnchor}
+        onClose={() => setMenuAnchor(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        PaperProps={{ className: "r-menu tk-menu" }}
+      >
+        {isAdmin && (
+          <button
+            type="button"
+            role="menuitem"
+            className="r-mi"
+            onClick={() => {
+              setMenuAnchor(null);
+              setSettingsOpen(true);
+            }}
+          >
+            <Settings size={16} />
+            {t("rebrand.tarefas.configurar")}
+          </button>
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          className="r-mi"
+          onClick={() => {
+            setMenuAnchor(null);
+            setDateFilterOpen(true);
+          }}
+        >
+          <CalendarRange size={16} />
+          {t("rebrand.tarefas.filtrar")}
+        </button>
+      </Popover>
+
+      <Dialog
+        open={dateFilterOpen}
+        onClose={() => setDateFilterOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>{t("rebrand.tarefas.filtrar")}</DialogTitle>
+        <DialogContent>
           <MuiPickersUtilsProvider utils={DateFnsUtils}>
-            <div className={classes.filters}>
-              <DateRange className={classes.filterIcon} />
+            <div className="tk-filter-row">
               <KeyboardDatePicker
-                className={classes.dateField}
                 size="small"
                 inputVariant="outlined"
                 format="dd/MM/yyyy"
-                label={i18n.t("todolist.filters.from")}
+                label={t("todolist.filters.from")}
                 InputLabelProps={{ shrink: true }}
                 value={completedFrom}
                 onChange={setCompletedFrom}
                 clearable
-                invalidDateMessage={i18n.t("todolist.filters.invalidDate")}
+                invalidDateMessage={t("todolist.filters.invalidDate")}
               />
               <KeyboardDatePicker
-                className={classes.dateField}
                 size="small"
                 inputVariant="outlined"
                 format="dd/MM/yyyy"
-                label={i18n.t("todolist.filters.to")}
+                label={t("todolist.filters.to")}
                 InputLabelProps={{ shrink: true }}
                 value={completedTo}
                 minDate={
@@ -326,72 +620,27 @@ const ToDoList = () => {
                 }
                 onChange={setCompletedTo}
                 clearable
-                invalidDateMessage={i18n.t("todolist.filters.invalidDate")}
+                invalidDateMessage={t("todolist.filters.invalidDate")}
               />
-              {(completedFrom || completedTo) && (
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setCompletedFrom(null);
-                    setCompletedTo(null);
-                  }}
-                >
-                  {i18n.t("todolist.buttons.clearFilter")}
-                </Button>
-              )}
             </div>
           </MuiPickersUtilsProvider>
-        </div>
-
-        {loading && (
-          <div className={classes.center}>
-            <CircularProgress size={32} />
-            <Typography>{i18n.t("todolist.loading")}</Typography>
-          </div>
-        )}
-
-        {!loading && loadError && (
-          <div className={classes.center}>
-            <Typography>{i18n.t("todolist.loadError")}</Typography>
-            <Button color="primary" onClick={() => fetchBoard(true)}>
-              {i18n.t("todolist.buttons.tryAgain")}
+        </DialogContent>
+        <DialogActions>
+          {hasDateFilter && (
+            <Button
+              onClick={() => {
+                setCompletedFrom(null);
+                setCompletedTo(null);
+              }}
+            >
+              {t("todolist.buttons.clearFilter")}
             </Button>
-          </div>
-        )}
-
-        {!loading && !loadError && (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCorners}
-            onDragStart={handleDragStart}
-            onDragCancel={() => setActiveTask(null)}
-            onDragEnd={handleDragEnd}
-          >
-            <div className={`${classes.board} sv-quest-board`}>
-              {themedColumns.map(column => (
-                <KanbanColumn
-                  key={column.id}
-                  column={column}
-                  tasks={tasksInColumn(tasks, column.id)}
-                  onEditTask={task => {
-                    setEditingTask(task);
-                  }}
-                  onDeleteTask={setTaskToDelete}
-                  onOpenTask={task => setDetailTaskId(task.id)}
-                  canAdminister={user?.profile === "admin"}
-                />
-              ))}
-            </div>
-            <DragOverlay>
-              {activeTask ? (
-                <Paper className={`${classes.overlay} sv-quest-overlay`}>
-                  {activeTask.title}
-                </Paper>
-              ) : null}
-            </DragOverlay>
-          </DndContext>
-        )}
-      </Paper>
+          )}
+          <Button color="primary" onClick={() => setDateFilterOpen(false)}>
+            {t("rebrand.tarefas.fechar")}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <TaskDialog
         open={creatingTask || !!editingTask}
@@ -412,9 +661,9 @@ const ToDoList = () => {
         open={!!taskToDelete}
         onClose={() => setTaskToDelete(null)}
         onConfirm={confirmDeleteTask}
-        title={i18n.t("todolist.confirm.deleteTaskTitle")}
+        title={t("todolist.confirm.deleteTaskTitle")}
       >
-        {i18n.t("todolist.confirm.deleteTask", {
+        {t("todolist.confirm.deleteTask", {
           title: taskToDelete?.title || ""
         })}
       </ConfirmationModal>
@@ -425,7 +674,7 @@ const ToDoList = () => {
         columns={themedColumns}
         onChanged={() => fetchBoard(false)}
       />
-    </MainContainer>
+    </div>
   );
 };
 
