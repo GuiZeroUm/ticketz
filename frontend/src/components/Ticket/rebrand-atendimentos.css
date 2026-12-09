@@ -491,68 +491,7 @@ html:not([data-theme="stardew"])
   border-radius: 9px;
 }
 
-/* Compositor */
-html:not([data-theme="stardew"]) .conversa-compositor {
-  padding: 10px 14px;
-  box-shadow: none;
-}
-html:not([data-theme="stardew"]) .conversa-caixa-mensagem--compact {
-  border: 1px solid var(--ew-primary) !important;
-  border-radius: 14px !important;
-  padding: 6px !important;
-  gap: 2px;
-  align-items: flex-end;
-  background: var(--ew-surface) !important;
-  transition: box-shadow var(--ew-duration-fast) var(--ew-ease);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact:focus-within {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ew-primary) 14%, transparent);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  .MuiIconButton-root {
-  border-radius: var(--ew-radius-sm);
-  color: var(--ew-muted);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  .MuiIconButton-root:not(.Mui-disabled):hover {
-  color: var(--ew-text);
-  background: var(--ew-soft);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  [aria-label="sendMessage"] {
-  background: var(--ew-primary);
-  color: var(--ew-on-primary);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  [aria-label="sendMessage"]
-  svg {
-  color: var(--ew-on-primary);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  [aria-label="sendMessage"]:hover {
-  background: color-mix(in srgb, var(--ew-primary) 88%, #000);
-}
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  [aria-label="sendMessage"].Mui-disabled {
-  opacity: 0.45;
-}
-
-/* O anel de foco fica na caixa inteira */
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  textarea:focus,
-html:not([data-theme="stardew"])
-  .conversa-caixa-mensagem--compact
-  textarea:focus-visible {
-  outline: none;
-}
+/* Compositor: ver re-conversa.css (.r-composer do design reimaginado). */
 
 /* ---------- Painel de contexto ---------- */
 html:not([data-theme="stardew"]) .conversa-contato.MuiPaper-root {
