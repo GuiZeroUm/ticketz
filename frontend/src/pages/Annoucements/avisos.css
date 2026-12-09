@@ -1,0 +1,85 @@
+/* Tela Avisos (rebrand #314, F5). Classes prefixadas avs-. */
+.avs-form {
+  flex: 1 1 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.avs-list {
+  flex: 1.3 1 420px;
+}
+.avs-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+}
+.avs-emphasis {
+  flex: 1 1 200px;
+}
+.avs-until {
+  flex: 1 1 150px;
+}
+.avs-emphasis .r-seg button {
+  height: 34px;
+}
+.avs-preview-label {
+  margin-bottom: 8px;
+}
+.avs-preview-title {
+  display: block;
+  font-weight: 600;
+}
+.avs-publish {
+  align-self: flex-start;
+}
+.avs-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.avs-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.avs-row {
+  align-items: flex-start;
+  gap: 14px;
+}
+.avs-dot {
+  margin-top: 7px;
+}
+.avs-row-title {
+  display: block;
+  font-weight: 500;
+}
+.avs-row-text {
+  display: block;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.avs-row-meta {
+  gap: 8px 12px;
+  font-size: 12.5px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.avs-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.avs-empty {
+  padding: 28px 4px;
+}
+.avs-mi-ic {
+  margin-right: 10px;
+  color: var(--muted);
+}
+.avs-mi-danger,
+.avs-mi-danger .avs-mi-ic {
+  color: var(--bad);
+}

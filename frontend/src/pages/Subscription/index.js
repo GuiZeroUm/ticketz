@@ -1,143 +1,193 @@
-import React, { useState, useContext } from "react";
-import { makeStyles } from "@material-ui/core/styles";
-
-import Paper from "@material-ui/core/Paper";
-import Button from "@material-ui/core/Button";
-import Grid from "@material-ui/core/Grid";
-import TextField from "@material-ui/core/TextField";
+import React, { useState, useContext, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Tooltip } from "@material-ui/core";
+import { Check, ChevronRight, Info } from "lucide-react";
 
 import SubscriptionModal from "../../components/SubscriptionModal";
-import MainHeader from "../../components/MainHeader";
-import Title from "../../components/Title";
-import MainContainer from "../../components/MainContainer";
-
+import usePlans from "../../hooks/usePlans";
+import api from "../../services/api";
+import toastError from "../../errors/toastError";
+import { safeValueFormat } from "../../helpers/safeValueFormat";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { i18n } from "../../translate/i18n";
 
-const useStyles = makeStyles(theme => ({
-  mainPaper: {
-    flex: 1,
-    padding: theme.spacing(1),
-    overflowY: "scroll",
-    ...theme.scrollbarStyles
-  }
-}));
+import "./assinatura.css";
 
-const _formatDate = date => {
-  const now = new Date();
-  const past = new Date(date);
-  const diff = past.getTime() - now.getTime();
-  const days = Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+const t = (key, options) => i18n.t(`rebrand.assinatura.${key}`, options);
 
-  return days;
+const diasRestantes = date => {
+  const diff = new Date(date).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 };
 
-const Contacts = () => {
-  const classes = useStyles();
+const Subscription = () => {
   const { user } = useContext(AuthContext);
+  const { listPublic, finder } = usePlans();
+  const companyId = user?.companyId || user?.company?.id;
 
-  const [loading] = useState(false);
-  const [, setPageNumber] = useState(1);
-  const [selectedContactId, setSelectedContactId] = useState(null);
-  const [contactModalOpen, setContactModalOpen] = useState(false);
-  const [hasMore] = useState(false);
+  const [planos, setPlanos] = useState([]);
+  const [planoAtualId, setPlanoAtualId] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [faturaAberta, setFaturaAberta] = useState(null);
+  const [modalAberto, setModalAberto] = useState(false);
 
-  const handleOpenContactModal = () => {
-    setSelectedContactId(null);
-    setContactModalOpen(true);
-  };
+  useEffect(() => {
+    let ativo = true;
+    const carregar = async () => {
+      try {
+        const lista = await listPublic();
+        let todos = Array.isArray(lista) ? lista : lista?.plans || [];
+        let atualId = null;
+        if (companyId) {
+          const { data: empresa } = await api.get(`/companies/${companyId}`);
+          atualId = empresa?.planId || null;
+          // Plano privado (negociado) não vem na lista pública.
+          if (atualId && !todos.some(p => p.id === atualId)) {
+            todos = [...todos, await finder(atualId)];
+          }
+        }
+        todos = [...todos].sort((a, b) => Number(a.value) - Number(b.value));
+        if (ativo) {
+          setPlanos(todos);
+          setPlanoAtualId(atualId);
+        }
+      } catch (err) {
+        toastError(err);
+      }
+      if (ativo) setCarregando(false);
+    };
+    carregar();
+    return () => {
+      ativo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId]);
 
-  const handleCloseContactModal = () => {
-    setSelectedContactId(null);
-    setContactModalOpen(false);
-  };
+  // Fatura em aberto mais antiga: é ela que o checkout atual cobra.
+  useEffect(() => {
+    api
+      .get("/invoices/all", { params: { searchParam: "", pageNumber: 1 } })
+      .then(({ data }) => {
+        const abertas = (Array.isArray(data) ? data : [])
+          .filter(i => i.status !== "paid")
+          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+        setFaturaAberta(abertas[0] || null);
+      })
+      .catch(() => {});
+  }, []);
 
-  const loadMore = () => {
-    setPageNumber(prevState => prevState + 1);
-  };
-
-  const handleScroll = e => {
-    if (!hasMore || loading) return;
-    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    if (scrollHeight - (scrollTop + 100) < clientHeight) {
-      loadMore();
-    }
-  };
+  const trial = user?.company?.trialEndsAt
+    ? i18n.t("billing.trialEndsIn", {
+        days: diasRestantes(user.company.trialEndsAt)
+      })
+    : i18n.t("billing.noActiveTrial");
 
   return (
-    <MainContainer
-      className={`${classes.mainContainer || ""} sd-business sd-subscription`}
-    >
+    <div className="r-page">
       <SubscriptionModal
-        open={contactModalOpen}
-        onClose={handleCloseContactModal}
+        open={modalAberto}
+        onClose={() => setModalAberto(false)}
         aria-labelledby="form-dialog-title"
-        contactId={selectedContactId}
-      ></SubscriptionModal>
+        Invoice={faturaAberta || {}}
+        contactId={null}
+      />
 
-      <MainHeader>
-        <Title>Assinatura</Title>
-      </MainHeader>
-      <Grid item xs={12} sm={4}>
-        <Paper
-          className={classes.mainPaper}
-          variant="outlined"
-          onScroll={handleScroll}
-        >
-          <div>
-            <TextField
-              id="outlined-full-width"
-              label="Período de teste"
-              defaultValue={
-                user?.company?.trialEndsAt
-                  ? i18n.t("billing.trialEndsIn", {
-                      days: _formatDate(user.company.trialEndsAt)
-                    })
-                  : i18n.t("billing.noActiveTrial")
-              }
-              fullWidth
-              margin="normal"
-              InputLabelProps={{
-                shrink: true
-              }}
-              InputProps={{
-                readOnly: true
-              }}
-              variant="outlined"
-            />
+      <header className="r-head">
+        <div>
+          <nav className="r-crumb" aria-label={t("voce")}>
+            <Link to="/financeiro">{t("crumbPlano")}</Link>
+            <ChevronRight size={12} />
+            <span>{t("titulo")}</span>
+          </nav>
+          <h1 className="r-title">{t("titulo")}</h1>
+          <p className="r-lead">{t("lead")}</p>
+        </div>
+        <Tooltip title={t("anualIndisponivel")}>
+          <div
+            className="r-seg re-ass-segoff"
+            style={{ "--n": 2, "--i": 0 }}
+            aria-label={t("ciclo")}
+          >
+            <span className="r-seg-ind" />
+            <button type="button" className="on" disabled>
+              {t("mensal")}
+            </button>
+            <button type="button" disabled>
+              {t("anual")}
+            </button>
           </div>
+        </Tooltip>
+      </header>
 
-          <div>
-            <TextField
-              id="outlined-full-width"
-              label="Email de cobrança"
-              defaultValue={user?.company?.email}
-              fullWidth
-              margin="normal"
-              InputLabelProps={{
-                shrink: true
-              }}
-              InputProps={{
-                readOnly: true
-              }}
-              variant="outlined"
-            />
-          </div>
+      <p className="r-sub">{trial}</p>
 
-          <div>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleOpenContactModal}
-              fullWidth
-            >
-              Assine Agora!
-            </Button>
-          </div>
-        </Paper>
-      </Grid>
-    </MainContainer>
+      <div className="r-grid re-ass-stretch">
+        {planos.map(plano => {
+          const atual = plano.id === planoAtualId;
+          return (
+            <section key={plano.id} className={`r-plan${atual ? " on" : ""}`}>
+              <div className="r-f">
+                <h2 className="re-ass-nome r-sp">{plano.name}</h2>
+                {atual && (
+                  <span className="r-badge acc">{t("planoAtual")}</span>
+                )}
+              </div>
+              <p className="r-price">
+                {safeValueFormat(Number(plano.value), plano.currency || "BRL")}{" "}
+                <small>{t("porMes")}</small>
+              </p>
+              <div className="r-col re-ass-itens">
+                <div className="r-check">
+                  <Check size={14} />
+                  <span>{t("membros", { count: plano.users })}</span>
+                </div>
+                <div className="r-check">
+                  <Check size={14} />
+                  <span>{t("numeros", { count: plano.connections })}</span>
+                </div>
+                {plano.queues > 0 && (
+                  <div className="r-check">
+                    <Check size={14} />
+                    <span>{t("filas", { count: plano.queues })}</span>
+                  </div>
+                )}
+              </div>
+              {atual ? (
+                <button
+                  type="button"
+                  className="r-btn block lg pri"
+                  onClick={() => setModalAberto(true)}
+                >
+                  {t("assinarAgora")}
+                </button>
+              ) : (
+                <Tooltip title={t("trocaIndisponivel")}>
+                  <span className="re-ass-off" tabIndex={0}>
+                    <button type="button" className="r-btn block lg" disabled>
+                      {t("escolher", { nome: plano.name })}
+                    </button>
+                  </span>
+                </Tooltip>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {!carregando && planos.length === 0 && (
+        <div className="r-empty">{t("vazio")}</div>
+      )}
+
+      <div className="r-note">
+        <Info size={16} />
+        <span>
+          {t("precisaMais")}{" "}
+          <Link className="r-link" to="/helps">
+            {t("faleConosco")}
+          </Link>
+        </span>
+      </div>
+    </div>
   );
 };
 
-export default Contacts;
+export default Subscription;

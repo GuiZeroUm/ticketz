@@ -1,0 +1,30 @@
+/* Escolher plano (ReAssinatura): ajustes proprios. As classes .r-* vem de
+   theme/re.css e nao sao redefinidas aqui. */
+.re .re-ass-off {
+  opacity: 0.5;
+  cursor: not-allowed;
+  display: block;
+}
+.re .re-ass-off > button {
+  pointer-events: none;
+}
+.re .re-ass-segoff {
+  opacity: 0.5;
+  cursor: not-allowed;
+  display: flex;
+}
+.re .re-ass-segoff > button {
+  pointer-events: none;
+}
+.re .re-ass-nome {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.re .re-ass-itens {
+  gap: 10px;
+  flex: 1;
+}
+.re .re-ass-stretch {
+  align-items: stretch;
+}
