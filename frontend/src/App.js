@@ -22,6 +22,15 @@ import criarAjustesVisuais from "./theme/overrides";
 import { coresInterface, tipografiaInterface } from "./theme/identidadeVisual";
 import tokens from "./theme/tokens";
 import { injectCssTokens } from "./theme/cssTokens";
+import {
+  criarAjustesRe,
+  reCores,
+  rePalette,
+  reTypography,
+  reColors
+} from "./theme/reTheme";
+import { brandCssVars } from "./theme/brandShades";
+import { RE_DARK_FROM_DESIGN } from "./theme/reFlags";
 
 import Routes from "./routes";
 import getCompanySlug from "./helpers/getCompanySlug";
@@ -30,6 +39,8 @@ import {
   canUseStardew,
   normalizeTheme
 } from "./theme/stardew";
+// Fundacao do sistema redesenhado (.re); antes do stardew para ele prevalecer.
+import "./theme/re.css";
 import "./theme/stardew.css";
 import "./theme/stardew-conversations.css";
 import "./theme/stardew-operations.css";
@@ -113,6 +124,11 @@ const App = () => {
     document.body.dataset.theme = themeName;
     document.documentElement.style.colorScheme = mode;
   }, [themeName, mode]);
+  // Ligado pelo ReScope (theme/ReScope.js) enquanto o sistema logado
+  // redesenhado esta montado: troca o tema do MUI para o da fundacao nova.
+  const [reActive, setReActive] = useState(false);
+  const reOn = reActive && !isStardew;
+  const muiMode = reOn && !RE_DARK_FROM_DESIGN ? "light" : mode;
   const [primaryColorLight, setPrimaryColorLight] = useState("#888");
   const [primaryColorDark, setPrimaryColorDark] = useState("#888");
   const [appLogoLight, setAppLogoLight] = useState("");
@@ -125,6 +141,7 @@ const App = () => {
     () => ({
       setTheme,
       setThemeCompany,
+      setReActive,
       stardewAllowed,
       themeName,
       toggleColorMode: () => {
@@ -165,145 +182,159 @@ const App = () => {
     return appLogoLight;
   };
 
-  const theme = useMemo(
-    () =>
-      createTheme(
-        applyStardewTheme(
-          {
-            scrollbarStyles: {
-              "&::-webkit-scrollbar": {
-                width: "8px",
-                height: "8px"
-              },
-              "&::-webkit-scrollbar-thumb": {
-                borderRadius: 8,
-                backgroundColor: tokens.colors[mode].borderStrong
-              }
+  const theme = useMemo(() => {
+    const cores = reOn ? reCores(muiMode) : coresInterface(mode);
+    const reBase = reOn ? rePalette(muiMode, primaryColorLight) : null;
+    const primaryMain = reOn
+      ? reBase.primary.main
+      : mode === "light"
+        ? primaryColorLight
+        : primaryColorDark;
+    return createTheme(
+      applyStardewTheme(
+        {
+          scrollbarStyles: {
+            "&::-webkit-scrollbar": {
+              width: "8px",
+              height: "8px"
             },
-            scrollbarStylesSoft: {
-              "&::-webkit-scrollbar": {
-                width: "8px"
-              },
-              "&::-webkit-scrollbar-thumb": {
-                backgroundColor: mode === "light" ? "#F3F3F3" : "#333333"
-              }
-            },
-            palette: {
-              type: mode,
-              text: {
-                primary: coresInterface(mode).texto,
-                secondary: coresInterface(mode).secundario
-              },
-              divider: coresInterface(mode).borda,
-              primary: {
-                main: mode === "light" ? primaryColorLight : primaryColorDark
-              },
-              textPrimary:
-                mode === "light" ? primaryColorLight : primaryColorDark,
-              textCommon: mode === "light" ? "#000" : "#fff",
-              borderPrimary:
-                mode === "light" ? primaryColorLight : primaryColorDark,
-              background: {
-                default: coresInterface(mode).fundo,
-                paper: coresInterface(mode).superficie
-              },
-              backgroundContrast: {
-                default: mode === "light" ? "#ddd" : "#888",
-                paper: mode === "light" ? "#ddd" : "#888",
-                border: mode === "light" ? "#aaa" : "#444"
-              },
-              dark: { main: mode === "light" ? "#333333" : "#666" },
-              light: { main: mode === "light" ? "#F3F3F3" : "#333333" },
-              chatBubbleFromMe: {
-                main: tokens.brand.bubbleMe[mode]
-              },
-              chatBubbleReceived: {
-                main: mode === "light" ? "#fff" : "#024481"
-              },
-              chatBackground: { main: mode === "light" ? "#f3f3f3" : "#333" },
-              tabHeaderBackground: coresInterface(mode).fundo,
-              optionsBackground: coresInterface(mode).superficie,
-              options: coresInterface(mode).superficie,
-              fontecor: mode === "light" ? primaryColorLight : primaryColorDark,
-              fancyBackground: coresInterface(mode).fundo,
-              bordabox: mode === "light" ? "#eee" : "#333",
-              newmessagebox: coresInterface(mode).fundo,
-              inputdigita: coresInterface(mode).superficie,
-              contactdrawer: coresInterface(mode).superficie,
-              announcements: mode === "light" ? "#ededed" : "#333",
-              login: mode === "light" ? "#fff" : "#1C1C1C",
-              announcementspopover: coresInterface(mode).superficie,
-              chatlist: { main: mode === "light" ? "#dfdfdf" : "#555" },
-              boxlist: coresInterface(mode).fundo,
-              boxchatlist: coresInterface(mode).fundo,
-              total: coresInterface(mode).superficie,
-              messageIcons: mode === "light" ? "grey" : "#F3F3F3",
-              inputBackground: coresInterface(mode).superficie,
-              barraSuperior: mode === "light" ? primaryColorLight : "#666",
-              boxticket: coresInterface(mode).fundo,
-              campaigntab: coresInterface(mode).fundo,
-              ticketzproad: { main: "#39ACE7", contrastText: "white" },
-              // Paleta do editor de chatbot, que simula uma conversa do WhatsApp.
-              whatsapp: {
-                canvas: mode === "light" ? "#efeae2" : "#0b141a",
-                toolbar: mode === "light" ? "#f0f2f5" : "#202c33",
-                bubble: mode === "light" ? "#d9fdd3" : "#005c4b",
-                bubbleMuted: mode === "light" ? "#ffffff" : "#202c33",
-                ink: mode === "light" ? "#111b21" : "#e9edef",
-                copy: mode === "light" ? "#3b4a54" : "#d1d7db",
-                muted: mode === "light" ? "#667781" : "#8696a0",
-                line:
-                  mode === "light"
-                    ? "rgba(17,27,33,.1)"
-                    : "rgba(233,237,239,.12)",
-                hover:
-                  mode === "light"
-                    ? "rgba(17,27,33,.06)"
-                    : "rgba(233,237,239,.08)",
-                badge: mode === "light" ? "#e1f5df" : "#025144",
-                status: mode === "light" ? "#008069" : "#00a884",
-                switch: "#00a884",
-                focus: mode === "light" ? "#0b84ff" : "#53bdeb",
-                background:
-                  mode === "light"
-                    ? "/whatsapp/chat-background.png"
-                    : "/whatsapp/chat-background-dark.png"
-              }
-            },
-            overrides: criarAjustesVisuais(mode),
-            typography: tipografiaInterface,
-            shape: { borderRadius: tokens.radius.sm },
-            tokens,
-            mode,
-            appLogoLight,
-            appLogoDark,
-            appLogoFavicon,
-            appName,
-            calculatedLogoLight,
-            calculatedLogoDark,
-            calculatedLogo: () => {
-              if (mode === "light") {
-                return calculatedLogoLight();
-              }
-              return calculatedLogoDark();
+            "&::-webkit-scrollbar-thumb": {
+              borderRadius: 8,
+              backgroundColor: reOn
+                ? reColors[muiMode].line
+                : tokens.colors[mode].borderStrong
             }
           },
-          isStardew
-        ),
-        locale
+          scrollbarStylesSoft: {
+            "&::-webkit-scrollbar": {
+              width: "8px"
+            },
+            "&::-webkit-scrollbar-thumb": {
+              backgroundColor: mode === "light" ? "#F3F3F3" : "#333333"
+            }
+          },
+          palette: {
+            type: reOn ? muiMode : mode,
+            text: {
+              primary: cores.texto,
+              secondary: cores.secundario
+            },
+            divider: cores.borda,
+            primary: reOn ? reBase.primary : { main: primaryMain },
+            ...(reOn
+              ? {
+                  error: reBase.error,
+                  success: reBase.success,
+                  warning: reBase.warning,
+                  action: reBase.action
+                }
+              : {}),
+            textPrimary: primaryMain,
+            textCommon: mode === "light" ? "#000" : "#fff",
+            borderPrimary: primaryMain,
+            background: {
+              default: cores.fundo,
+              paper: cores.superficie
+            },
+            backgroundContrast: {
+              default: mode === "light" ? "#ddd" : "#888",
+              paper: mode === "light" ? "#ddd" : "#888",
+              border: mode === "light" ? "#aaa" : "#444"
+            },
+            dark: { main: mode === "light" ? "#333333" : "#666" },
+            light: { main: mode === "light" ? "#F3F3F3" : "#333333" },
+            chatBubbleFromMe: {
+              main: tokens.brand.bubbleMe[mode]
+            },
+            chatBubbleReceived: {
+              main: mode === "light" ? "#fff" : "#024481"
+            },
+            chatBackground: { main: mode === "light" ? "#f3f3f3" : "#333" },
+            tabHeaderBackground: cores.fundo,
+            optionsBackground: cores.superficie,
+            options: cores.superficie,
+            fontecor: primaryMain,
+            fancyBackground: cores.fundo,
+            bordabox: mode === "light" ? "#eee" : "#333",
+            newmessagebox: cores.fundo,
+            inputdigita: cores.superficie,
+            contactdrawer: cores.superficie,
+            announcements: mode === "light" ? "#ededed" : "#333",
+            login: mode === "light" ? "#fff" : "#1C1C1C",
+            announcementspopover: cores.superficie,
+            chatlist: { main: mode === "light" ? "#dfdfdf" : "#555" },
+            boxlist: cores.fundo,
+            boxchatlist: cores.fundo,
+            total: cores.superficie,
+            messageIcons: mode === "light" ? "grey" : "#F3F3F3",
+            inputBackground: cores.superficie,
+            barraSuperior: mode === "light" ? primaryColorLight : "#666",
+            boxticket: cores.fundo,
+            campaigntab: cores.fundo,
+            ticketzproad: { main: "#39ACE7", contrastText: "white" },
+            // Paleta do editor de chatbot, que simula uma conversa do WhatsApp.
+            whatsapp: {
+              canvas: mode === "light" ? "#efeae2" : "#0b141a",
+              toolbar: mode === "light" ? "#f0f2f5" : "#202c33",
+              bubble: mode === "light" ? "#d9fdd3" : "#005c4b",
+              bubbleMuted: mode === "light" ? "#ffffff" : "#202c33",
+              ink: mode === "light" ? "#111b21" : "#e9edef",
+              copy: mode === "light" ? "#3b4a54" : "#d1d7db",
+              muted: mode === "light" ? "#667781" : "#8696a0",
+              line:
+                mode === "light"
+                  ? "rgba(17,27,33,.1)"
+                  : "rgba(233,237,239,.12)",
+              hover:
+                mode === "light"
+                  ? "rgba(17,27,33,.06)"
+                  : "rgba(233,237,239,.08)",
+              badge: mode === "light" ? "#e1f5df" : "#025144",
+              status: mode === "light" ? "#008069" : "#00a884",
+              switch: "#00a884",
+              focus: mode === "light" ? "#0b84ff" : "#53bdeb",
+              background:
+                mode === "light"
+                  ? "/whatsapp/chat-background.png"
+                  : "/whatsapp/chat-background-dark.png"
+            }
+          },
+          overrides: reOn ? criarAjustesRe() : criarAjustesVisuais(mode),
+          typography: reOn ? reTypography : tipografiaInterface,
+          shape: { borderRadius: reOn ? 10 : tokens.radius.sm },
+          tokens,
+          mode: reOn ? muiMode : mode,
+          reOn,
+          appLogoLight,
+          appLogoDark,
+          appLogoFavicon,
+          appName,
+          calculatedLogoLight,
+          calculatedLogoDark,
+          calculatedLogo: () => {
+            if (mode === "light") {
+              return calculatedLogoLight();
+            }
+            return calculatedLogoDark();
+          }
+        },
+        isStardew
       ),
-    [
-      appLogoLight,
-      appLogoDark,
-      appLogoFavicon,
-      appName,
-      locale,
-      mode,
-      primaryColorDark,
-      primaryColorLight,
-      isStardew
-    ]
-  );
+      locale
+    );
+  }, [
+    appLogoLight,
+    appLogoDark,
+    appLogoFavicon,
+    appName,
+    locale,
+    mode,
+    primaryColorDark,
+    primaryColorLight,
+    isStardew,
+    reOn,
+    muiMode
+  ]);
 
   // A cor primaria da marca da empresa alimenta o token CSS global.
   useLayoutEffect(() => {
@@ -313,6 +344,15 @@ const App = () => {
       root.setProperty("--ew-primary", primary);
     else root.removeProperty("--ew-primary");
   }, [mode, primaryColorLight, primaryColorDark]);
+
+  // Cor da marca da empresa (fallback #024BF4) e tons com contraste legivel
+  // para o re.css; valem so dentro de .re / html.re-on.
+  useLayoutEffect(() => {
+    const root = document.documentElement.style;
+    Object.entries(brandCssVars(primaryColorLight)).forEach(([key, value]) =>
+      root.setProperty(key, value)
+    );
+  }, [primaryColorLight]);
 
   useEffect(() => {
     const i18nlocale = localStorage.getItem("language");
