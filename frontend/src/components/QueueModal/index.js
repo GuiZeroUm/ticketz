@@ -16,9 +16,11 @@ import DialogTitle from "@material-ui/core/DialogTitle";
 import CircularProgress from "@material-ui/core/CircularProgress";
 
 import { i18n } from "../../translate/i18n";
+import "../../pages/Queues/filas.css";
 
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
+import { i18nToast } from "../../helpers/i18nToast";
 import ColorPicker from "../ColorPicker";
 import {
   Grid,
@@ -33,6 +35,7 @@ import {
   Select,
   Tab,
   Tabs,
+  Tooltip,
   Typography
 } from "@material-ui/core";
 import { AttachFile, Colorize, DeleteOutline } from "@material-ui/icons";
@@ -111,6 +114,7 @@ const QueueModal = ({ open, onClose, queueId }) => {
   const attachmentFile = useRef(null);
   const queueEditable = true;
   const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [deleteQueueOpen, setDeleteQueueOpen] = useState(false);
   const [connections, setConnections] = useState([]);
   const [selectedWhatsappIds, setSelectedWhatsappIds] = useState([]);
   const [connectionsLoaded, setConnectionsLoaded] = useState(false);
@@ -207,6 +211,18 @@ const QueueModal = ({ open, onClose, queueId }) => {
     }
   };
 
+  // A exclusao saiu da linha da lista (ReFilas so tem o lapis) e vive aqui,
+  // no rodape da janela, como "danger" a esquerda no padrao r-dialog.
+  const handleDeleteQueue = async () => {
+    try {
+      await api.delete(`/queue/${queueId}`);
+      i18nToast.success("queues.toasts.deleted");
+      handleClose();
+    } catch (err) {
+      toastError(err);
+    }
+  };
+
   const handleSaveQueue = async values => {
     if (
       connectionsLoaded &&
@@ -263,17 +279,31 @@ const QueueModal = ({ open, onClose, queueId }) => {
       >
         {i18n.t("queueModal.confirmationModal.deleteMessage")}
       </ConfirmationModal>
+      <ConfirmationModal
+        title={`${i18n.t("queues.confirmationModal.deleteTitle")} ${
+          queue.name || ""
+        }?`}
+        open={deleteQueueOpen}
+        onClose={() => setDeleteQueueOpen(false)}
+        onConfirm={handleDeleteQueue}
+      >
+        {i18n.t("queues.confirmationModal.deleteMessage")}
+      </ConfirmationModal>
       <Dialog
+        className="ew-filas-dialog"
         maxWidth="md"
         fullWidth={true}
         open={open}
         onClose={handleClose}
         scroll="paper"
       >
-        <DialogTitle>
-          {queueId
-            ? `${i18n.t("queueModal.title.edit")}`
-            : `${i18n.t("queueModal.title.add")}`}
+        <DialogTitle disableTypography className="ew-filas-head">
+          <h2>
+            {queueId
+              ? `${i18n.t("queueModal.title.edit")}`
+              : `${i18n.t("queueModal.title.add")}`}
+          </h2>
+          <p>{i18n.t("rebrand.filas.modal.lead")}</p>
           <div style={{ display: "none" }}>
             <input
               type="file"
@@ -451,6 +481,24 @@ const QueueModal = ({ open, onClose, queueId }) => {
                         </Typography>
                       </FormControl>
                     )}
+                    <div className="ew-filas-ia">
+                      <span>
+                        <b>{i18n.t("rebrand.filas.modal.ia.titulo")}</b>
+                        <small>{i18n.t("rebrand.filas.modal.ia.texto")}</small>
+                      </span>
+                      <Tooltip title={i18n.t("rebrand.filas.modal.ia.motivo")}>
+                        <span>
+                          <button
+                            type="button"
+                            className="r-sw ew-filas-sw"
+                            role="switch"
+                            aria-checked="false"
+                            aria-label={i18n.t("rebrand.filas.modal.ia.titulo")}
+                            disabled
+                          />
+                        </span>
+                      </Tooltip>
+                    </div>
                     {(queue.mediaPath || attachment) && (
                       <Grid xs={12} item>
                         <Button startIcon={<AttachFile />}>
@@ -469,7 +517,16 @@ const QueueModal = ({ open, onClose, queueId }) => {
                       </Grid>
                     )}
                   </DialogContent>
-                  <DialogActions>
+                  <DialogActions className="ew-filas-foot">
+                    {queueId && (
+                      <Button
+                        className="ew-filas-excluir"
+                        onClick={() => setDeleteQueueOpen(true)}
+                        disabled={isSubmitting}
+                      >
+                        {i18n.t("rebrand.filas.modal.excluir")}
+                      </Button>
+                    )}
                     {!attachment && !queue.mediaPath && queueEditable && (
                       <Button
                         color="primary"
@@ -480,12 +537,7 @@ const QueueModal = ({ open, onClose, queueId }) => {
                         {i18n.t("queueModal.buttons.attach")}
                       </Button>
                     )}
-                    <Button
-                      onClick={handleClose}
-                      color="secondary"
-                      disabled={isSubmitting}
-                      variant="outlined"
-                    >
+                    <Button onClick={handleClose} disabled={isSubmitting}>
                       {i18n.t("queueModal.buttons.cancel")}
                     </Button>
                     <Button

@@ -292,7 +292,10 @@ const Queues = () => {
           className="r-avs"
           aria-label={
             gente.length
-              ? t("atendentes", { nomes: gente.map(u => u.name).join(", ") })
+              ? t("atendentes", {
+                  nomes: gente.map(u => u.name).join(", "),
+                  interpolation: { escapeValue: false }
+                })
               : t("semAtendentes")
           }
           title={gente.map(u => u.name).join(", ") || undefined}
