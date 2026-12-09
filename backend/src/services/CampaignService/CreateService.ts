@@ -1,4 +1,5 @@
 import * as Yup from "yup";
+import { omit } from "lodash";
 import AppError from "../../errors/AppError";
 import Campaign from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
@@ -24,6 +25,8 @@ interface Data {
   confirmationMessage3?: string;
   confirmationMessage4?: string;
   confirmationMessage5?: string;
+  mediaPath?: string;
+  mediaName?: string;
 }
 
 const CreateService = async (data: Data): Promise<Campaign> => {
@@ -48,7 +51,10 @@ const CreateService = async (data: Data): Promise<Campaign> => {
     data.status = "PROGRAMADA";
   }
 
-  const record = await Campaign.create(data);
+  // mídia só é definida pelo upload da campanha
+  const fields = omit(data, ["mediaPath", "mediaName"]);
+
+  const record = await Campaign.create(fields);
 
   await record.reload({
     include: [
