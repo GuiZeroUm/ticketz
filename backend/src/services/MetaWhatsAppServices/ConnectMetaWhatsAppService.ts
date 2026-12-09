@@ -5,7 +5,7 @@ import { Op } from "sequelize";
 import { assertRuntimeCompany } from "../../helpers/tenantRuntime";
 import AppError from "../../errors/AppError";
 import Whatsapp from "../../models/Whatsapp";
-import { getIO } from "../../libs/socket";
+import { emitWhatsappSession } from "../../helpers/emitWhatsappSession";
 import ExchangeEmbeddedSignupCodeService from "./ExchangeEmbeddedSignupCodeService";
 import RegisterPhoneNumberService, {
   assertMetaRegistrationPin
@@ -94,11 +94,7 @@ const ConnectMetaWhatsAppService = async ({
   clearTicketTemplatesCache(whatsapp.id);
   const sanitized = await ShowWhatsAppService(whatsapp.id);
 
-  const io = getIO();
-  io.to(`company-${companyId}-admin`).emit(
-    `company-${companyId}-whatsappSession`,
-    { action: "update", session: sanitized }
-  );
+  emitWhatsappSession(sanitized, companyId);
 
   return sanitized;
 };

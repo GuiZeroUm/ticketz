@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { getIO } from "../libs/socket";
+import { emitCompanyQueue } from "../helpers/companyQueueEvent";
 import CreateQueueService from "../services/QueueService/CreateQueueService";
 import DeleteQueueService from "../services/QueueService/DeleteQueueService";
 import ListQueuesService from "../services/QueueService/ListQueuesService";
@@ -52,8 +52,7 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     whatsappIds
   });
 
-  const io = getIO();
-  io.emit(`company-${companyId}-queue`, {
+  emitCompanyQueue(companyId, {
     action: "update",
     queue
   });
@@ -79,8 +78,7 @@ export const update = async (
 
   const queue = await UpdateQueueService(queueId, req.body, companyId);
 
-  const io = getIO();
-  io.emit(`company-${companyId}-queue`, {
+  emitCompanyQueue(companyId, {
     action: "update",
     queue
   });
@@ -97,8 +95,7 @@ export const reorder = async (
 
   const queues = await ReorderQueuesService({ companyId, items });
 
-  const io = getIO();
-  io.emit(`company-${companyId}-queue`, {
+  emitCompanyQueue(companyId, {
     action: "reorder",
     queues
   });
@@ -115,8 +112,7 @@ export const remove = async (
 
   await DeleteQueueService(queueId, companyId);
 
-  const io = getIO();
-  io.emit(`company-${companyId}-queue`, {
+  emitCompanyQueue(companyId, {
     action: "delete",
     queueId: +queueId
   });
