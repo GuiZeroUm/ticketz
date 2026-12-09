@@ -1,0 +1,70 @@
+/* Relatorio da campanha (ReCampanhaRelatorio). Escopo: .rel-* */
+.rel-titulo {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rel-cols {
+  margin-top: 28px;
+}
+.rel-principal {
+  flex: 1.5 1 440px;
+}
+.rel-lateral {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.rel-h2 {
+  margin-bottom: 14px;
+}
+.rel-principal > .rel-h2:first-child {
+  margin-bottom: 18px;
+}
+.rel-h2-gap {
+  margin: 36px 0 6px;
+}
+.rel-valor {
+  text-align: right;
+}
+.rel-valor b {
+  font-weight: 500;
+}
+.rel-off {
+  display: block;
+  opacity: 0.55;
+  cursor: help;
+}
+.rel-funil-off {
+  display: grid;
+  grid-template-columns: 120px 1fr 110px;
+  align-items: center;
+  gap: 14px;
+  font-size: 13.5px;
+}
+.rel-vazio {
+  padding: 28px 0;
+  font-size: 13.5px;
+}
+.rel-fone {
+  width: 100%;
+}
+.rel-msg {
+  max-width: 92%;
+  animation: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rel-motivos {
+  gap: 12px;
+  font-size: 13.5px;
+}
+.rel-reenviar {
+  display: inline-block;
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .rel-funil-off {
+    grid-template-columns: 90px 1fr 80px;
+  }
+}
