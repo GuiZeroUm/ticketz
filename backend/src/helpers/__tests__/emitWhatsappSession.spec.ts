@@ -139,3 +139,65 @@ describe("emissores de whatsappSession", () => {
     expect(source).not.toMatch(/whatsappSession["`]\s*,/);
   });
 });
+
+describe("emitWhatsappSession: validação antes de emitir", () => {
+  const mockRoomEmit = jest.fn();
+  const mockTo = jest.fn(() => ({ emit: mockRoomEmit }));
+  const mockGlobalEmit = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (getIO as jest.Mock).mockReturnValue({
+      to: mockTo,
+      emit: mockGlobalEmit
+    });
+  });
+
+  it("empresa e registro válidos enviam só para a sala de admins da empresa", () => {
+    expect(emitWhatsappSession(whatsappModel)).toBe(true);
+    expect(mockTo).toHaveBeenCalledTimes(1);
+    expect(mockTo).toHaveBeenCalledWith("company-1-admin");
+    const [event, body] = mockRoomEmit.mock.calls[0];
+    expect(event).toBe("company-1-whatsappSession");
+    expect(Object.keys(body).sort()).toEqual(["action", "session"]);
+    expect(Object.keys(body.session).sort()).toEqual(SESSION_KEYS);
+    expect(mockGlobalEmit).not.toHaveBeenCalled();
+  });
+
+  it("companyId explícito válido tem precedência sobre o do registro", () => {
+    emitWhatsappSession(whatsappModel, 2);
+    expect(mockTo).toHaveBeenCalledWith("company-2-admin");
+    expect(mockRoomEmit).toHaveBeenCalledWith(
+      "company-2-whatsappSession",
+      expect.anything()
+    );
+  });
+
+  it.each([0, null, Number.NaN])(
+    "companyId inválido (%p) não emite nada",
+    companyId => {
+      const record = { ...whatsappModel, companyId };
+      expect(emitWhatsappSession(record as never, companyId as never)).toBe(
+        false
+      );
+      expect(mockTo).not.toHaveBeenCalled();
+      expect(mockRoomEmit).not.toHaveBeenCalled();
+      expect(mockGlobalEmit).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([undefined, null])("registro ausente (%p) não emite nada", record => {
+    expect(emitWhatsappSession(record as never, 1)).toBe(false);
+    expect(mockTo).not.toHaveBeenCalled();
+    expect(mockRoomEmit).not.toHaveBeenCalled();
+    expect(mockGlobalEmit).not.toHaveBeenCalled();
+  });
+
+  it("registro sem id não emite nada", () => {
+    const record = { ...whatsappModel, id: undefined };
+    expect(emitWhatsappSession(record as never)).toBe(false);
+    expect(mockTo).not.toHaveBeenCalled();
+    expect(mockRoomEmit).not.toHaveBeenCalled();
+    expect(mockGlobalEmit).not.toHaveBeenCalled();
+  });
+});

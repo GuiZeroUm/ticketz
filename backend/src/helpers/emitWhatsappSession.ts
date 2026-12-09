@@ -1,4 +1,4 @@
-import { getIO } from "../libs/socket";
+import { emitToCompany } from "./emitToCompany";
 
 // Campos lidos pelos listeners de company-X-whatsappSession no frontend
 // (useWhatsApps, QrcodeModal e PasskeyModal).
@@ -22,13 +22,18 @@ export const serializeWhatsappSession = (whatsapp: WhatsappSessionSource) => ({
 // companyId explicito e usado quando o chamador ja conhece a empresa
 // (servicos da Meta recebem companyId validado na requisicao).
 export const emitWhatsappSession = (
-  whatsapp: WhatsappSessionSource,
-  companyId: number = whatsapp?.companyId
-): void => {
-  getIO()
-    .to(`company-${companyId}-admin`)
-    .emit(`company-${companyId}-whatsappSession`, {
-      action: "update",
-      session: whatsapp ? serializeWhatsappSession(whatsapp) : undefined
-    });
+  whatsapp: WhatsappSessionSource | null | undefined,
+  companyId: unknown = whatsapp?.companyId
+): boolean => {
+  // Sem registro, registro sem id ou companyId que não é inteiro positivo: nada é emitido.
+  if (!whatsapp || whatsapp.id === undefined || whatsapp.id === null) {
+    return false;
+  }
+
+  return emitToCompany(
+    companyId,
+    id => `company-${id}-whatsappSession`,
+    { action: "update", session: serializeWhatsappSession(whatsapp) },
+    "admin"
+  );
 };
