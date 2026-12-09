@@ -4,7 +4,9 @@
 
 /* Logo do design: ícone sobre o laranja de sinal (fixo, não segue a marca). */
 .re .ew-re-logo {
-  background: var(--signal) url(/branding/re-logo.png) center / cover no-repeat;
+  /* imagem (public/branding/re-logo.png) vem inline em ReSidebar.js:
+     url absoluta em CSS nao resolve no build do CRA 5. */
+  background: var(--signal) center / cover no-repeat;
 }
 
 /* Cartão do usuário é <button> (abre o menu do perfil). */

@@ -54,7 +54,15 @@ import {
 } from "./inicioDados";
 import "./inicio.css";
 
-const t = (chave, opcoes) => i18n.t(`rebrand.inicio.${chave}`, opcoes);
+// Zero usa a forma plural ("0 conversas", como o design escreve "N conversas"):
+// no i18next 19 a regra de pt/fr trata 0 como singular. Nas demais línguas
+// 0 já é plural, então o resultado não muda.
+const t = (chave, opcoes) => {
+  const k = `rebrand.inicio.${chave}`;
+  if (opcoes && opcoes.count === 0 && i18n.exists(`${k}_plural`))
+    return i18n.t(`${k}_plural`, opcoes);
+  return i18n.t(k, opcoes);
+};
 
 // "12 minutos" / "2 horas" / "3 dias" para a frase-resumo.
 const tempoLongo = minutos => {
@@ -676,7 +684,7 @@ const Inicio = () => {
                           <span className="r-sp">{w.name}</span>
                           <button
                             type="button"
-                            className="r-badge warn"
+                            className="r-badge warn re-inicio-badge-btn"
                             onClick={() => reconectar(w)}
                           >
                             {t("canais.reconectar")}

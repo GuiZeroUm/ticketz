@@ -300,7 +300,12 @@ export default function ReSidebar({
             title={nomeApp}
             onClick={aoNavegar}
           >
-            <span className="r-logo ew-re-logo" />
+            <span
+              className="r-logo ew-re-logo"
+              style={{
+                backgroundImage: `url(${process.env.PUBLIC_URL}/branding/re-logo.png)`
+              }}
+            />
             <span className="r-lbl r-sp r-trunc">{nomeApp}</span>
           </Link>
           <BotaoRail rail={rail} aoAlternarRail={aoAlternarRail} />

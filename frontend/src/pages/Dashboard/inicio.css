@@ -27,3 +27,10 @@
 .re .re-inicio-vazio {
   padding: 12px 0;
 }
+/* "Reconectar" é <a class="r-badge warn"> no design; aqui é <button>
+   (ação), sem a borda/fonte padrão do navegador. */
+.re .re-inicio-badge-btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
