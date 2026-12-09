@@ -32,6 +32,9 @@ import { rebrandAtendimentosMessages } from "./rebrandAtendimentos";
 import { rebrandMainMessages } from "./rebrandMain";
 import { rebrandInicioMessages } from "./rebrandInicio";
 import { rebrandConfigMessages } from "./rebrandConfig";
+import { rebrandContatosMessages } from "./rebrandContatos";
+import { rebrandFilasMessages } from "./rebrandFilas";
+import { rebrandConexoesMessages } from "./rebrandConexoes";
 
 const mergeTranslations = (base, extra) => {
   const result = { ...base };
@@ -79,7 +82,10 @@ const messages = {
   rebrandAtendimentosMessages,
   rebrandMainMessages,
   rebrandInicioMessages,
-  rebrandConfigMessages
+  rebrandConfigMessages,
+  rebrandContatosMessages,
+  rebrandFilasMessages,
+  rebrandConexoesMessages
 ].forEach(overlay => {
   Object.entries(overlay).forEach(([language, extra]) => {
     messages[language].translations = mergeTranslations(
