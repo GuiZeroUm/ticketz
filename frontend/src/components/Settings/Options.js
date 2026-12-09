@@ -95,7 +95,9 @@ const useStyles = makeStyles(theme => ({
 }));
 
 export default function Options(props) {
-  const { settings, scheduleTypeChanged } = props;
+  const { settings, scheduleTypeChanged, ocultar = [] } = props;
+  // "ocultar": chaves ja exibidas por paginas/Regras.js (evita duplicar).
+  const mostrar = chave => !ocultar.includes(chave);
   const classes = useStyles();
   const [userRating, setUserRating] = useState("disabled");
   const [scheduleType, setScheduleType] = useState("disabled");
@@ -482,49 +484,53 @@ export default function Options(props) {
           </h2>
         </Grid>
 
-        <Grid xs={12} sm={6} md={4} item>
-          <FormControl className={classes.selectContainer}>
-            <InputLabel id="ratings-label">
-              {i18n.t("settings.validations.title")}
-            </InputLabel>
-            <Select
-              labelId="ratings-label"
-              value={userRating}
-              onChange={async e => {
-                handleChangeUserRating(e.target.value);
-              }}
-            >
-              <MenuItem value={"disabled"}>
-                {i18n.t("settings.validations.options.disabled")}
-              </MenuItem>
-              <MenuItem value={"enabled"}>
-                {i18n.t("settings.validations.options.enabled")}
-              </MenuItem>
-            </Select>
-          </FormControl>
-        </Grid>
+        {mostrar("userRating") && (
+          <Grid xs={12} sm={6} md={4} item>
+            <FormControl className={classes.selectContainer}>
+              <InputLabel id="ratings-label">
+                {i18n.t("settings.validations.title")}
+              </InputLabel>
+              <Select
+                labelId="ratings-label"
+                value={userRating}
+                onChange={async e => {
+                  handleChangeUserRating(e.target.value);
+                }}
+              >
+                <MenuItem value={"disabled"}>
+                  {i18n.t("settings.validations.options.disabled")}
+                </MenuItem>
+                <MenuItem value={"enabled"}>
+                  {i18n.t("settings.validations.options.enabled")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+        )}
 
-        <Grid xs={12} sm={6} md={4} item>
-          <FormControl className={classes.selectContainer}>
-            <InputLabel id="call-type-label">
-              {i18n.t("settings.VoiceAndVideoCalls.title")}
-            </InputLabel>
-            <Select
-              labelId="call-type-label"
-              value={callType}
-              onChange={async e => {
-                handleCallType(e.target.value);
-              }}
-            >
-              <MenuItem value={"disabled"}>
-                {i18n.t("settings.VoiceAndVideoCalls.options.disabled")}
-              </MenuItem>
-              <MenuItem value={"enabled"}>
-                {i18n.t("settings.VoiceAndVideoCalls.options.enabled")}
-              </MenuItem>
-            </Select>
-          </FormControl>
-        </Grid>
+        {mostrar("call") && (
+          <Grid xs={12} sm={6} md={4} item>
+            <FormControl className={classes.selectContainer}>
+              <InputLabel id="call-type-label">
+                {i18n.t("settings.VoiceAndVideoCalls.title")}
+              </InputLabel>
+              <Select
+                labelId="call-type-label"
+                value={callType}
+                onChange={async e => {
+                  handleCallType(e.target.value);
+                }}
+              >
+                <MenuItem value={"disabled"}>
+                  {i18n.t("settings.VoiceAndVideoCalls.options.disabled")}
+                </MenuItem>
+                <MenuItem value={"enabled"}>
+                  {i18n.t("settings.VoiceAndVideoCalls.options.enabled")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+        )}
 
         <Grid xs={12} sm={6} md={4} item>
           <FormControl className={classes.selectContainer}>
@@ -619,53 +625,59 @@ export default function Options(props) {
           </FormControl>
         </Grid>
 
-        <Grid xs={12} sm={12} md={6} item>
-          <FormControl className={classes.selectContainer}>
-            <TextField
-              id="ticket-accepted-message-field"
-              label={i18n.t("settings.ticketAcceptedMessage.title")}
-              placeholder={i18n.t("settings.ticketAcceptedMessage.placeholder")}
-              variant="standard"
-              multiline
-              rows={4}
-              value={ticketAcceptedMessage}
-              onChange={e => {
-                setTicketAcceptedMessage(e.target.value);
-              }}
-              onBlur={e => {
-                handleSetting("ticketAcceptedMessage", ticketAcceptedMessage);
-              }}
-            />
-            <span>
-              {i18n.t("settings.mustacheVariables.title")}{" "}
-              {"{{firstname}} {{name}} {{user}} {{queue}}"}
-            </span>
-          </FormControl>
-        </Grid>
+        {mostrar("ticketAcceptedMessage") && (
+          <Grid xs={12} sm={12} md={6} item>
+            <FormControl className={classes.selectContainer}>
+              <TextField
+                id="ticket-accepted-message-field"
+                label={i18n.t("settings.ticketAcceptedMessage.title")}
+                placeholder={i18n.t(
+                  "settings.ticketAcceptedMessage.placeholder"
+                )}
+                variant="standard"
+                multiline
+                rows={4}
+                value={ticketAcceptedMessage}
+                onChange={e => {
+                  setTicketAcceptedMessage(e.target.value);
+                }}
+                onBlur={e => {
+                  handleSetting("ticketAcceptedMessage", ticketAcceptedMessage);
+                }}
+              />
+              <span>
+                {i18n.t("settings.mustacheVariables.title")}{" "}
+                {"{{firstname}} {{name}} {{user}} {{queue}}"}
+              </span>
+            </FormControl>
+          </Grid>
+        )}
 
-        <Grid xs={12} sm={12} md={6} item>
-          <FormControl className={classes.selectContainer}>
-            <TextField
-              id="transfer-message-field"
-              label={i18n.t("settings.transferMessage.title")}
-              placeholder={i18n.t("settings.transferMessage.placeholder")}
-              variant="standard"
-              multiline
-              rows={4}
-              value={transferMessage}
-              onChange={e => {
-                setTransferMessage(e.target.value);
-              }}
-              onBlur={e => {
-                handleSetting("transferMessage", transferMessage);
-              }}
-            />
-            <span>
-              {i18n.t("settings.mustacheVariables.title")}{" "}
-              {"{{firstname}} {{name}} {{user}} {{queue}}"}
-            </span>
-          </FormControl>
-        </Grid>
+        {mostrar("transferMessage") && (
+          <Grid xs={12} sm={12} md={6} item>
+            <FormControl className={classes.selectContainer}>
+              <TextField
+                id="transfer-message-field"
+                label={i18n.t("settings.transferMessage.title")}
+                placeholder={i18n.t("settings.transferMessage.placeholder")}
+                variant="standard"
+                multiline
+                rows={4}
+                value={transferMessage}
+                onChange={e => {
+                  setTransferMessage(e.target.value);
+                }}
+                onBlur={e => {
+                  handleSetting("transferMessage", transferMessage);
+                }}
+              />
+              <span>
+                {i18n.t("settings.mustacheVariables.title")}{" "}
+                {"{{firstname}} {{name}} {{user}} {{queue}}"}
+              </span>
+            </FormControl>
+          </Grid>
+        )}
 
         <Grid item xs={12}>
           <h2 className={`${classes.groupTitle} sd-options-heading`}>
@@ -911,27 +923,29 @@ export default function Options(props) {
             {i18n.t("settings.group.groups")}
           </h2>
         </Grid>
-        <Grid xs={12} sm={6} md={4} item>
-          <FormControl className={classes.selectContainer}>
-            <InputLabel id="group-type-label">
-              {i18n.t("settings.IgnoreGroupMessages.title")}
-            </InputLabel>
-            <Select
-              labelId="group-type-label"
-              value={CheckMsgIsGroup}
-              onChange={async e => {
-                handleGroupType(e.target.value);
-              }}
-            >
-              <MenuItem value={"disabled"}>
-                {i18n.t("settings.IgnoreGroupMessages.options.disabled")}
-              </MenuItem>
-              <MenuItem value={"enabled"}>
-                {i18n.t("settings.IgnoreGroupMessages.options.enabled")}
-              </MenuItem>
-            </Select>
-          </FormControl>
-        </Grid>
+        {mostrar("CheckMsgIsGroup") && (
+          <Grid xs={12} sm={6} md={4} item>
+            <FormControl className={classes.selectContainer}>
+              <InputLabel id="group-type-label">
+                {i18n.t("settings.IgnoreGroupMessages.title")}
+              </InputLabel>
+              <Select
+                labelId="group-type-label"
+                value={CheckMsgIsGroup}
+                onChange={async e => {
+                  handleGroupType(e.target.value);
+                }}
+              >
+                <MenuItem value={"disabled"}>
+                  {i18n.t("settings.IgnoreGroupMessages.options.disabled")}
+                </MenuItem>
+                <MenuItem value={"enabled"}>
+                  {i18n.t("settings.IgnoreGroupMessages.options.enabled")}
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+        )}
 
         <Grid xs={12} sm={6} md={4} item>
           <FormControl className={classes.selectContainer}>

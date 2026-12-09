@@ -1,0 +1,65 @@
+/* Regras de atendimento (ReConfiguracoes): só ajustes próprios. As classes
+   do design (.r-*) vêm de theme/re.css e não são redefinidas aqui. */
+.re .re-regras-off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.re .re-regras-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.re .re-regras-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: 340px;
+  max-width: 100%;
+}
+.re .re-regras-msg .r-ta {
+  height: auto;
+  padding: 10px 12px;
+  resize: vertical;
+}
+.re .re-regras-msg .r-hint {
+  align-self: flex-start;
+}
+.re .re-regras-adv {
+  margin-top: 28px;
+  border-top: 1px solid var(--line-2);
+  padding-top: 8px;
+}
+.re .re-regras-adv > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 14px 0;
+}
+.re .re-regras-adv > summary::-webkit-details-marker {
+  display: none;
+}
+.re .re-regras-adv > summary .r-h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.re .re-regras-adv > summary p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.re .re-regras-adv[open] > summary svg {
+  transform: rotate(90deg);
+}
+.re .re-regras-adv > summary svg {
+  transition: transform 0.2s var(--ease);
+}
+.re .re-regras-adv-body {
+  padding: 8px 0 24px;
+}
+@media (max-width: 640px) {
+  .re .re-regras-msg {
+    width: 100%;
+  }
+}
