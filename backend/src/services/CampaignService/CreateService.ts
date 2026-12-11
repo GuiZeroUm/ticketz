@@ -4,6 +4,7 @@ import Campaign from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
+import assertCampaignContactList from "./assertCampaignContactList";
 
 interface Data {
   name: string;
@@ -41,6 +42,7 @@ const CreateService = async (data: Data): Promise<Campaign> => {
   }
 
   await assertCampaignConnection(data);
+  await assertCampaignContactList(data);
 
   if (data.scheduledAt != null) {
     data.status = "PROGRAMADA";
