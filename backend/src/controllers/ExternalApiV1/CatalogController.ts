@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import AppError from "../../errors/AppError";
-import { getIO } from "../../libs/socket";
+import { emitToCompany } from "../../helpers/emitToCompany";
+import { emitCompanyQuickMessage } from "../../helpers/companyQuickMessageEvent";
 import QuickMessage from "../../models/QuickMessage";
 import CreateTagService from "../../services/TagServices/CreateService";
 import DeleteTagService from "../../services/TagServices/DeleteService";
@@ -12,6 +13,18 @@ import DeleteQuickMessageService from "../../services/QuickMessageService/Delete
 import ListQuickMessageService from "../../services/QuickMessageService/ListService";
 import UpdateQuickMessageService from "../../services/QuickMessageService/UpdateService";
 import { actorOf, parseId } from "./helpers";
+
+// Nenhuma tela escuta company-X-tag hoje; envia só os campos exibidos de uma
+// etiqueta, para a sala da empresa.
+const companyTagEvent = (tag: {
+  id: number;
+  name: string;
+  color: string;
+  kanban: number;
+}) => ({ id: tag.id, name: tag.name, color: tag.color, kanban: tag.kanban });
+
+const emitCompanyTag = (companyId: number, payload: Record<string, unknown>) =>
+  emitToCompany(companyId, id => `company-${id}-tag`, payload);
 
 const queryString = (value: unknown, fallback = ""): string =>
   typeof value === "string" ? value : fallback;
@@ -51,7 +64,10 @@ export const storeTag = async (
     kanban: Number(kanban) || 0,
     companyId: actor.companyId
   });
-  getIO().emit(`company-${actor.companyId}-tag`, { action: "create", tag });
+  emitCompanyTag(actor.companyId, {
+    action: "create",
+    tag: companyTagEvent(tag)
+  });
   return res.status(201).json(tag);
 };
 
@@ -71,7 +87,10 @@ export const updateTag = async (
     id,
     companyId: actor.companyId
   });
-  getIO().emit(`company-${actor.companyId}-tag`, { action: "update", tag });
+  emitCompanyTag(actor.companyId, {
+    action: "update",
+    tag: companyTagEvent(tag)
+  });
   return res.json(tag);
 };
 
@@ -82,7 +101,7 @@ export const removeTag = async (
   const actor = actorOf(req);
   const id = parseId(req.params.id, "ERR_NO_TAG_FOUND");
   await DeleteTagService(id, actor.companyId);
-  getIO().emit(`company-${actor.companyId}-tag`, {
+  emitCompanyTag(actor.companyId, {
     action: "delete",
     tagId: id
   });
@@ -131,10 +150,7 @@ export const storeQuickMessage = async (
     companyId: actor.companyId,
     userId: actor.userId
   });
-  getIO().emit(`company-${actor.companyId}-quickmessage`, {
-    action: "create",
-    record
-  });
+  emitCompanyQuickMessage(actor.companyId, "create", record.id);
   return res.status(201).json(record);
 };
 
@@ -152,10 +168,7 @@ export const updateQuickMessage = async (
     companyId: actor.companyId,
     userId: actor.userId
   });
-  getIO().emit(`company-${actor.companyId}-quickmessage`, {
-    action: "update",
-    record
-  });
+  emitCompanyQuickMessage(actor.companyId, "update", record.id);
   return res.json(record);
 };
 
@@ -166,9 +179,6 @@ export const removeQuickMessage = async (
   const actor = actorOf(req);
   const current = await loadQuickMessage(req);
   await DeleteQuickMessageService(String(current.id), actor.companyId);
-  getIO().emit(`company-${actor.companyId}-quickmessage`, {
-    action: "delete",
-    id: current.id
-  });
+  emitCompanyQuickMessage(actor.companyId, "delete", current.id);
   return res.json({ deleted: true, id: current.id });
 };

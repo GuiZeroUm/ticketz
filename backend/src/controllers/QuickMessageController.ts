@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import { Request, Response } from "express";
-import { getIO } from "../libs/socket";
+import { emitCompanyQuickMessage } from "../helpers/companyQuickMessageEvent";
 
 import ListService from "../services/QuickMessageService/ListService";
 import CreateService from "../services/QuickMessageService/CreateService";
@@ -60,11 +60,7 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     userId: Number.parseInt(req.user.id, 10)
   });
 
-  const io = getIO();
-  io.emit(`company-${companyId}-quickmessage`, {
-    action: "create",
-    record
-  });
+  emitCompanyQuickMessage(companyId, "create", record.id);
 
   return res.status(200).json(record);
 };
@@ -108,11 +104,7 @@ export const update = async (
     id: Number.parseInt(id, 10)
   });
 
-  const io = getIO();
-  io.emit(`company-${companyId}-quickmessage`, {
-    action: "update",
-    record
-  });
+  emitCompanyQuickMessage(companyId, "update", record.id);
 
   return res.status(200).json(record);
 };
@@ -126,11 +118,7 @@ export const remove = async (
 
   await DeleteService(id, companyId);
 
-  const io = getIO();
-  io.emit(`company-${companyId}-quickmessage`, {
-    action: "delete",
-    id
-  });
+  emitCompanyQuickMessage(companyId, "delete", id);
 
   return res.status(200).json({ message: "Contact deleted" });
 };

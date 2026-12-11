@@ -1,6 +1,7 @@
 import * as Yup from "yup";
 import { Request, Response } from "express";
 import { getIO } from "../libs/socket";
+import { emitToCompany } from "../helpers/emitToCompany";
 import { head } from "lodash";
 import fs from "fs";
 import path from "path";
@@ -49,23 +50,22 @@ type FindParams = {
 };
 
 /**
- * Announcements are now company scoped, so the notification must not carry the
+ * Announcements are company scoped, so the notification must not carry the
  * record to every tenant. Clients receive only the signal and refetch, which
  * also keeps the per-user audience resolution on the server where it belongs.
+ * Only super users can mark an announcement as global (isGlobal); those go to
+ * every connected client, still with the minimal payload. Without a valid
+ * companyId a company announcement emits nothing.
  */
 const notify = (record: Announcement, action: string): void => {
-  const io = getIO();
   const payload = { action, id: String(record.id) };
 
   if (record.isGlobal) {
-    io.emit("company-announcement", payload);
+    getIO().emit("company-announcement", payload);
     return;
   }
 
-  io.to(`company-${record.companyId}-mainchannel`).emit(
-    "company-announcement",
-    payload
-  );
+  emitToCompany(record.companyId, () => "company-announcement", payload);
 };
 
 /**

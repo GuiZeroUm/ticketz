@@ -93,6 +93,14 @@ describe("ConnectMetaWhatsAppManualService", () => {
       apiMode: "official",
       update
     });
+    // ShowWhatsAppService relê o registro antes de notificar a tela.
+    (Whatsapp.findByPk as jest.Mock).mockResolvedValue({
+      id: 9,
+      companyId: 1,
+      status: "CONNECTED",
+      qrcode: "",
+      retries: 0
+    });
 
     await ConnectMetaWhatsAppManualService({
       whatsappId: 9,

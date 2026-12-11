@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Op } from "sequelize";
 import AppError from "../../errors/AppError";
-import { getIO } from "../../libs/socket";
+import { emitCompanyQueue } from "../../helpers/companyQueueEvent";
 import Queue from "../../models/Queue";
 import QueueOption from "../../models/QueueOption";
 import Whatsapp from "../../models/Whatsapp";
@@ -35,9 +35,6 @@ const OPTION_FIELDS = [
   "exitChatbot",
   "isActive"
 ] as const;
-
-const emitQueue = (companyId: number, payload: Record<string, unknown>) =>
-  getIO().emit(`company-${companyId}-queue`, payload);
 
 const loadQueue = async (req: Request): Promise<Queue> => {
   const actor = actorOf(req);
@@ -118,7 +115,7 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     whatsappIds,
     companyId: actor.companyId
   });
-  emitQueue(actor.companyId, { action: "update", queue });
+  emitCompanyQueue(actor.companyId, { action: "update", queue });
   return res.status(201).json(queue);
 };
 
@@ -135,7 +132,7 @@ export const update = async (
     );
   }
   const queue = await UpdateQueueService(current.id, data, current.companyId);
-  emitQueue(current.companyId, { action: "update", queue });
+  emitCompanyQueue(current.companyId, { action: "update", queue });
   return res.json(queue);
 };
 
@@ -145,7 +142,7 @@ export const remove = async (
 ): Promise<Response> => {
   const queue = await loadQueue(req);
   await DeleteQueueService(queue.id, queue.companyId);
-  emitQueue(queue.companyId, { action: "delete", queueId: queue.id });
+  emitCompanyQueue(queue.companyId, { action: "delete", queueId: queue.id });
   return res.json({ deleted: true, id: queue.id });
 };
 
