@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import AppError from "../../errors/AppError";
-import Campaign from "../../models/Campaign";
+import Campaign, { TemplateParam } from "../../models/Campaign";
 import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
@@ -24,6 +24,10 @@ interface Data {
   confirmationMessage3?: string;
   confirmationMessage4?: string;
   confirmationMessage5?: string;
+  templateName?: string;
+  templateLanguage?: string;
+  templateParams?: TemplateParam[];
+  templateHeaderType?: string;
 }
 
 const CreateService = async (data: Data): Promise<Campaign> => {
@@ -41,12 +45,18 @@ const CreateService = async (data: Data): Promise<Campaign> => {
     throw new AppError(err.message);
   }
 
-  await assertCampaignConnection(data);
+  const official = await assertCampaignConnection(data);
   await assertCampaignContactList(data);
+
+  // Cabecalho vem do template aprovado, nunca do corpo da requisicao.
+  data.templateHeaderType = official?.headerType ?? null;
 
   if (data.scheduledAt != null) {
     data.status = "PROGRAMADA";
   }
+
+  // O motivo de parada e gravado so pelo sistema.
+  delete (data as { haltReason?: string }).haltReason;
 
   const record = await Campaign.create(data);
 

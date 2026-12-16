@@ -1,6 +1,7 @@
 import {
   Table,
   Column,
+  DataType,
   CreatedAt,
   UpdatedAt,
   Model,
@@ -14,6 +15,13 @@ import CampaignShipping from "./CampaignShipping";
 import Company from "./Company";
 import ContactList from "./ContactList";
 import Whatsapp from "./Whatsapp";
+
+// Uma entrada por variavel {{n}} do corpo, na ordem: valor fixo ou campo do
+// contato da lista.
+export interface TemplateParam {
+  source: "fixed" | "name" | "number" | "email";
+  value?: string;
+}
 
 @Table({ tableName: "Campaigns" })
 class Campaign extends Model<Campaign> {
@@ -63,6 +71,26 @@ class Campaign extends Model<Campaign> {
 
   @Column
   mediaPath: string;
+
+  // Cloud API oficial: a campanha envia um template aprovado (nome + idioma),
+  // com as variaveis mapeadas em templateParams e o tipo de cabecalho de midia
+  // (o arquivo e o mediaPath). Nulos nas campanhas Baileys.
+  @Column
+  templateName: string;
+
+  @Column
+  templateLanguage: string;
+
+  @Column(DataType.JSONB)
+  templateParams: TemplateParam[];
+
+  @Column
+  templateHeaderType: string;
+
+  // Motivo da parada automatica (qualidade RED, template pausado, taxa de
+  // falha...). Nulo enquanto a campanha nao foi interrompida pelo sistema.
+  @Column
+  haltReason: string;
 
   @Column
   mediaName: string;

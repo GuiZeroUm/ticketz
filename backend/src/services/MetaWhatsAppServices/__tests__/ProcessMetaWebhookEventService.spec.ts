@@ -2,6 +2,12 @@ import Whatsapp from "../../../models/Whatsapp";
 import Message from "../../../models/Message";
 import { getIO } from "../../../libs/socket";
 import ProcessMetaWebhookEventService from "../ProcessMetaWebhookEventService";
+import ApplyMetaShippingStatus from "../../CampaignService/ApplyMetaShippingStatus";
+
+jest.mock("../../CampaignService/ApplyMetaShippingStatus", () => ({
+  __esModule: true,
+  default: jest.fn().mockResolvedValue(false)
+}));
 
 jest.mock("../../../models/Whatsapp");
 jest.mock("../../../models/Message");
@@ -70,6 +76,19 @@ describe("ProcessMetaWebhookEventService ack mapping", () => {
       expect(update).toHaveBeenCalledWith({ ack: expectedAck });
     }
   );
+
+  it("entrega o recibo de campanha com a empresa da conexao e nao toca em Messages", async () => {
+    (ApplyMetaShippingStatus as jest.Mock).mockResolvedValueOnce(true);
+
+    await ProcessMetaWebhookEventService(buildStatusPayload("delivered"));
+
+    expect(ApplyMetaShippingStatus).toHaveBeenCalledWith(
+      9,
+      expect.objectContaining({ id: "wamid.123", status: "delivered" })
+    );
+    expect(Message.findOne).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
 
   it("notifies the frontend over the ticket's socket room so the check mark updates live", async () => {
     await ProcessMetaWebhookEventService(buildStatusPayload("delivered"));

@@ -9,7 +9,7 @@ export async function RestartService(id: number, companyId: number) {
     throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
   }
 
-  await campaign.update({ status: "EM_ANDAMENTO" });
+  await campaign.update({ status: "EM_ANDAMENTO", haltReason: null });
 
   await campaignQueue.add("ProcessCampaign", {
     id: campaign.id,

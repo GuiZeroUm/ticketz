@@ -26,7 +26,10 @@ export async function CancelService(id: number, companyId: number) {
   // eslint-disable-next-line no-restricted-syntax
   for (const record of recordsToCancel) {
     const job = await campaignQueue.getJob(+record.jobId);
-    promises.push(job.remove());
+    // O job pode ja ter terminado ou estar em execucao (o proprio despacho que
+    // para a campanha por qualidade/erro): remover um job travado lanca, e
+    // isso nao pode impedir o cancelamento dos demais.
+    if (job) promises.push(job.remove().catch(() => undefined));
   }
 
   await Promise.all(promises);
