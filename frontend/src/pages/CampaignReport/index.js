@@ -21,6 +21,7 @@ import CheckCircleIcon from "@material-ui/icons/CheckCircle";
 import WhatsAppIcon from "@material-ui/icons/WhatsApp";
 import ListAltIcon from "@material-ui/icons/ListAlt";
 import { useDate } from "../../hooks/useDate";
+import CampaignRecipients from "./CampaignRecipients";
 
 import { SocketContext } from "../../context/Socket/SocketContext";
 
@@ -222,6 +223,13 @@ const CampaignReport = () => {
             />
           </Grid>
         </Grid>
+        {campaign.templateName && (
+          <CampaignRecipients
+            campaignId={campaignId}
+            campaignStatus={campaign.status}
+            refreshKey={delivered}
+          />
+        )}
       </Paper>
     </MainContainer>
   );

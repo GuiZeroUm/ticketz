@@ -9,6 +9,13 @@ interface Request {
   name: string;
   parameters: string[];
   document?: { id: string; filename: string };
+  // Cabecalho de midia de um template aprovado com HEADER IMAGE/VIDEO/DOCUMENT
+  // (campanhas). `document` acima continua valendo para a cobranca.
+  header?: {
+    type: "image" | "video" | "document";
+    id: string;
+    filename?: string;
+  };
   // A cobranca so cria template em pt_BR, mas a WABA pode ter templates em
   // outros idiomas e a Meta casa nome + idioma.
   language?: string;
@@ -23,6 +30,7 @@ const SendMetaTemplateMessageService = async ({
   name,
   parameters,
   document,
+  header,
   language
 }: Request): Promise<string> => {
   if (!whatsapp.metaPhoneNumberId || !whatsapp.metaAccessToken) {
@@ -35,6 +43,19 @@ const SendMetaTemplateMessageService = async ({
     components.push({
       type: "header",
       parameters: [{ type: "document", document }]
+    });
+  } else if (header) {
+    components.push({
+      type: "header",
+      parameters: [
+        {
+          type: header.type,
+          [header.type]:
+            header.type === "document" && header.filename
+              ? { id: header.id, filename: header.filename }
+              : { id: header.id }
+        }
+      ]
     });
   }
 

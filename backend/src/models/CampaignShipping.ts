@@ -54,6 +54,26 @@ class CampaignShipping extends Model<CampaignShipping> {
   @Column
   deliveredAt: Date;
 
+  // Cloud API oficial: wamid devolvido pela Meta e estado de entrega
+  // (PREPARING, SENDING, SENT, DELIVERED, READ, FAILED, UNCERTAIN, SKIPPED).
+  @Column
+  messageId: string;
+
+  @Column
+  status: string;
+
+  @Column
+  failureCode: number;
+
+  @Column
+  failureReason: string;
+
+  @Column
+  sentAt: Date;
+
+  @Column
+  readAt: Date;
+
   @CreatedAt
   createdAt: Date;
 

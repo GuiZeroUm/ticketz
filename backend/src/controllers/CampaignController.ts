@@ -11,6 +11,11 @@ import ShowService from "../services/CampaignService/ShowService";
 import UpdateService from "../services/CampaignService/UpdateService";
 import DeleteService from "../services/CampaignService/DeleteService";
 import FindService from "../services/CampaignService/FindService";
+import ListShippingService from "../services/CampaignService/ListShippingService";
+import ListCampaignTemplatesService from "../services/MetaWhatsAppServices/ListCampaignTemplatesService";
+import GetMetaPhoneNumberHealthService from "../services/MetaWhatsAppServices/GetMetaPhoneNumberHealthService";
+import sentInLast24h from "../services/CampaignService/sentInLast24h";
+import Whatsapp from "../models/Whatsapp";
 
 import Campaign from "../models/Campaign";
 
@@ -232,4 +237,69 @@ export const deleteMedia = async (
   } catch (err: any) {
     throw new AppError(err.message);
   }
+};
+
+const findOfficialConnection = async (
+  whatsappId: unknown,
+  companyId: number
+): Promise<Whatsapp> => {
+  const connection = await Whatsapp.findOne({
+    where: { id: Number(whatsappId) || 0, companyId }
+  });
+
+  if (!connection || connection.apiMode !== "official") {
+    throw new AppError("ERR_WAPP_NOT_FOUND", 404);
+  }
+
+  return connection;
+};
+
+// Templates aprovados da conexao oficial (com cabecalho de midia e botoes).
+export const templates = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const connection = await findOfficialConnection(
+    req.query.whatsappId,
+    req.user.companyId
+  );
+
+  return res.json(await ListCampaignTemplatesService(connection));
+};
+
+// Saude do numero oficial: qualidade, teto de 24 h e quanto ja foi usado.
+export const health = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const connection = await findOfficialConnection(
+    req.query.whatsappId,
+    req.user.companyId
+  );
+
+  const [phone, usedLast24h] = await Promise.all([
+    GetMetaPhoneNumberHealthService(connection),
+    sentInLast24h(connection.id)
+  ]);
+
+  return res.json({ ...phone, usedLast24h });
+};
+
+export const shipping = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { status, pageNumber } = req.query as {
+    status?: string;
+    pageNumber?: string;
+  };
+
+  return res.json(
+    await ListShippingService({
+      campaignId: req.params.id,
+      companyId: req.user.companyId,
+      status,
+      pageNumber
+    })
+  );
 };

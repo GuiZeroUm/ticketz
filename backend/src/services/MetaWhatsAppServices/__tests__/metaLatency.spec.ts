@@ -8,6 +8,11 @@ import ProcessMetaWebhookEventService from "../ProcessMetaWebhookEventService";
 import { getMetaGraphApiClient } from "../MetaGraphApiClient";
 import { sanitizePath } from "../metaLatency";
 
+jest.mock("../../CampaignService/ApplyMetaShippingStatus", () => ({
+  __esModule: true,
+  default: jest.fn().mockResolvedValue(false)
+}));
+
 jest.mock("axios", () => ({ create: jest.fn() }));
 jest.mock("../../../utils/logger", () => ({
   logger: {

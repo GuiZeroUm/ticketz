@@ -9,6 +9,9 @@ import { mediaLabel } from "./mediaLabel";
 import HandleMetaInboundFlowService, {
   captureMetaRating
 } from "./HandleMetaInboundFlowService";
+import HandleCampaignOptOut, {
+  isCampaignOptOut
+} from "../CampaignService/HandleCampaignOptOut";
 import FindOrCreateMetaContactService from "./FindOrCreateMetaContactService";
 import Message from "../../models/Message";
 import Ticket from "../../models/Ticket";
@@ -263,6 +266,13 @@ const HandleMetaInboundMessageService = async (
       { whatsappId: whatsapp.id },
       "Meta inbound message without type"
     );
+    return;
+  }
+
+  // Descadastro de campanha ("Nao quero receber"/SAIR): grava e confirma, sem
+  // abrir ticket nem acionar o fluxo de atendimento.
+  if (isCampaignOptOut(message)) {
+    await HandleCampaignOptOut(whatsapp, message.from);
     return;
   }
 

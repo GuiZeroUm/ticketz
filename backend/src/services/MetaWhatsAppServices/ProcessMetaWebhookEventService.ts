@@ -1,3 +1,4 @@
+import ApplyMetaShippingStatus from "../CampaignService/ApplyMetaShippingStatus";
 import { runtimeOwnsCompany } from "../../helpers/tenantRuntime";
 import Whatsapp from "../../models/Whatsapp";
 import Message from "../../models/Message";
@@ -103,6 +104,20 @@ const ProcessMetaWebhookEventService = async (payload: any): Promise<void> => {
               }))
             },
             "Meta reported a delivery failure"
+          );
+        }
+
+        // Mensagens de campanha nao tem linha em Messages: o recibo atualiza o
+        // destinatario da campanha (escopado pela empresa da conexao).
+        try {
+          if (await ApplyMetaShippingStatus(whatsapp.companyId, status)) {
+            continue;
+          }
+        } catch (err) {
+          statusesOk = false;
+          logger.error(
+            { err, wamid: status.id },
+            "Failed to update campaign shipping status"
           );
         }
 

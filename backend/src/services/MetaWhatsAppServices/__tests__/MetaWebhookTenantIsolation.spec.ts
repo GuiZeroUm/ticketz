@@ -3,6 +3,11 @@ import Message from "../../../models/Message";
 import HandleMetaInboundMessageService from "../HandleMetaInboundMessageService";
 import ProcessMetaWebhookEventService from "../ProcessMetaWebhookEventService";
 
+jest.mock("../../CampaignService/ApplyMetaShippingStatus", () => ({
+  __esModule: true,
+  default: jest.fn().mockResolvedValue(false)
+}));
+
 jest.mock("../../../models/Whatsapp", () => ({
   __esModule: true,
   default: { findOne: jest.fn() }

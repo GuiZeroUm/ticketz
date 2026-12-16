@@ -1,6 +1,6 @@
 import Queue from "bull";
 import moment from "moment";
-import { QueryTypes } from "sequelize";
+import { Op, QueryTypes } from "sequelize";
 import { isEmpty, isNil, isArray } from "lodash";
 import path from "path";
 import { AnyMessageContent } from "libzapitu-rf";
@@ -14,6 +14,9 @@ import { getMessageFileOptions } from "../services/WbotServices/SendWhatsAppMedi
 import { getIO } from "../libs/socket";
 import ShowService from "../services/CampaignService/ShowService";
 import { CancelService } from "../services/CampaignService/CancelService";
+import dispatchOfficialCampaignMessage, {
+  TERMINAL_STATUSES
+} from "../services/CampaignService/OfficialCampaignDispatch";
 import sequelize from "../database";
 import { logger } from "../utils/logger";
 import { randomValue } from "../helpers/randomValue";
@@ -46,7 +49,38 @@ interface DispatchCampaignData {
   contactListItemId: number;
 }
 
+// Um worker que cai entre gravar SENDING e receber a resposta da Meta deixa o
+// destinatario preso em SENDING. Nao ha como saber se a mensagem saiu, entao
+// vira UNCERTAIN (nunca reenviado sozinho) e fica visivel no relatorio.
+async function recoverStuckOfficialShipments() {
+  const stuck: { id: number; companyId: number }[] = await sequelize.query(
+    `select s.id, c."companyId" from "CampaignShipping" s
+       join "Campaigns" c on c.id = s."campaignId"
+      where s.status = 'SENDING' and s."updatedAt" < now() - interval '10 minutes'`,
+    { type: QueryTypes.SELECT }
+  );
+
+  const ids = stuck
+    .filter(item => runtimeOwnsCompany(item.companyId))
+    .map(item => item.id);
+
+  if (!ids.length) return;
+
+  await CampaignShipping.update(
+    { status: "UNCERTAIN", failureReason: "INTERRUPTED_WHILE_SENDING" },
+    { where: { id: { [Op.in]: ids }, status: "SENDING" } }
+  );
+  logger.warn(
+    { count: ids.length },
+    "Official campaign sends marked UNCERTAIN"
+  );
+}
+
 async function handleVerifyCampaigns() {
+  await recoverStuckOfficialShipments().catch(err =>
+    logger.error({ message: err?.message }, "Error recovering stuck sends")
+  );
+
   /**
    * @todo
    * Implementar filtro de campanhas
@@ -245,7 +279,19 @@ function getProcessedMessage(msg: string, variables: any[], contact: any) {
 async function verifyAndFinalizeCampaign(campaign: Campaign) {
   const data = await ShowService(campaign.id, campaign.companyId);
 
-  if (data.valids === data.delivered) {
+  // Oficial: encerra quando todo destinatario tem desfecho (enviado, falhou,
+  // incerto ou pulado). So "entregues" deixaria a campanha EM_ANDAMENTO para
+  // sempre se um numero for invalido ou estiver descadastrado.
+  const finished = campaign.templateName
+    ? await CampaignShipping.count({
+        where: {
+          campaignId: campaign.id,
+          status: { [Op.in]: TERMINAL_STATUSES }
+        }
+      })
+    : data.delivered;
+
+  if (data.valids === finished) {
     await campaign.update({ status: "FINALIZADA", completedAt: moment() });
   }
 
@@ -270,8 +316,16 @@ async function prepareContact(
     : normalizePhone(contact.number).phone;
   campaignShipping.contactId = contact.id;
   campaignShipping.campaignId = campaign.id;
+  // Oficial: o registro nasce PREPARING. Em reprocessamento (restart) o estado
+  // de um registro ja existente nunca e sobrescrito, senao FAILED/UNCERTAIN
+  // voltariam a ser enviados.
+  const officialStatus = campaign.templateName ? "PREPARING" : undefined;
 
-  if (messages.length) {
+  if (campaign.templateName) {
+    // CampaignShipping.message e NOT NULL; no envio oficial nao ha texto
+    // livre, entao registra qual template foi enviado.
+    campaignShipping.message = `[template] ${campaign.templateName}`;
+  } else if (messages.length) {
     const radomIndex = randomValue(0, messages.length);
     const message = getProcessedMessage(
       messages[radomIndex],
@@ -298,8 +352,10 @@ async function prepareContact(
       campaignId: campaignShipping.campaignId,
       contactId: campaignShipping.contactId
     },
-    defaults: campaignShipping
+    defaults: { ...campaignShipping, status: officialStatus }
   });
+
+  if (campaign.templateName && record.status !== "PREPARING") return;
 
   if (
     !created &&
@@ -395,6 +451,55 @@ async function sendCampaignMessage(
   }
 }
 
+// Cloud API oficial: so template aprovado. O despacho em si (estados, teto,
+// descadastro, saude do numero) vive em OfficialCampaignDispatch; aqui so ha a
+// cola com a fila e a emissao do evento de tela.
+async function dispatchOfficialShipping(
+  job,
+  campaign: Campaign,
+  campaignShippingId: number
+) {
+  const shipping = await CampaignShipping.findByPk(campaignShippingId, {
+    include: [{ model: ContactListItem, as: "contact" }]
+  });
+
+  if (!shipping) {
+    logger.error({ campaignShippingId }, "Campaign shipping not found");
+    return;
+  }
+
+  const result = await dispatchOfficialCampaignMessage(
+    campaign,
+    shipping,
+    shipping.contact || null,
+    campaign.whatsapp,
+    {
+      requeue: async delayMs => {
+        await campaignQueue.add("DispatchCampaign", job.data, {
+          delay: delayMs
+        });
+      },
+      halt: async reason => {
+        logger.error(
+          { campaignId: campaign.id, reason },
+          "Official campaign halted"
+        );
+        await CancelService(campaign.id, campaign.companyId);
+        await campaign.update({ haltReason: reason });
+      }
+    }
+  );
+
+  logger.info(
+    { campaignId: campaign.id, campaignShippingId, result },
+    "Official campaign dispatch"
+  );
+
+  if (["SENT", "SKIPPED", "FAILED", "UNCERTAIN"].includes(result)) {
+    await verifyAndFinalizeCampaign(campaign);
+  }
+}
+
 async function handleDispatchCampaign(job) {
   try {
     const { data } = job;
@@ -409,14 +514,7 @@ async function handleDispatchCampaign(job) {
     }
 
     if (campaign.whatsapp?.apiMode === "official") {
-      // Antes so pulava o disparo: a campanha ficava EM_ANDAMENTO para sempre,
-      // com zero envios e sem nada na tela dizendo por que. Cancelar deixa o
-      // estado visivel e limpa os jobs pendentes.
-      logger.error(
-        { campaignId, campaignShippingId },
-        "Campaign cancelled: official Meta connections require approved templates"
-      );
-      await CancelService(campaign.id, campaign.companyId);
+      await dispatchOfficialShipping(job, campaign, campaignShippingId);
       return;
     }
 

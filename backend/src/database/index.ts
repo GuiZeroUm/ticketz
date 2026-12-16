@@ -32,6 +32,7 @@ import Campaign from "../models/Campaign";
 import CampaignSetting from "../models/CampaignSetting";
 import BaileysContact from "../models/BaileysContact";
 import CampaignShipping from "../models/CampaignShipping";
+import CampaignOptOut from "../models/CampaignOptOut";
 import Announcement from "../models/Announcement";
 import AnnouncementUser from "../models/AnnouncementUser";
 import AnnouncementQueue from "../models/AnnouncementQueue";
@@ -120,6 +121,7 @@ const models = [
   BaileysContact,
   BaileysKeys,
   CampaignShipping,
+  CampaignOptOut,
   Announcement,
   AnnouncementUser,
   AnnouncementQueue,

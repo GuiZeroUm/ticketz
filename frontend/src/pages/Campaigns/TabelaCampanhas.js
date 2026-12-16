@@ -80,10 +80,22 @@ export default function TabelaCampanhas({
       {
         accessorKey: "status",
         header: i18n.t("campaigns.table.status"),
-        cell: ({ getValue }) => (
-          <span className={`ew-badge campanha-status estado-${getValue()}`}>
+        cell: ({ getValue, row }) => (
+          <span
+            className={`ew-badge campanha-status estado-${getValue()}`}
+            title={
+              row.original.haltReason
+                ? i18n.t("campaigns.report.halted", {
+                    reason: i18n.t(
+                      `campaigns.report.haltReasons.${row.original.haltReason}`
+                    )
+                  })
+                : undefined
+            }
+          >
             <i />
             {i18n.t(`visual.${estados[getValue()] || "inativas"}`)}
+            {row.original.haltReason ? " ⚠" : ""}
           </span>
         )
       },

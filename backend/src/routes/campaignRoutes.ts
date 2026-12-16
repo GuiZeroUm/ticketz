@@ -13,6 +13,12 @@ routes.get("/campaigns/list", isAuth, CampaignController.findList);
 
 routes.get("/campaigns", isAuth, CampaignController.index);
 
+routes.get("/campaigns/templates", isAuth, CampaignController.templates);
+
+routes.get("/campaigns/health", isAuth, CampaignController.health);
+
+routes.get("/campaigns/:id/shipping", isAuth, CampaignController.shipping);
+
 routes.get("/campaigns/:id", isAuth, CampaignController.show);
 
 routes.post("/campaigns", isAuth, CampaignController.store);
