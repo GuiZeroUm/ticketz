@@ -18,6 +18,12 @@ jest.mock("../../models/Translation", () => ({
   __esModule: true,
   default: class MockTranslation {}
 }));
+// Especifico do runtime ACNORTE: o controller importa este servico, que abre a
+// conexao com o banco ao ser carregado. O teste de impersonacao nao o usa.
+jest.mock("../../services/AuthServices/SupplierPortalSsoService", () => ({
+  issueSupplierAccess: jest.fn(),
+  exchangeSupplierAccess: jest.fn()
+}));
 jest.mock("../../libs/socket", () => ({
   getIO: () => ({ to: () => ({ emit: jest.fn() }) })
 }));
