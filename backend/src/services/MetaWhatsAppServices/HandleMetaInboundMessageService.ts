@@ -12,6 +12,9 @@ import HandleMetaInboundFlowService, {
 import HandleCampaignOptOut, {
   isCampaignOptOut
 } from "../CampaignService/HandleCampaignOptOut";
+import RouteCampaignAccessRequest, {
+  isCampaignAccessRequest
+} from "../CampaignService/RouteCampaignAccessRequest";
 import FindOrCreateMetaContactService from "./FindOrCreateMetaContactService";
 import Message from "../../models/Message";
 import Ticket from "../../models/Ticket";
@@ -298,6 +301,10 @@ const HandleMetaInboundMessageService = async (
     whatsapp.companyId,
     "whatsapp"
   );
+
+  if (isCampaignAccessRequest(message)) {
+    await RouteCampaignAccessRequest(ticket, whatsapp.companyId);
+  }
 
   const payload = isMedia
     ? (message[message.type as keyof MetaInboundMessage] as MetaMediaPayload)
