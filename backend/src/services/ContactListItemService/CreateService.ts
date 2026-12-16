@@ -1,5 +1,6 @@
 import * as Yup from "yup";
 import AppError from "../../errors/AppError";
+import ContactList from "../../models/ContactList";
 import ContactListItem from "../../models/ContactListItem";
 import { logger } from "../../utils/logger";
 import CheckContactNumber from "../WbotServices/CheckNumber";
@@ -25,6 +26,14 @@ const CreateService = async (data: Data): Promise<ContactListItem> => {
     await contactListItemSchema.validate({ name });
   } catch (err: any) {
     throw new AppError(err.message);
+  }
+
+  const contactList = await ContactList.findOne({
+    where: { id: data.contactListId, companyId: data.companyId }
+  });
+
+  if (!contactList) {
+    throw new AppError("ERR_NO_CONTACTLIST_FOUND", 404);
   }
 
   const [record] = await ContactListItem.findOrCreate({

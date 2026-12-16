@@ -70,18 +70,22 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
   });
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
-    action: "create",
-    record
-  });
+  io.to(`company-${companyId}-mainchannel`).emit(
+    `company-${companyId}-campaign`,
+    {
+      action: "create",
+      record
+    }
+  );
 
   return res.status(200).json(record);
 };
 
 export const show = async (req: Request, res: Response): Promise<Response> => {
   const { id } = req.params;
+  const { companyId } = req.user;
 
-  const record = await ShowService(id);
+  const record = await ShowService(id, companyId);
 
   return res.status(200).json(record);
 };
@@ -107,14 +111,18 @@ export const update = async (
 
   const record = await UpdateService({
     ...data,
-    id: parseInt(id, 10)
+    id: parseInt(id, 10),
+    companyId
   });
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
-    action: "update",
-    record
-  });
+  io.to(`company-${companyId}-mainchannel`).emit(
+    `company-${companyId}-campaign`,
+    {
+      action: "update",
+      record
+    }
+  );
 
   return res.status(200).json(record);
 };
@@ -125,7 +133,7 @@ export const cancel = async (
 ): Promise<Response> => {
   const { id } = req.params;
 
-  await CancelService(+id);
+  await CancelService(+id, req.user.companyId);
 
   return res.status(204).json({ message: "Cancelamento realizado" });
 };
@@ -136,7 +144,7 @@ export const restart = async (
 ): Promise<Response> => {
   const { id } = req.params;
 
-  await RestartService(+id);
+  await RestartService(+id, req.user.companyId);
 
   return res.status(204).json({ message: "Reinício dos disparos" });
 };
@@ -148,13 +156,16 @@ export const remove = async (
   const { id } = req.params;
   const { companyId } = req.user;
 
-  await DeleteService(id);
+  await DeleteService(id, companyId);
 
   const io = getIO();
-  io.emit(`company-${companyId}-campaign`, {
-    action: "delete",
-    id
-  });
+  io.to(`company-${companyId}-mainchannel`).emit(
+    `company-${companyId}-campaign`,
+    {
+      action: "delete",
+      id
+    }
+  );
 
   return res.status(200).json({ message: "Campaign deleted" });
 };
@@ -163,7 +174,7 @@ export const findList = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const params = req.query as FindParams;
+  const params: FindParams = { companyId: String(req.user.companyId) };
   const records: Campaign[] = await FindService(params);
 
   return res.status(200).json(records);
@@ -177,8 +188,14 @@ export const mediaUpload = async (
   const files = req.files as Express.Multer.File[];
   const file = head(files);
 
+  const campaign = await Campaign.findOne({
+    where: { id, companyId: req.user.companyId }
+  });
+  if (!campaign) {
+    throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
+  }
+
   try {
-    const campaign = await Campaign.findByPk(id);
     campaign.mediaPath = file.filename;
     campaign.mediaName = file.originalname;
     await campaign.save();
@@ -194,8 +211,14 @@ export const deleteMedia = async (
 ): Promise<Response> => {
   const { id } = req.params;
 
+  const campaign = await Campaign.findOne({
+    where: { id, companyId: req.user.companyId }
+  });
+  if (!campaign) {
+    throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
+  }
+
   try {
-    const campaign = await Campaign.findByPk(id);
     const filePath = path.resolve("public", campaign.mediaPath);
     const fileExists = fs.existsSync(filePath);
     if (fileExists) {
