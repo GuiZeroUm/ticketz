@@ -321,7 +321,11 @@ async function prepareContact(
   // voltariam a ser enviados.
   const officialStatus = campaign.templateName ? "PREPARING" : undefined;
 
-  if (messages.length) {
+  if (campaign.templateName) {
+    // CampaignShipping.message e NOT NULL; no envio oficial nao ha texto
+    // livre, entao registra qual template foi enviado.
+    campaignShipping.message = `[template] ${campaign.templateName}`;
+  } else if (messages.length) {
     const radomIndex = randomValue(0, messages.length);
     const message = getProcessedMessage(
       messages[radomIndex],

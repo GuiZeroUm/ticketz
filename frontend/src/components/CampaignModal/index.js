@@ -36,6 +36,7 @@ import {
 import { AuthContext } from "../../context/Auth/AuthContext";
 import ConfirmationModal from "../ConfirmationModal";
 import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
+import OfficialCampaignFields from "./OfficialCampaignFields";
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -105,6 +106,9 @@ const CampaignModal = ({
     scheduledAt: "",
     whatsappId: "",
     contactListId: "",
+    templateName: "",
+    templateLanguage: "",
+    templateParams: [],
     companyId
   };
 
@@ -115,6 +119,7 @@ const CampaignModal = ({
   const [attachment, setAttachment] = useState(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [campaignEditable, setCampaignEditable] = useState(true);
+  const [officialTemplate, setOfficialTemplate] = useState(null);
   const attachmentFile = useRef(null);
 
   useEffect(() => {
@@ -186,13 +191,27 @@ const CampaignModal = ({
   const handleSaveCampaign = async values => {
     try {
       const dataValues = {};
+      const official = isOfficialApiConnection(
+        whatsapps.find(item => item.id === values.whatsappId)
+      );
       Object.entries(values).forEach(([key, value]) => {
+        // O motivo de parada e do sistema; o cabecalho vem do template.
+        if (key === "haltReason" || key === "templateHeaderType") return;
         if (key === "scheduledAt" && value !== "" && value !== null) {
           dataValues[key] = moment(value).format("YYYY-MM-DD HH:mm:ss");
         } else {
           dataValues[key] = value === "" ? null : value;
         }
       });
+
+      if (official) {
+        dataValues.confirmation = false;
+      } else {
+        // Campanha Baileys nao carrega template.
+        dataValues.templateName = null;
+        dataValues.templateLanguage = null;
+        dataValues.templateParams = null;
+      }
 
       if (campaignId) {
         await api.put(`/campaigns/${campaignId}`, dataValues);
@@ -342,345 +361,368 @@ const CampaignModal = ({
             }, 400);
           }}
         >
-          {({ values, errors, touched, isSubmitting }) => (
-            <Form>
-              <DialogContent dividers>
-                <Grid spacing={2} container>
-                  <Grid xs={12} md={9} item>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("campaigns.dialog.form.name")}
-                      name="name"
-                      error={touched.name && Boolean(errors.name)}
-                      helperText={touched.name && errors.name}
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                      className={classes.textField}
-                      disabled={!campaignEditable}
-                    />
-                  </Grid>
-                  <Grid xs={12} md={3} item>
-                    <FormControl
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                      className={classes.formControl}
-                    >
-                      <InputLabel id="confirmation-selection-label">
-                        {i18n.t("campaigns.dialog.form.confirmation")}
-                      </InputLabel>
+          {({ values, errors, touched, isSubmitting, setFieldValue }) => {
+            const selectedWhatsapp = whatsapps.find(
+              item => item.id === values.whatsappId
+            );
+            const isOfficial = isOfficialApiConnection(selectedWhatsapp);
+            const needsHeaderMedia =
+              isOfficial &&
+              ["IMAGE", "VIDEO", "DOCUMENT"].includes(
+                officialTemplate?.headerType
+              );
+
+            return (
+              <Form>
+                <DialogContent dividers>
+                  <Grid spacing={2} container>
+                    <Grid xs={12} md={9} item>
                       <Field
-                        as={Select}
-                        label={i18n.t("campaigns.dialog.form.confirmation")}
-                        placeholder={i18n.t(
-                          "campaigns.dialog.form.confirmation"
-                        )}
-                        labelId="confirmation-selection-label"
-                        id="confirmation"
-                        name="confirmation"
-                        error={
-                          touched.confirmation && Boolean(errors.confirmation)
-                        }
+                        as={TextField}
+                        label={i18n.t("campaigns.dialog.form.name")}
+                        name="name"
+                        error={touched.name && Boolean(errors.name)}
+                        helperText={touched.name && errors.name}
+                        variant="outlined"
+                        margin="dense"
+                        fullWidth
+                        className={classes.textField}
                         disabled={!campaignEditable}
-                      >
-                        <MenuItem value={false}>Desabilitada</MenuItem>
-                        <MenuItem value={true}>Habilitada</MenuItem>
-                      </Field>
-                    </FormControl>
-                  </Grid>
-                  <Grid xs={12} md={4} item>
-                    <FormControl
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                      className={classes.formControl}
-                    >
-                      <InputLabel id="contactList-selection-label">
-                        {i18n.t("campaigns.dialog.form.contactList")}
-                      </InputLabel>
-                      <Field
-                        as={Select}
-                        label={i18n.t("campaigns.dialog.form.contactList")}
-                        placeholder={i18n.t(
-                          "campaigns.dialog.form.contactList"
-                        )}
-                        labelId="contactList-selection-label"
-                        id="contactListId"
-                        name="contactListId"
-                        error={
-                          touched.contactListId && Boolean(errors.contactListId)
-                        }
-                        disabled={!campaignEditable}
-                      >
-                        <MenuItem value="">Nenhuma</MenuItem>
-                        {contactLists &&
-                          contactLists.map(contactList => (
-                            <MenuItem
-                              key={contactList.id}
-                              value={contactList.id}
-                            >
-                              {contactList.name}
-                            </MenuItem>
-                          ))}
-                      </Field>
-                    </FormControl>
-                  </Grid>
-                  <Grid xs={12} md={4} item>
-                    <FormControl
-                      variant="outlined"
-                      margin="dense"
-                      fullWidth
-                      className={classes.formControl}
-                    >
-                      <InputLabel id="whatsapp-selection-label">
-                        {i18n.t("campaigns.dialog.form.whatsapp")}
-                      </InputLabel>
-                      <Field
-                        as={Select}
-                        label={i18n.t("campaigns.dialog.form.whatsapp")}
-                        placeholder={i18n.t("campaigns.dialog.form.whatsapp")}
-                        labelId="whatsapp-selection-label"
-                        id="whatsappId"
-                        name="whatsappId"
-                        error={touched.whatsappId && Boolean(errors.whatsappId)}
-                        disabled={!campaignEditable}
-                      >
-                        <MenuItem value="">Nenhuma</MenuItem>
-                        {whatsapps &&
-                          whatsapps.map(whatsapp => (
-                            <MenuItem
-                              key={whatsapp.id}
-                              value={whatsapp.id}
-                              disabled={isOfficialApiConnection(whatsapp)}
-                              title={
-                                isOfficialApiConnection(whatsapp)
-                                  ? i18n.t(
-                                      "connections.toolTips.notAvailableOfficial"
-                                    )
-                                  : undefined
-                              }
-                            >
-                              {whatsapp.name}
-                            </MenuItem>
-                          ))}
-                      </Field>
-                    </FormControl>
-                  </Grid>
-                  <Grid xs={12} md={4} item>
-                    <Field
-                      as={TextField}
-                      label={i18n.t("campaigns.dialog.form.scheduledAt")}
-                      name="scheduledAt"
-                      error={touched.scheduledAt && Boolean(errors.scheduledAt)}
-                      helperText={touched.scheduledAt && errors.scheduledAt}
-                      variant="outlined"
-                      margin="dense"
-                      type="datetime-local"
-                      InputLabelProps={{
-                        shrink: true
-                      }}
-                      fullWidth
-                      className={classes.textField}
-                      disabled={!campaignEditable}
-                    />
-                  </Grid>
-                  <Grid xs={12} item>
-                    <Tabs
-                      value={messageTab}
-                      indicatorColor="primary"
-                      textColor="primary"
-                      onChange={(e, v) => setMessageTab(v)}
-                      variant="fullWidth"
-                      centered
-                    >
-                      <Tab label="Msg. 1" index={0} />
-                      <Tab label="Msg. 2" index={1} />
-                      <Tab label="Msg. 3" index={2} />
-                      <Tab label="Msg. 4" index={3} />
-                      <Tab label="Msg. 5" index={4} />
-                    </Tabs>
-                    <Box style={{ paddingTop: 20, border: "none" }}>
-                      {messageTab === 0 && (
-                        <>
-                          {values.confirmation ? (
-                            <Grid spacing={2} container>
-                              <Grid xs={12} md={8} item>
-                                <>{renderMessageField("message1")}</>
-                              </Grid>
-                              <Grid xs={12} md={4} item>
-                                <>
-                                  {renderConfirmationMessageField(
-                                    "confirmationMessage1"
-                                  )}
-                                </>
-                              </Grid>
-                            </Grid>
-                          ) : (
-                            <>{renderMessageField("message1")}</>
-                          )}
-                        </>
-                      )}
-                      {messageTab === 1 && (
-                        <>
-                          {values.confirmation ? (
-                            <Grid spacing={2} container>
-                              <Grid xs={12} md={8} item>
-                                <>{renderMessageField("message2")}</>
-                              </Grid>
-                              <Grid xs={12} md={4} item>
-                                <>
-                                  {renderConfirmationMessageField(
-                                    "confirmationMessage2"
-                                  )}
-                                </>
-                              </Grid>
-                            </Grid>
-                          ) : (
-                            <>{renderMessageField("message2")}</>
-                          )}
-                        </>
-                      )}
-                      {messageTab === 2 && (
-                        <>
-                          {values.confirmation ? (
-                            <Grid spacing={2} container>
-                              <Grid xs={12} md={8} item>
-                                <>{renderMessageField("message3")}</>
-                              </Grid>
-                              <Grid xs={12} md={4} item>
-                                <>
-                                  {renderConfirmationMessageField(
-                                    "confirmationMessage3"
-                                  )}
-                                </>
-                              </Grid>
-                            </Grid>
-                          ) : (
-                            <>{renderMessageField("message3")}</>
-                          )}
-                        </>
-                      )}
-                      {messageTab === 3 && (
-                        <>
-                          {values.confirmation ? (
-                            <Grid spacing={2} container>
-                              <Grid xs={12} md={8} item>
-                                <>{renderMessageField("message4")}</>
-                              </Grid>
-                              <Grid xs={12} md={4} item>
-                                <>
-                                  {renderConfirmationMessageField(
-                                    "confirmationMessage4"
-                                  )}
-                                </>
-                              </Grid>
-                            </Grid>
-                          ) : (
-                            <>{renderMessageField("message4")}</>
-                          )}
-                        </>
-                      )}
-                      {messageTab === 4 && (
-                        <>
-                          {values.confirmation ? (
-                            <Grid spacing={2} container>
-                              <Grid xs={12} md={8} item>
-                                <>{renderMessageField("message5")}</>
-                              </Grid>
-                              <Grid xs={12} md={4} item>
-                                <>
-                                  {renderConfirmationMessageField(
-                                    "confirmationMessage5"
-                                  )}
-                                </>
-                              </Grid>
-                            </Grid>
-                          ) : (
-                            <>{renderMessageField("message5")}</>
-                          )}
-                        </>
-                      )}
-                    </Box>
-                  </Grid>
-                  {(campaign.mediaPath || attachment) && (
-                    <Grid xs={12} item>
-                      <Button startIcon={<AttachFileIcon />}>
-                        {attachment != null
-                          ? attachment.name
-                          : campaign.mediaName}
-                      </Button>
-                      {campaignEditable && (
-                        <IconButton
-                          onClick={() => setConfirmationOpen(true)}
-                          color="secondary"
-                        >
-                          <DeleteOutlineIcon />
-                        </IconButton>
-                      )}
+                      />
                     </Grid>
-                  )}
-                </Grid>
-              </DialogContent>
-              <DialogActions>
-                {campaign.status === "CANCELADA" && (
-                  <Button
-                    color="primary"
-                    onClick={() => restartCampaign()}
-                    variant="outlined"
-                  >
-                    {i18n.t("campaigns.dialog.buttons.restart")}
-                  </Button>
-                )}
-                {campaign.status === "EM_ANDAMENTO" && (
-                  <Button
-                    color="primary"
-                    onClick={() => cancelCampaign()}
-                    variant="outlined"
-                  >
-                    {i18n.t("campaigns.dialog.buttons.cancel")}
-                  </Button>
-                )}
-                {!attachment && !campaign.mediaPath && campaignEditable && (
-                  <Button
-                    color="primary"
-                    onClick={() => attachmentFile.current.click()}
-                    disabled={isSubmitting}
-                    variant="outlined"
-                  >
-                    {i18n.t("campaigns.dialog.buttons.attach")}
-                  </Button>
-                )}
-                <Button
-                  onClick={handleClose}
-                  color="secondary"
-                  disabled={isSubmitting}
-                  variant="outlined"
-                >
-                  {i18n.t("campaigns.dialog.buttons.close")}
-                </Button>
-                {(campaignEditable || campaign.status === "CANCELADA") && (
-                  <Button
-                    type="submit"
-                    color="primary"
-                    disabled={isSubmitting}
-                    variant="contained"
-                    className={classes.btnWrapper}
-                  >
-                    {campaignId
-                      ? `${i18n.t("campaigns.dialog.buttons.edit")}`
-                      : `${i18n.t("campaigns.dialog.buttons.add")}`}
-                    {isSubmitting && (
-                      <CircularProgress
-                        size={24}
-                        className={classes.buttonProgress}
+                    {!isOfficial && (
+                      <Grid xs={12} md={3} item>
+                        <FormControl
+                          variant="outlined"
+                          margin="dense"
+                          fullWidth
+                          className={classes.formControl}
+                        >
+                          <InputLabel id="confirmation-selection-label">
+                            {i18n.t("campaigns.dialog.form.confirmation")}
+                          </InputLabel>
+                          <Field
+                            as={Select}
+                            label={i18n.t("campaigns.dialog.form.confirmation")}
+                            placeholder={i18n.t(
+                              "campaigns.dialog.form.confirmation"
+                            )}
+                            labelId="confirmation-selection-label"
+                            id="confirmation"
+                            name="confirmation"
+                            error={
+                              touched.confirmation &&
+                              Boolean(errors.confirmation)
+                            }
+                            disabled={!campaignEditable}
+                          >
+                            <MenuItem value={false}>Desabilitada</MenuItem>
+                            <MenuItem value={true}>Habilitada</MenuItem>
+                          </Field>
+                        </FormControl>
+                      </Grid>
+                    )}
+                    <Grid xs={12} md={4} item>
+                      <FormControl
+                        variant="outlined"
+                        margin="dense"
+                        fullWidth
+                        className={classes.formControl}
+                      >
+                        <InputLabel id="contactList-selection-label">
+                          {i18n.t("campaigns.dialog.form.contactList")}
+                        </InputLabel>
+                        <Field
+                          as={Select}
+                          label={i18n.t("campaigns.dialog.form.contactList")}
+                          placeholder={i18n.t(
+                            "campaigns.dialog.form.contactList"
+                          )}
+                          labelId="contactList-selection-label"
+                          id="contactListId"
+                          name="contactListId"
+                          error={
+                            touched.contactListId &&
+                            Boolean(errors.contactListId)
+                          }
+                          disabled={!campaignEditable}
+                        >
+                          <MenuItem value="">Nenhuma</MenuItem>
+                          {contactLists &&
+                            contactLists.map(contactList => (
+                              <MenuItem
+                                key={contactList.id}
+                                value={contactList.id}
+                              >
+                                {contactList.name}
+                              </MenuItem>
+                            ))}
+                        </Field>
+                      </FormControl>
+                    </Grid>
+                    <Grid xs={12} md={4} item>
+                      <FormControl
+                        variant="outlined"
+                        margin="dense"
+                        fullWidth
+                        className={classes.formControl}
+                      >
+                        <InputLabel id="whatsapp-selection-label">
+                          {i18n.t("campaigns.dialog.form.whatsapp")}
+                        </InputLabel>
+                        <Field
+                          as={Select}
+                          label={i18n.t("campaigns.dialog.form.whatsapp")}
+                          placeholder={i18n.t("campaigns.dialog.form.whatsapp")}
+                          labelId="whatsapp-selection-label"
+                          id="whatsappId"
+                          name="whatsappId"
+                          error={
+                            touched.whatsappId && Boolean(errors.whatsappId)
+                          }
+                          disabled={!campaignEditable}
+                        >
+                          <MenuItem value="">Nenhuma</MenuItem>
+                          {whatsapps &&
+                            whatsapps.map(whatsapp => (
+                              <MenuItem key={whatsapp.id} value={whatsapp.id}>
+                                {whatsapp.name}
+                              </MenuItem>
+                            ))}
+                        </Field>
+                      </FormControl>
+                    </Grid>
+                    <Grid xs={12} md={4} item>
+                      <Field
+                        as={TextField}
+                        label={i18n.t("campaigns.dialog.form.scheduledAt")}
+                        name="scheduledAt"
+                        error={
+                          touched.scheduledAt && Boolean(errors.scheduledAt)
+                        }
+                        helperText={touched.scheduledAt && errors.scheduledAt}
+                        variant="outlined"
+                        margin="dense"
+                        type="datetime-local"
+                        InputLabelProps={{
+                          shrink: true
+                        }}
+                        fullWidth
+                        className={classes.textField}
+                        disabled={!campaignEditable}
+                      />
+                    </Grid>
+                    {isOfficial && (
+                      <OfficialCampaignFields
+                        whatsapp={selectedWhatsapp}
+                        values={values}
+                        setFieldValue={setFieldValue}
+                        disabled={!campaignEditable}
+                        onTemplateChange={setOfficialTemplate}
                       />
                     )}
+                    {!isOfficial && (
+                      <Grid xs={12} item>
+                        <Tabs
+                          value={messageTab}
+                          indicatorColor="primary"
+                          textColor="primary"
+                          onChange={(e, v) => setMessageTab(v)}
+                          variant="fullWidth"
+                          centered
+                        >
+                          <Tab label="Msg. 1" index={0} />
+                          <Tab label="Msg. 2" index={1} />
+                          <Tab label="Msg. 3" index={2} />
+                          <Tab label="Msg. 4" index={3} />
+                          <Tab label="Msg. 5" index={4} />
+                        </Tabs>
+                        <Box style={{ paddingTop: 20, border: "none" }}>
+                          {messageTab === 0 && (
+                            <>
+                              {values.confirmation ? (
+                                <Grid spacing={2} container>
+                                  <Grid xs={12} md={8} item>
+                                    <>{renderMessageField("message1")}</>
+                                  </Grid>
+                                  <Grid xs={12} md={4} item>
+                                    <>
+                                      {renderConfirmationMessageField(
+                                        "confirmationMessage1"
+                                      )}
+                                    </>
+                                  </Grid>
+                                </Grid>
+                              ) : (
+                                <>{renderMessageField("message1")}</>
+                              )}
+                            </>
+                          )}
+                          {messageTab === 1 && (
+                            <>
+                              {values.confirmation ? (
+                                <Grid spacing={2} container>
+                                  <Grid xs={12} md={8} item>
+                                    <>{renderMessageField("message2")}</>
+                                  </Grid>
+                                  <Grid xs={12} md={4} item>
+                                    <>
+                                      {renderConfirmationMessageField(
+                                        "confirmationMessage2"
+                                      )}
+                                    </>
+                                  </Grid>
+                                </Grid>
+                              ) : (
+                                <>{renderMessageField("message2")}</>
+                              )}
+                            </>
+                          )}
+                          {messageTab === 2 && (
+                            <>
+                              {values.confirmation ? (
+                                <Grid spacing={2} container>
+                                  <Grid xs={12} md={8} item>
+                                    <>{renderMessageField("message3")}</>
+                                  </Grid>
+                                  <Grid xs={12} md={4} item>
+                                    <>
+                                      {renderConfirmationMessageField(
+                                        "confirmationMessage3"
+                                      )}
+                                    </>
+                                  </Grid>
+                                </Grid>
+                              ) : (
+                                <>{renderMessageField("message3")}</>
+                              )}
+                            </>
+                          )}
+                          {messageTab === 3 && (
+                            <>
+                              {values.confirmation ? (
+                                <Grid spacing={2} container>
+                                  <Grid xs={12} md={8} item>
+                                    <>{renderMessageField("message4")}</>
+                                  </Grid>
+                                  <Grid xs={12} md={4} item>
+                                    <>
+                                      {renderConfirmationMessageField(
+                                        "confirmationMessage4"
+                                      )}
+                                    </>
+                                  </Grid>
+                                </Grid>
+                              ) : (
+                                <>{renderMessageField("message4")}</>
+                              )}
+                            </>
+                          )}
+                          {messageTab === 4 && (
+                            <>
+                              {values.confirmation ? (
+                                <Grid spacing={2} container>
+                                  <Grid xs={12} md={8} item>
+                                    <>{renderMessageField("message5")}</>
+                                  </Grid>
+                                  <Grid xs={12} md={4} item>
+                                    <>
+                                      {renderConfirmationMessageField(
+                                        "confirmationMessage5"
+                                      )}
+                                    </>
+                                  </Grid>
+                                </Grid>
+                              ) : (
+                                <>{renderMessageField("message5")}</>
+                              )}
+                            </>
+                          )}
+                        </Box>
+                      </Grid>
+                    )}
+                    {(campaign.mediaPath || attachment) && (
+                      <Grid xs={12} item>
+                        <Button startIcon={<AttachFileIcon />}>
+                          {attachment != null
+                            ? attachment.name
+                            : campaign.mediaName}
+                        </Button>
+                        {campaignEditable && (
+                          <IconButton
+                            onClick={() => setConfirmationOpen(true)}
+                            color="secondary"
+                          >
+                            <DeleteOutlineIcon />
+                          </IconButton>
+                        )}
+                      </Grid>
+                    )}
+                  </Grid>
+                </DialogContent>
+                <DialogActions>
+                  {campaign.status === "CANCELADA" && (
+                    <Button
+                      color="primary"
+                      onClick={() => restartCampaign()}
+                      variant="outlined"
+                    >
+                      {i18n.t("campaigns.dialog.buttons.restart")}
+                    </Button>
+                  )}
+                  {campaign.status === "EM_ANDAMENTO" && (
+                    <Button
+                      color="primary"
+                      onClick={() => cancelCampaign()}
+                      variant="outlined"
+                    >
+                      {i18n.t("campaigns.dialog.buttons.cancel")}
+                    </Button>
+                  )}
+                  {!attachment &&
+                    !campaign.mediaPath &&
+                    campaignEditable &&
+                    (!isOfficial || needsHeaderMedia) && (
+                      <Button
+                        color="primary"
+                        onClick={() => attachmentFile.current.click()}
+                        disabled={isSubmitting}
+                        variant="outlined"
+                      >
+                        {i18n.t("campaigns.dialog.buttons.attach")}
+                      </Button>
+                    )}
+                  <Button
+                    onClick={handleClose}
+                    color="secondary"
+                    disabled={isSubmitting}
+                    variant="outlined"
+                  >
+                    {i18n.t("campaigns.dialog.buttons.close")}
                   </Button>
-                )}
-              </DialogActions>
-            </Form>
-          )}
+                  {(campaignEditable || campaign.status === "CANCELADA") && (
+                    <Button
+                      type="submit"
+                      color="primary"
+                      disabled={isSubmitting}
+                      variant="contained"
+                      className={classes.btnWrapper}
+                    >
+                      {campaignId
+                        ? `${i18n.t("campaigns.dialog.buttons.edit")}`
+                        : `${i18n.t("campaigns.dialog.buttons.add")}`}
+                      {isSubmitting && (
+                        <CircularProgress
+                          size={24}
+                          className={classes.buttonProgress}
+                        />
+                      )}
+                    </Button>
+                  )}
+                </DialogActions>
+              </Form>
+            );
+          }}
         </Formik>
       </Dialog>
     </div>
