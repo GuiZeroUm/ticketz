@@ -16,7 +16,12 @@ const assertCampaignConnection = async (data: {
     attributes: ["id", "apiMode"]
   });
 
-  if (connection?.apiMode === "official") {
+  // conexão precisa ser da empresa do usuário
+  if (!connection) {
+    throw new AppError("ERR_NO_WAPP_FOUND", 404);
+  }
+
+  if (connection.apiMode === "official") {
     throw new AppError("ERR_WAPP_OFFICIAL_MODE_NOT_SUPPORTED", 400);
   }
 };
