@@ -1,0 +1,178 @@
+name: espaco-whats-roestetica-production
+
+# Runtime exclusivo da empresa 16 (Rô Estética, slug roestetica).
+# Compartilha o PostgreSQL, o Redis e as mídias da produção multi-tenant
+# (espaco-whats-7oyzgd), mas é o único dono de sockets, sessões de WhatsApp,
+# filas e agendamentos da empresa 16. A produção principal precisa ter
+# TENANT_RUNTIME_EXCLUDED_COMPANY_IDS contendo 16 para não disputar a empresa.
+#
+# Migrations rodam no banco compartilhado: na branch roestetica elas devem ser
+# aditivas e compatíveis com o código de main/deploy (mesma regra da AC Norte).
+# Promoção manual: roestetica -> roestetica-deploy.
+
+services:
+  roestetica-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    mem_limit: 1536m
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        node scripts/check-production-database.cjs
+        node node_modules/sequelize-cli/lib/sequelize db:migrate --config dist/config/database.js --migrations-path dist/database/migrations
+        exec node dist/server.js
+    env_file:
+      - path: /etc/dokploy/secrets/espaco_whats_clerk_production.env
+        required: false
+      # ENCRYPTION_KEY e parâmetros de Status do WhatsApp. Tem de ser o mesmo
+      # da produção: os tokens cifrados ficam no banco compartilhado.
+      - path: /etc/dokploy/secrets/espaco_whats_meta.env
+        required: false
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=1200
+      AGENT_REDIS_URI: redis://roestetica-agent-redis:6379
+      AGENT_TOOLS_BASE_URL: https://roestetica.espacowhats.com.br/backend
+      CLERK_ENVIRONMENT: production
+      CLERK_TENANT_BASE_DOMAIN: espacowhats.com.br
+      CLERK_ISSUER: https://clerk.espacowhats.com.br
+      CLERK_GOOGLE_ENABLED: ${CLERK_GOOGLE_ENABLED:-true}
+      CLERK_AUTHORIZED_PARTIES: https://roestetica.espacowhats.com.br
+      PORT: "3000"
+      TZ: ${TZ:-America/Rio_Branco}
+      DB_DIALECT: postgres
+      DB_HOST: espaco-whats-7oyzgd-postgres-1
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DB_TIMEZONE: ${DB_TIMEZONE:--05:00}
+      DB_MAX_CONNECTIONS: "15"
+      DB_MIN_CONNECTIONS: "1"
+      REDIS_URI: redis://:${REDIS_PASSWORD}@espaco-whats-7oyzgd-redis-1:6379
+      QUEUE_PREFIX: roestetica-production
+      TENANT_RUNTIME_COMPANY_ID: "16"
+      MASTER_COMPANY_ID: "16"
+      WHATSAPP_AUTOSTART_ENABLED: "true"
+      WHATSAPP_AUTOSTART_EXISTING_ONLY: "true"
+      FRONTEND_URL: https://roestetica.espacowhats.com.br
+      FRONTEND_URL_REGEX: ^https://roestetica\.espacowhats\.com\.br$$
+      BACKEND_URL: https://roestetica.espacowhats.com.br/backend
+      APP_BASE_DOMAIN: espacowhats.com.br
+      EMAIL_ADDRESS: ${EMAIL_ADDRESS}
+      SOCKET_ADMIN: "false"
+      LOG_LEVEL: warn
+      REDIS_OPT_LIMITER_MAX: ${REDIS_OPT_LIMITER_MAX:-1}
+      REDIS_OPT_LIMITER_DURATION: ${REDIS_OPT_LIMITER_DURATION:-3000}
+      CLOSED_SEND_BY_ME: ${CLOSED_SEND_BY_ME:-true}
+      USER_LIMIT: ${USER_LIMIT:-10000}
+      CONNECTIONS_LIMIT: ${CONNECTIONS_LIMIT:-100000}
+      VERIFY_TOKEN: ${VERIFY_TOKEN}
+      MCP_BASE_URL: https://roestetica.espacowhats.com.br/backend
+      MCP_TIMEZONE: ${MCP_TIMEZONE:-America/Rio_Branco}
+      MCP_PRIVATE_KEY: ${MCP_PRIVATE_KEY}
+      MCP_PUBLIC_KEY: ${MCP_PUBLIC_KEY}
+      MCP_CURSOR_SECRET: ${MCP_CURSOR_SECRET}
+      MCP_KEY_ID: ${MCP_KEY_ID:-espaco-whats-mcp-1}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Meta oficial fica desligada até a empresa 16 migrar o número: o webhook
+      # da Meta aponta para a produção principal.
+      META_ALLOWED_COMPANY_IDS: ""
+      WACALLS_ENABLED: "false"
+      WACALLS_ALLOWED_COMPANY_IDS: ""
+      VOICE_TRANSCRIPTION_PROVIDER: ${VOICE_TRANSCRIPTION_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - production_public:/usr/src/app/public
+      - production_private:/usr/src/app/private
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "require('http').get('http://127.0.0.1:3000/api/platform/v1/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+    stop_grace_period: 45s
+    restart: unless-stopped
+    networks:
+      - internal
+      - production_data
+
+  roestetica-agent-redis:
+    image: redis:8.2.1-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    mem_limit: 64m
+    networks:
+      - internal
+
+  roestetica-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    mem_limit: 256m
+    environment:
+      FRONTEND_HOST: roestetica.espacowhats.com.br
+      APP_BASE_DOMAIN: espacowhats.com.br
+      EMAIL_ADDRESS: ${EMAIL_ADDRESS}
+      BACKEND_SERVICE: roestetica-backend
+      BACKEND_PATH: /backend
+      BACKEND_PROTOCOL: https
+      LOG_LEVEL: warn
+    depends_on:
+      roestetica-backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1/
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+    labels:
+      # Prioridade 300 vence o curinga *.espacowhats.com.br (prioridade 10).
+      # Para devolver o tenant à produção principal basta parar este serviço.
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.roestetica-production-http.rule=Host(`roestetica.espacowhats.com.br`)"
+      - "traefik.http.routers.roestetica-production-http.entrypoints=web"
+      - "traefik.http.routers.roestetica-production-http.priority=300"
+      - "traefik.http.routers.roestetica-production-http.middlewares=redirect-to-https@file"
+      - "traefik.http.routers.roestetica-production-http.service=roestetica-production-frontend"
+      - "traefik.http.routers.roestetica-production-https.rule=Host(`roestetica.espacowhats.com.br`)"
+      - "traefik.http.routers.roestetica-production-https.entrypoints=websecure"
+      - "traefik.http.routers.roestetica-production-https.priority=300"
+      - "traefik.http.routers.roestetica-production-https.service=roestetica-production-frontend"
+      - "traefik.http.routers.roestetica-production-https.tls=true"
+      # Reaproveita o certificado curinga já emitido por DNS-01.
+      - "traefik.http.routers.roestetica-production-https.tls.certresolver=letsencrypt-hostinger"
+      - "traefik.http.routers.roestetica-production-https.tls.domains[0].main=espacowhats.com.br"
+      - "traefik.http.routers.roestetica-production-https.tls.domains[0].sans=*.espacowhats.com.br"
+      - "traefik.http.services.roestetica-production-frontend.loadbalancer.server.port=80"
+    networks:
+      - internal
+      - dokploy-network
+
+networks:
+  internal:
+  production_data:
+    external: true
+    name: espaco-whats-7oyzgd_internal
+  dokploy-network:
+    external: true
+
+volumes:
+  production_public:
+    external: true
+    name: espaco-whats-7oyzgd_backend_public
+  production_private:
+    external: true
+    name: espaco-whats-7oyzgd_backend_private
