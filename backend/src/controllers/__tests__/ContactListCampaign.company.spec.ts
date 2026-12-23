@@ -18,6 +18,7 @@ type Where = { id?: unknown; companyId?: unknown };
 const makeRecord = (fields: Record<string, unknown>) => ({
   ...fields,
   companyId: OWNER_COMPANY,
+  get: () => ({ ...fields, companyId: OWNER_COMPANY }),
   update: jest.fn().mockResolvedValue(undefined),
   destroy: jest.fn().mockResolvedValue(undefined),
   save: jest.fn().mockResolvedValue(undefined),
@@ -30,6 +31,18 @@ const ownedFindOne =
     Number(where.id) === 10 && where.companyId === OWNER_COMPANY
       ? record()
       : null;
+
+// Consultam o banco direto; o escopo por empresa delas e coberto a parte.
+jest.mock("../../services/ContactListService/audience", () => ({
+  audienceOptions: jest.fn(),
+  previewAudience: jest.fn(),
+  normalizeFilters: jest.fn()
+}));
+jest.mock("../../services/ContactListService/RefreshContactList", () => ({
+  __esModule: true,
+  default: jest.fn(),
+  isListInUse: jest.fn().mockResolvedValue(false)
+}));
 
 jest.mock("../../models/ContactList", () => ({
   __esModule: true,

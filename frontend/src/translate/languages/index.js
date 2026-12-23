@@ -19,6 +19,7 @@ import { subscriptionNoticeMessages } from "./subscriptionNotice";
 
 import { whatsappProvidersMessages } from "./whatsappProviders";
 import { campaignsOfficialMessages } from "./campaignsOfficial";
+import { contactListFiltersMessages } from "./contactListFilters";
 import { agentContextManagementMessages } from "./agentContextManagement";
 import { welcomeTourMessages } from "./welcomeTour";
 import { mobileLoginMessages } from "./mobileLogin";
@@ -59,7 +60,8 @@ const messages = {
   mobileLoginMessages,
   themeMessages,
   subscriptionNoticeMessages,
-  campaignsOfficialMessages
+  campaignsOfficialMessages,
+  contactListFiltersMessages
 ].forEach(overlay => {
   Object.entries(overlay).forEach(([language, extra]) => {
     messages[language].translations = mergeTranslations(

@@ -8,9 +8,15 @@ import ShowService from "../services/ContactListService/ShowService";
 import UpdateService from "../services/ContactListService/UpdateService";
 import DeleteService from "../services/ContactListService/DeleteService";
 import FindService from "../services/ContactListService/FindService";
+import {
+  audienceOptions,
+  previewAudience
+} from "../services/ContactListService/audience";
+import RefreshContactList from "../services/ContactListService/RefreshContactList";
+import ContactListItem from "../models/ContactListItem";
 import { head } from "lodash";
 
-import ContactList from "../models/ContactList";
+import ContactList, { ContactListFilters } from "../models/ContactList";
 
 import AppError from "../errors/AppError";
 import { ImportContacts } from "../services/ContactListService/ImportContacts";
@@ -24,7 +30,17 @@ type IndexQuery = {
 type StoreData = {
   name: string;
   companyId: string;
+  filters?: ContactListFilters | null;
+  autoUpdate?: boolean;
 };
+
+// A tela mostra a quantidade; sem ela a lista recem-criada aparecia com zero.
+const withCount = async (record: ContactList) => ({
+  ...record.get({ plain: true }),
+  contactsCount: await ContactListItem.count({
+    where: { contactListId: record.id }
+  })
+});
 
 type FindParams = {
   companyId: string;
@@ -57,10 +73,12 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     throw new AppError(err.message);
   }
 
-  const record = await CreateService({
-    ...data,
-    companyId
-  });
+  const record = await withCount(
+    await CreateService({
+      ...data,
+      companyId
+    })
+  );
 
   const io = getIO();
   io.to(`company-${companyId}-mainchannel`).emit(
@@ -102,11 +120,13 @@ export const update = async (
 
   const { id } = req.params;
 
-  const record = await UpdateService({
-    ...data,
-    id,
-    companyId
-  });
+  const record = await withCount(
+    await UpdateService({
+      ...data,
+      id,
+      companyId
+    })
+  );
 
   const io = getIO();
   io.to(`company-${companyId}-mainchannel`).emit(
@@ -139,6 +159,39 @@ export const remove = async (
   );
 
   return res.status(200).json({ message: "Contact list deleted" });
+};
+
+export const filterOptions = async (
+  req: Request,
+  res: Response
+): Promise<Response> => res.json(await audienceOptions(req.user.companyId));
+
+export const preview = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { filters, search, pageNumber } = req.body;
+
+  return res.json(
+    await previewAudience(req.user.companyId, filters, {
+      search: String(search || ""),
+      pageNumber: Number(pageNumber) || 1
+    })
+  );
+};
+
+export const refresh = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const list = await ShowService(req.params.id, req.user.companyId);
+  const result = await RefreshContactList(list.id);
+
+  if (result.status === "IN_USE") {
+    throw new AppError("ERR_CONTACTLIST_IN_USE", 409);
+  }
+
+  return res.json(result);
 };
 
 export const findList = async (

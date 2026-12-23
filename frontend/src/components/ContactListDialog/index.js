@@ -1,180 +1,208 @@
-import React, { useState, useEffect } from "react";
-
-import * as Yup from "yup";
-import { Formik, Form, Field } from "formik";
+import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
-import { makeStyles } from "@material-ui/core/styles";
-import { green } from "@material-ui/core/colors";
-import Button from "@material-ui/core/Button";
-import TextField from "@material-ui/core/TextField";
-import Dialog from "@material-ui/core/Dialog";
-import DialogActions from "@material-ui/core/DialogActions";
-import DialogContent from "@material-ui/core/DialogContent";
-import DialogTitle from "@material-ui/core/DialogTitle";
-import CircularProgress from "@material-ui/core/CircularProgress";
+import {
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  MenuItem,
+  Switch,
+  TextField,
+  Typography
+} from "@material-ui/core";
 
 import { i18n } from "../../translate/i18n";
-
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
+import ContactPicker from "./ContactPicker";
+import {
+  EMPTY_RULES,
+  EMPTY_SELECTION,
+  fromFilters,
+  toFilters
+} from "./filters";
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    display: "flex",
-    flexWrap: "wrap"
-  },
-  multFieldLine: {
-    display: "flex",
-    "& > *:not(:last-child)": {
-      marginRight: theme.spacing(1)
-    }
-  },
-
-  btnWrapper: {
-    position: "relative"
-  },
-
-  buttonProgress: {
-    color: theme.isStardew ? theme.stardew.green : green[500],
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    marginTop: -12,
-    marginLeft: -12
-  },
-  formControl: {
-    margin: theme.spacing(1),
-    minWidth: 120
-  }
-}));
-
-const ContactListSchema = Yup.object().shape({
-  name: Yup.string()
-    .min(2, "Too Short!")
-    .max(50, "Too Long!")
-    .required("Required")
-});
+const NAME_MIN = 3;
+const NAME_MAX = 50;
 
 const ContactListModal = ({ open, onClose, contactListId }) => {
-  const classes = useStyles();
-
-  const initialState = {
-    name: ""
-  };
-
-  const [contactList, setContactList] = useState(initialState);
+  const [name, setName] = useState("");
+  const [mode, setMode] = useState("filters");
+  const [rules, setRules] = useState(EMPTY_RULES);
+  const [selection, setSelection] = useState(EMPTY_SELECTION);
+  const [autoUpdate, setAutoUpdate] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [hadFilters, setHadFilters] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const fetchContactList = async () => {
-      if (!contactListId) return;
-      try {
-        const { data } = await api.get(`/contact-lists/${contactListId}`);
-        setContactList(prevState => {
-          return { ...prevState, ...data };
-        });
-      } catch (err) {
-        toastError(err);
-      }
+    if (!open) return undefined;
+    let active = true;
+
+    setName("");
+    setMode("filters");
+    setRules(EMPTY_RULES);
+    setSelection(EMPTY_SELECTION);
+    setAutoUpdate(true);
+    setHadFilters(false);
+    setReady(!contactListId);
+
+    if (contactListId) {
+      api
+        .get(`/contact-lists/${contactListId}`)
+        .then(({ data }) => {
+          if (!active) return;
+          setName(data.name || "");
+          setMode(data.filters ? "filters" : "manual");
+          setHadFilters(Boolean(data.filters));
+          if (data.filters) {
+            const saved = fromFilters(data.filters);
+            setRules(saved.rules);
+            setSelection(saved.selection);
+            setAutoUpdate(Boolean(data.autoUpdate));
+          }
+          setReady(true);
+        })
+        .catch(err => active && toastError(err));
+    }
+
+    return () => {
+      active = false;
     };
+  }, [open, contactListId]);
 
-    fetchContactList();
-  }, [contactListId, open]);
+  const byFilters = mode === "filters";
+  const trimmed = name.trim();
+  const validName = trimmed.length >= NAME_MIN && trimmed.length <= NAME_MAX;
+  const nothingPicked = byFilters && selection.picked?.length === 0;
 
-  const handleClose = () => {
-    onClose();
-    setContactList(initialState);
-  };
-
-  const handleSaveContactList = async values => {
-    const contactListData = { ...values };
+  const handleSave = async event => {
+    event.preventDefault();
+    if (!validName || nothingPicked || saving) return;
+    setSaving(true);
     try {
+      const payload = { name: trimmed };
+      if (byFilters) {
+        payload.filters = toFilters(rules, selection);
+        payload.autoUpdate = !selection.picked && autoUpdate;
+      } else if (hadFilters) {
+        // Deixou de ser por filtros: fica com quem ja esta nela.
+        payload.filters = null;
+      }
       if (contactListId) {
-        await api.put(`/contact-lists/${contactListId}`, contactListData);
+        await api.put(`/contact-lists/${contactListId}`, payload);
       } else {
-        await api.post("/contact-lists", contactListData);
+        await api.post("/contact-lists", payload);
       }
       toast.success(i18n.t("contactLists.toasts.created"));
+      onClose();
     } catch (err) {
       toastError(err);
+    } finally {
+      setSaving(false);
     }
-    handleClose();
   };
 
   return (
-    <div className={classes.root}>
-      <Dialog
-        open={open}
-        onClose={handleClose}
-        maxWidth="xs"
-        fullWidth
-        scroll="paper"
-      >
-        <DialogTitle id="form-dialog-title">
-          {contactListId
-            ? `${i18n.t("contactLists.dialog.edit")}`
-            : `${i18n.t("contactLists.dialog.add")}`}
-        </DialogTitle>
-        <Formik
-          initialValues={contactList}
-          enableReinitialize={true}
-          validationSchema={ContactListSchema}
-          onSubmit={(values, actions) => {
-            setTimeout(() => {
-              handleSaveContactList(values);
-              actions.setSubmitting(false);
-            }, 400);
-          }}
-        >
-          {({ touched, errors, isSubmitting }) => (
-            <Form>
-              <DialogContent dividers>
-                <div className={classes.multFieldLine}>
-                  <Field
-                    as={TextField}
-                    label={i18n.t("contactLists.dialog.name")}
-                    autoFocus
-                    name="name"
-                    error={touched.name && Boolean(errors.name)}
-                    helperText={touched.name && errors.name}
-                    variant="outlined"
-                    margin="dense"
-                    fullWidth
-                  />
-                </div>
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  onClick={handleClose}
-                  color="secondary"
-                  disabled={isSubmitting}
-                  variant="outlined"
-                >
-                  {i18n.t("contactLists.dialog.cancel")}
-                </Button>
-                <Button
-                  type="submit"
-                  color="primary"
-                  disabled={isSubmitting}
-                  variant="contained"
-                  className={classes.btnWrapper}
-                >
-                  {contactListId
-                    ? `${i18n.t("contactLists.dialog.okEdit")}`
-                    : `${i18n.t("contactLists.dialog.okAdd")}`}
-                  {isSubmitting && (
-                    <CircularProgress
-                      size={24}
-                      className={classes.buttonProgress}
-                    />
-                  )}
-                </Button>
-              </DialogActions>
-            </Form>
+    <Dialog
+      open={open}
+      onClose={saving ? undefined : onClose}
+      maxWidth={byFilters ? "md" : "xs"}
+      fullWidth
+      scroll="paper"
+    >
+      <DialogTitle id="form-dialog-title">
+        {i18n.t(`contactLists.dialog.${contactListId ? "edit" : "add"}`)}
+      </DialogTitle>
+      <DialogContent dividers>
+        <form id="contact-list-form" onSubmit={handleSave}>
+          <TextField
+            id="contact-list-name"
+            label={i18n.t("contactLists.dialog.name")}
+            value={name}
+            onChange={event => setName(event.target.value)}
+            inputProps={{ maxLength: NAME_MAX }}
+            autoFocus
+            variant="outlined"
+            margin="dense"
+            fullWidth
+          />
+          <TextField
+            id="contact-list-mode"
+            select
+            fullWidth
+            label={i18n.t("contactLists.filters.mode")}
+            value={mode}
+            onChange={event => setMode(event.target.value)}
+            variant="outlined"
+            margin="dense"
+          >
+            <MenuItem value="filters">
+              {i18n.t("contactLists.filters.modeFilters")}
+            </MenuItem>
+            <MenuItem value="manual">
+              {i18n.t("contactLists.filters.modeManual")}
+            </MenuItem>
+          </TextField>
+          {!byFilters && (
+            <Typography variant="caption" color="textSecondary">
+              {i18n.t("contactLists.filters.manualHint")}
+            </Typography>
           )}
-        </Formik>
-      </Dialog>
-    </div>
+        </form>
+        {byFilters && ready && (
+          <>
+            <ContactPicker
+              rules={rules}
+              onRulesChange={setRules}
+              selection={selection}
+              onSelectionChange={setSelection}
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  color="primary"
+                  checked={!selection.picked && autoUpdate}
+                  disabled={Boolean(selection.picked)}
+                  onChange={event => setAutoUpdate(event.target.checked)}
+                />
+              }
+              label={i18n.t("contactLists.filters.autoUpdate")}
+            />
+            <Typography variant="caption" color="textSecondary" component="div">
+              {i18n.t("contactLists.filters.autoUpdateHint")}
+            </Typography>
+          </>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button
+          onClick={onClose}
+          color="secondary"
+          disabled={saving}
+          variant="outlined"
+        >
+          {i18n.t("contactLists.dialog.cancel")}
+        </Button>
+        <Button
+          type="submit"
+          form="contact-list-form"
+          color="primary"
+          disabled={saving || !ready || !validName || nothingPicked}
+          variant="contained"
+        >
+          {saving ? (
+            <CircularProgress size={22} />
+          ) : (
+            i18n.t(`contactLists.dialog.${contactListId ? "okEdit" : "okAdd"}`)
+          )}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 };
 

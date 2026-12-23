@@ -1,10 +1,14 @@
 import * as Yup from "yup";
 import AppError from "../../errors/AppError";
-import ContactList from "../../models/ContactList";
+import ContactList, { ContactListFilters } from "../../models/ContactList";
+import { normalizeFilters } from "./audience";
+import RefreshContactList from "./RefreshContactList";
 
 interface Data {
   name: string;
   companyId: number;
+  filters?: ContactListFilters | null;
+  autoUpdate?: boolean;
 }
 
 const CreateService = async (data: Data): Promise<ContactList> => {
@@ -22,7 +26,24 @@ const CreateService = async (data: Data): Promise<ContactList> => {
     throw new AppError(err.message);
   }
 
-  const record = await ContactList.create(data);
+  const filters = data.filters ? normalizeFilters(data.filters) : null;
+  const record = await ContactList.create({
+    name,
+    companyId: data.companyId,
+    filters,
+    autoUpdate: Boolean(filters && data.autoUpdate)
+  });
+
+  if (filters) {
+    try {
+      await RefreshContactList(record.id);
+    } catch (error) {
+      // Lista vazia com filtros que nao rodaram pareceria "ninguem atende".
+      await record.destroy();
+      throw error;
+    }
+    await record.reload();
+  }
 
   return record;
 };
