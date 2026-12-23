@@ -16,6 +16,7 @@ import { Alert } from "@material-ui/lab";
 import { i18n } from "../../translate/i18n";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
+import CampaignHealth from "./CampaignHealth";
 import { renderTemplateBody } from "../TemplateMessageModal/renderTemplateBody";
 
 const MEDIA_HEADERS = ["IMAGE", "VIDEO", "DOCUMENT"];
@@ -55,8 +56,6 @@ const OfficialCampaignFields = ({
 }) => {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [health, setHealth] = useState(null);
-  const [healthFailed, setHealthFailed] = useState(false);
 
   const whatsappId = whatsapp?.id;
 
@@ -70,12 +69,6 @@ const OfficialCampaignFields = ({
       .then(({ data }) => active && setTemplates(data))
       .catch(err => active && toastError(err))
       .finally(() => active && setLoading(false));
-
-    setHealthFailed(false);
-    api
-      .get("/campaigns/health", { params: { whatsappId } })
-      .then(({ data }) => active && setHealth(data))
-      .catch(() => active && (setHealth(null), setHealthFailed(true)));
 
     return () => {
       active = false;
@@ -118,14 +111,6 @@ const OfficialCampaignFields = ({
     );
   };
 
-  const remaining =
-    health && health.messagingLimit
-      ? Math.max(
-          Math.floor(health.messagingLimit * 0.9) - health.usedLast24h,
-          0
-        )
-      : null;
-
   const orphan =
     values.templateName && !selected && !loading
       ? templateKey(values.templateName, values.templateLanguage)
@@ -138,47 +123,10 @@ const OfficialCampaignFields = ({
         {i18n.t("campaigns.official.intro")}
       </Alert>
 
-      {healthFailed && (
-        <Alert severity="warning" style={{ marginBottom: 12 }}>
-          {i18n.t("campaigns.official.health.error")}
-        </Alert>
-      )}
-
-      {health && (
-        <Box mb={2} data-testid="campaign-health">
-          <Typography variant="subtitle2">
-            {i18n.t("campaigns.official.health.title")}
-          </Typography>
-          <Typography variant="body2">
-            {i18n.t("campaigns.official.health.quality")}:{" "}
-            <strong>{health.qualityRating}</strong>
-            {" · "}
-            {i18n.t("campaigns.official.health.limit")}:{" "}
-            <strong>
-              {health.messagingLimit ??
-                i18n.t("campaigns.official.health.unknown")}
-            </strong>
-            {" · "}
-            {i18n.t("campaigns.official.health.used")}:{" "}
-            <strong>{health.usedLast24h}</strong>
-            {remaining !== null && (
-              <>
-                {" · "}
-                {i18n.t("campaigns.official.health.remaining")}:{" "}
-                <strong>{remaining}</strong>
-              </>
-            )}
-          </Typography>
-          <Typography variant="caption" color="textSecondary">
-            {i18n.t("campaigns.official.health.nearLimit")}
-          </Typography>
-          {health.qualityRating === "RED" && (
-            <Alert severity="error" style={{ marginTop: 8 }}>
-              {i18n.t("campaigns.official.health.red")}
-            </Alert>
-          )}
-        </Box>
-      )}
+      <CampaignHealth
+        whatsappId={whatsappId}
+        contactListId={values.contactListId}
+      />
 
       <FormControl variant="outlined" margin="dense" fullWidth>
         <InputLabel id="campaign-template-label">

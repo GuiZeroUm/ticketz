@@ -72,6 +72,14 @@
   color: #a76b20;
   background: #a76b2011;
 }
+.estado-EM_APROVACAO {
+  color: #8a6d1c;
+  background: #e0b42a22;
+}
+.estado-REPROVADA {
+  color: #b23b3b;
+  background: #b23b3b14;
+}
 @media (max-width: 900px) {
   .campanhas-indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));

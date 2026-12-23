@@ -113,7 +113,9 @@ describe("OfficialCampaignFields", () => {
     expect(await screen.findByTestId("campaign-health")).toHaveTextContent(
       "GREEN"
     );
-    expect(screen.getByTestId("campaign-health")).toHaveTextContent("remaining: 200");
+    expect(screen.getByTestId("campaign-health")).toHaveTextContent(
+      "remaining: 200"
+    );
   });
 
   it("ao escolher o template preenche campos, variaveis e desliga a confirmacao", async () => {

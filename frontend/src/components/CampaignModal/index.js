@@ -37,6 +37,8 @@ import { AuthContext } from "../../context/Auth/AuthContext";
 import ConfirmationModal from "../ConfirmationModal";
 import { isOfficialApiConnection } from "../../helpers/officialApiRestriction";
 import OfficialCampaignFields from "./OfficialCampaignFields";
+import ComposedCampaignFields from "./ComposedCampaignFields";
+import { composedError, isCampaignEditable, isContentLocked } from "./approval";
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -68,6 +70,8 @@ const useStyles = makeStyles(theme => ({
     marginLeft: -12
   }
 }));
+
+const SEND_WINDOWS = [30, 60, 120, 180, 240, 360];
 
 const CampaignSchema = Yup.object().shape({
   name: Yup.string()
@@ -109,6 +113,9 @@ const CampaignModal = ({
     templateName: "",
     templateLanguage: "",
     templateParams: [],
+    composed: true,
+    optOutButton: true,
+    sendWindowMinutes: 180,
     companyId
   };
 
@@ -120,6 +127,9 @@ const CampaignModal = ({
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [campaignEditable, setCampaignEditable] = useState(true);
   const [officialTemplate, setOfficialTemplate] = useState(null);
+  // Campanha ja criada cujo envio da midia ou a submissao falhou: a nova
+  // tentativa atualiza a mesma em vez de criar outra.
+  const [draftId, setDraftId] = useState(null);
   const attachmentFile = useRef(null);
 
   useEffect(() => {
@@ -165,20 +175,17 @@ const CampaignModal = ({
   }, [campaignId, open, initialValues, companyId]);
 
   useEffect(() => {
-    const now = moment();
-    const scheduledAt = moment(campaign.scheduledAt);
-    const moreThenAnHour =
-      !Number.isNaN(scheduledAt.diff(now)) && scheduledAt.diff(now, "hour") > 1;
-    const isEditable =
-      campaign.status === "INATIVA" ||
-      (campaign.status === "PROGRAMADA" && moreThenAnHour);
+    setCampaignEditable(isCampaignEditable(campaign));
+  }, [campaign]);
 
-    setCampaignEditable(isEditable);
-  }, [campaign.status, campaign.scheduledAt]);
+  const contentLocked = isContentLocked(campaign);
 
   const handleClose = () => {
     onClose();
     setCampaign(initialState);
+    setAttachment(null);
+    setDraftId(null);
+    if (attachmentFile.current) attachmentFile.current.value = null;
   };
 
   const handleAttachmentFile = e => {
@@ -191,6 +198,7 @@ const CampaignModal = ({
   const handleSaveCampaign = async values => {
     try {
       const dataValues = {};
+      const savedId = campaignId || draftId;
       const official = isOfficialApiConnection(
         whatsapps.find(item => item.id === values.whatsappId)
       );
@@ -198,44 +206,68 @@ const CampaignModal = ({
         // O motivo de parada e do sistema; o cabecalho vem do template.
         if (key === "haltReason" || key === "templateHeaderType") return;
         if (key === "scheduledAt" && value !== "" && value !== null) {
-          dataValues[key] = moment(value).format("YYYY-MM-DD HH:mm:ss");
+          // Com fuso: sem ele o servidor lia o horario no fuso dele, e quem
+          // agendava de outro estado disparava na hora errada.
+          dataValues[key] = moment(value).toISOString();
         } else {
           dataValues[key] = value === "" ? null : value;
         }
       });
 
+      const composed = official && Boolean(values.composed);
+      const submitting = composed && !contentLocked;
+
+      if (submitting) {
+        const invalid = composedError(values);
+        if (invalid) {
+          toastError(invalid);
+          return;
+        }
+      }
+
+      dataValues.composed = composed;
+
       if (official) {
         dataValues.confirmation = false;
       } else {
+        dataValues.sendWindowMinutes = null;
         // Campanha Baileys nao carrega template.
         dataValues.templateName = null;
         dataValues.templateLanguage = null;
         dataValues.templateParams = null;
       }
 
-      if (campaignId) {
-        await api.put(`/campaigns/${campaignId}`, dataValues);
-
-        if (attachment != null) {
-          const formData = new FormData();
-          formData.append("file", attachment);
-          await api.post(`/campaigns/${campaignId}/media-upload`, formData);
-        }
-        handleClose();
+      let id = savedId;
+      let created = null;
+      if (id) {
+        await api.put(`/campaigns/${id}`, dataValues);
       } else {
         const { data } = await api.post("/campaigns", dataValues);
-
-        if (attachment != null) {
-          const formData = new FormData();
-          formData.append("file", attachment);
-          await api.post(`/campaigns/${data.id}/media-upload`, formData);
-        }
-        if (onSave) {
-          onSave(data);
-        }
-        handleClose();
+        created = data;
+        id = data.id;
+        setDraftId(id);
       }
-      toast.success(i18n.t("campaigns.toasts.success"));
+
+      if (attachment != null) {
+        const formData = new FormData();
+        formData.append("file", attachment);
+        await api.post(`/campaigns/${id}/media-upload`, formData);
+      }
+
+      if (submitting) {
+        const { data } = await api.post(`/campaigns/${id}/submit`);
+        // Decisao imediata (aprovada ou recusada) chega pelo aviso proprio.
+        if (data.status === "EM_APROVACAO") {
+          toast.info(i18n.t("campaigns.approval.submitted"));
+        }
+      } else {
+        toast.success(i18n.t("campaigns.toasts.success"));
+      }
+
+      if (created && onSave) {
+        onSave(created);
+      }
+      handleClose();
     } catch (err) {
       console.log(err);
       toastError(err);
@@ -354,11 +386,11 @@ const CampaignModal = ({
           initialValues={campaign}
           enableReinitialize={true}
           validationSchema={CampaignSchema}
-          onSubmit={(values, actions) => {
-            setTimeout(() => {
-              handleSaveCampaign(values);
-              actions.setSubmitting(false);
-            }, 400);
+          onSubmit={async (values, actions) => {
+            // Segura o botao ate o fim: converter um video e submeter a Meta
+            // leva tempo, e um segundo clique criaria outra campanha.
+            await handleSaveCampaign(values);
+            actions.setSubmitting(false);
           }}
         >
           {({ values, errors, touched, isSubmitting, setFieldValue }) => {
@@ -366,8 +398,11 @@ const CampaignModal = ({
               item => item.id === values.whatsappId
             );
             const isOfficial = isOfficialApiConnection(selectedWhatsapp);
+            const composed = isOfficial && Boolean(values.composed);
+            const submitting = composed && !contentLocked;
             const needsHeaderMedia =
               isOfficial &&
+              !composed &&
               ["IMAGE", "VIDEO", "DOCUMENT"].includes(
                 officialTemplate?.headerType
               );
@@ -480,7 +515,7 @@ const CampaignModal = ({
                           error={
                             touched.whatsappId && Boolean(errors.whatsappId)
                           }
-                          disabled={!campaignEditable}
+                          disabled={!campaignEditable || contentLocked}
                         >
                           <MenuItem value="">Nenhuma</MenuItem>
                           {whatsapps &&
@@ -513,6 +548,87 @@ const CampaignModal = ({
                       />
                     </Grid>
                     {isOfficial && (
+                      <>
+                        <Grid xs={12} md={6} item>
+                          <FormControl
+                            variant="outlined"
+                            margin="dense"
+                            fullWidth
+                          >
+                            <InputLabel id="campaign-mode-label">
+                              {i18n.t("campaigns.approval.mode")}
+                            </InputLabel>
+                            <Select
+                              labelId="campaign-mode-label"
+                              id="campaign-mode"
+                              label={i18n.t("campaigns.approval.mode")}
+                              value={composed ? "write" : "template"}
+                              onChange={event =>
+                                setFieldValue(
+                                  "composed",
+                                  event.target.value === "write"
+                                )
+                              }
+                              disabled={Boolean(campaignId || draftId)}
+                            >
+                              <MenuItem value="write">
+                                {i18n.t("campaigns.approval.modes.write")}
+                              </MenuItem>
+                              <MenuItem value="template">
+                                {i18n.t("campaigns.approval.modes.template")}
+                              </MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        <Grid xs={12} md={6} item>
+                          <FormControl
+                            variant="outlined"
+                            margin="dense"
+                            fullWidth
+                          >
+                            <InputLabel id="campaign-window-label">
+                              {i18n.t("campaigns.approval.window")}
+                            </InputLabel>
+                            <Select
+                              labelId="campaign-window-label"
+                              id="campaign-window"
+                              label={i18n.t("campaigns.approval.window")}
+                              value={values.sendWindowMinutes || "default"}
+                              onChange={event =>
+                                setFieldValue(
+                                  "sendWindowMinutes",
+                                  event.target.value === "default"
+                                    ? ""
+                                    : event.target.value
+                                )
+                              }
+                              disabled={!campaignEditable}
+                            >
+                              <MenuItem value="default">
+                                {i18n.t("campaigns.approval.windowDefault")}
+                              </MenuItem>
+                              {SEND_WINDOWS.map(minutes => (
+                                <MenuItem key={minutes} value={minutes}>
+                                  {minutes < 60
+                                    ? `${minutes} min`
+                                    : `${minutes / 60} h`}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                      </>
+                    )}
+                    {composed && (
+                      <ComposedCampaignFields
+                        campaign={campaign}
+                        values={values}
+                        setFieldValue={setFieldValue}
+                        locked={contentLocked || !campaignEditable}
+                        attachment={attachment}
+                      />
+                    )}
+                    {isOfficial && !composed && (
                       <OfficialCampaignFields
                         whatsapp={selectedWhatsapp}
                         values={values}
@@ -648,7 +764,7 @@ const CampaignModal = ({
                             ? attachment.name
                             : campaign.mediaName}
                         </Button>
-                        {campaignEditable && (
+                        {campaignEditable && !contentLocked && (
                           <IconButton
                             onClick={() => setConfirmationOpen(true)}
                             color="secondary"
@@ -661,15 +777,17 @@ const CampaignModal = ({
                   </Grid>
                 </DialogContent>
                 <DialogActions>
-                  {campaign.status === "CANCELADA" && (
-                    <Button
-                      color="primary"
-                      onClick={() => restartCampaign()}
-                      variant="outlined"
-                    >
-                      {i18n.t("campaigns.dialog.buttons.restart")}
-                    </Button>
-                  )}
+                  {campaign.status === "CANCELADA" &&
+                    (!campaign.composed ||
+                      campaign.approvalStatus === "APPROVED") && (
+                      <Button
+                        color="primary"
+                        onClick={() => restartCampaign()}
+                        variant="outlined"
+                      >
+                        {i18n.t("campaigns.dialog.buttons.restart")}
+                      </Button>
+                    )}
                   {campaign.status === "EM_ANDAMENTO" && (
                     <Button
                       color="primary"
@@ -682,7 +800,8 @@ const CampaignModal = ({
                   {!attachment &&
                     !campaign.mediaPath &&
                     campaignEditable &&
-                    (!isOfficial || needsHeaderMedia) && (
+                    !contentLocked &&
+                    (!isOfficial || composed || needsHeaderMedia) && (
                       <Button
                         color="primary"
                         onClick={() => attachmentFile.current.click()}
@@ -708,9 +827,11 @@ const CampaignModal = ({
                       variant="contained"
                       className={classes.btnWrapper}
                     >
-                      {campaignId
-                        ? `${i18n.t("campaigns.dialog.buttons.edit")}`
-                        : `${i18n.t("campaigns.dialog.buttons.add")}`}
+                      {submitting
+                        ? i18n.t("campaigns.approval.submit")
+                        : campaignId
+                          ? `${i18n.t("campaigns.dialog.buttons.edit")}`
+                          : `${i18n.t("campaigns.dialog.buttons.add")}`}
                       {isSubmitting && (
                         <CircularProgress
                           size={24}

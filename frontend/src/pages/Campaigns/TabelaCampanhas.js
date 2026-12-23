@@ -9,9 +9,29 @@ import {
   MessageCircle
 } from "lucide-react";
 import { i18n } from "../../translate/i18n";
+import {
+  approvalReasonText,
+  isCampaignEditable
+} from "../../components/CampaignModal/approval";
 import { useDate } from "../../hooks/useDate";
 import TabelaDados from "../../components/TabelaDados";
 import MenuAcoes from "../../components/interface/MenuAcoes";
+
+const APROVACAO = ["EM_APROVACAO", "REPROVADA"];
+
+// Segunda linha da campanha: a decisao da Meta, com o motivo quando recusada.
+const decisaoMeta = campanha => {
+  if (!campanha.composed) return null;
+  if (campanha.status === "REPROVADA")
+    return approvalReasonText(campanha.approvalReason);
+  if (campanha.approvalStatus === "APPROVED")
+    return i18n.t(
+      campanha.status === "INATIVA"
+        ? "campaigns.approval.lateBanner"
+        : "campaigns.approval.approvedTag"
+    );
+  return null;
+};
 
 const estados = {
   INATIVA: "inativas",
@@ -45,6 +65,7 @@ export default function TabelaCampanhas({
                 ? datetimeToClient(campanha.scheduledAt)
                 : i18n.t("visual.semAgendamento")}
             </small>
+            {decisaoMeta(campanha) && <small>{decisaoMeta(campanha)}</small>}
           </div>
         )
       },
@@ -94,7 +115,9 @@ export default function TabelaCampanhas({
             }
           >
             <i />
-            {i18n.t(`visual.${estados[getValue()] || "inativas"}`)}
+            {APROVACAO.includes(getValue())
+              ? i18n.t(`campaigns.approval.statuses.${getValue()}`)
+              : i18n.t(`visual.${estados[getValue()] || "inativas"}`)}
             {row.original.haltReason ? " ⚠" : ""}
           </span>
         )
@@ -105,10 +128,7 @@ export default function TabelaCampanhas({
         enableHiding: false,
         meta: { classe: "celula-acoes" },
         cell: ({ row: { original: campanha } }) => {
-          const editavel =
-            campanha.status === "INATIVA" ||
-            (campanha.status === "PROGRAMADA" &&
-              new Date(campanha.scheduledAt) > new Date(Date.now() + 3600000));
+          const editavel = isCampaignEditable(campanha);
           return (
             <MenuAcoes
               rotulo={i18n.t("visual.acoesContato", { nome: campanha.name })}
@@ -118,11 +138,13 @@ export default function TabelaCampanhas({
                   icone: Pause,
                   aoSelecionar: () => pausar(campanha)
                 },
-                campanha.status === "CANCELADA" && {
-                  rotulo: i18n.t("visual.retomar"),
-                  icone: Play,
-                  aoSelecionar: () => retomar(campanha)
-                },
+                campanha.status === "CANCELADA" &&
+                  (!campanha.composed ||
+                    campanha.approvalStatus === "APPROVED") && {
+                    rotulo: i18n.t("visual.retomar"),
+                    icone: Play,
+                    aoSelecionar: () => retomar(campanha)
+                  },
                 {
                   rotulo: i18n.t("visual.relatorio"),
                   icone: ChartNoAxesCombined,

@@ -4,6 +4,11 @@ import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
 import assertCampaignContactList from "./assertCampaignContactList";
+import {
+  composedUpdateData,
+  normalizeSendWindow,
+  stripSystemFields
+} from "./composedCampaignData";
 
 interface Data {
   id: number;
@@ -28,6 +33,9 @@ interface Data {
   templateLanguage?: string;
   templateParams?: TemplateParam[];
   templateHeaderType?: string;
+  composed?: boolean;
+  optOutButton?: boolean;
+  sendWindowMinutes?: number | null;
 }
 
 const UpdateService = async (data: Data): Promise<Campaign> => {
@@ -40,6 +48,17 @@ const UpdateService = async (data: Data): Promise<Campaign> => {
   }
 
   await assertCampaignContactList(data);
+
+  if (record.composed) {
+    await record.update(await composedUpdateData(record, data));
+    await record.reload({
+      include: [
+        { model: ContactList },
+        { model: Whatsapp, attributes: ["id", "name"] }
+      ]
+    });
+    return record;
+  }
 
   if (["INATIVA", "PROGRAMADA", "CANCELADA"].indexOf(data.status) === -1) {
     throw new AppError(
@@ -64,10 +83,10 @@ const UpdateService = async (data: Data): Promise<Campaign> => {
     data.status = "PROGRAMADA";
   }
 
-  // O motivo de parada e gravado so pelo sistema.
-  delete (data as { haltReason?: string }).haltReason;
+  data.sendWindowMinutes = normalizeSendWindow(data.sendWindowMinutes);
+  data.composed = false;
 
-  await record.update(data);
+  await record.update(stripSystemFields(data));
 
   await record.reload({
     include: [
