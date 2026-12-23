@@ -12,6 +12,7 @@ import {
   BelongsTo
 } from "sequelize-typescript";
 import Company from "./Company";
+import Contact from "./Contact";
 import ContactList from "./ContactList";
 
 @Table({ tableName: "ContactListItems" })
@@ -56,6 +57,11 @@ class ContactListItem extends Model<ContactListItem> {
 
   @BelongsTo(() => ContactList)
   contactList: ContactList;
+
+  // Contato de origem, quando a lista vem de filtros.
+  @ForeignKey(() => Contact)
+  @Column
+  contactId: number;
 }
 
 export default ContactListItem;

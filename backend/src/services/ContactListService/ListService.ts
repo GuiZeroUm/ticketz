@@ -59,6 +59,9 @@ const ListService = async ({
     attributes: [
       "id",
       "name",
+      "filters",
+      "autoUpdate",
+      "refreshedAt",
       [fn("count", col("contacts.id")), "contactsCount"]
     ],
     group: ["ContactList.id"]

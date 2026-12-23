@@ -13,6 +13,20 @@ routes.get("/contact-lists/list", isAuth, ContactListController.findList);
 
 routes.get("/contact-lists", isAuth, ContactListController.index);
 
+routes.get(
+  "/contact-lists/filter-options",
+  isAuth,
+  ContactListController.filterOptions
+);
+
+routes.post("/contact-lists/preview", isAuth, ContactListController.preview);
+
+routes.post(
+  "/contact-lists/:id/refresh",
+  isAuth,
+  ContactListController.refresh
+);
+
 routes.get("/contact-lists/:id", isAuth, ContactListController.show);
 
 routes.post("/contact-lists", isAuth, ContactListController.store);

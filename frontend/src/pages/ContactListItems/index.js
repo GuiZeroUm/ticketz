@@ -108,6 +108,7 @@ const ContactListItems = () => {
 
   const [loading, setLoading] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
   const [searchParam, setSearchParam] = useState("");
   const [contacts, dispatch] = useReducer(reducer, []);
   const [selectedContactId, setSelectedContactId] = useState(null);
@@ -153,7 +154,7 @@ const ContactListItems = () => {
       fetchContacts();
     }, 500);
     return () => clearTimeout(delayDebounceFn);
-  }, [searchParam, pageNumber, contactListId]);
+  }, [searchParam, pageNumber, contactListId, reloadKey]);
 
   useEffect(() => {
     const companyId = localStorage.getItem("companyId");
@@ -175,7 +176,14 @@ const ContactListItems = () => {
 
     const onContactListItemId = data => {
       if (data.action === "reload") {
-        dispatch({ type: "LOAD_CONTACTS", payload: data.records });
+        if (data.records?.length) {
+          dispatch({ type: "LOAD_CONTACTS", payload: data.records });
+          return;
+        }
+        // Lista por filtros refeita: gente pode ter saido, recomeca do zero.
+        dispatch({ type: "RESET" });
+        setPageNumber(1);
+        setReloadKey(key => key + 1);
       }
     };
 

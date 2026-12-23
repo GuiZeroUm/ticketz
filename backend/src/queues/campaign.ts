@@ -17,6 +17,10 @@ import { CancelService } from "../services/CampaignService/CancelService";
 import dispatchOfficialCampaignMessage, {
   TERMINAL_STATUSES
 } from "../services/CampaignService/OfficialCampaignDispatch";
+import {
+  refreshBeforeCampaign,
+  refreshDueContactLists
+} from "../services/ContactListService/RefreshContactList";
 import { pollCampaignApprovals } from "../services/CampaignService/ResolveCampaignApproval";
 import sequelize from "../database";
 import { logger } from "../utils/logger";
@@ -80,6 +84,11 @@ async function recoverStuckOfficialShipments() {
 async function handleVerifyCampaigns() {
   await recoverStuckOfficialShipments().catch(err =>
     logger.error({ message: err?.message }, "Error recovering stuck sends")
+  );
+
+  // Sem esperar: atualizar listas grandes nao pode atrasar os agendamentos.
+  refreshDueContactLists().catch(err =>
+    logger.error({ message: err?.message }, "Error refreshing contact lists")
   );
 
   // Antes da busca abaixo: o que a Meta acabou de aprovar ja entra nesta rodada.
@@ -288,7 +297,20 @@ async function verifyAndFinalizeCampaign(campaign: Campaign) {
         where: {
           campaignId: campaign.id,
           status: { [Op.in]: TERMINAL_STATUSES }
-        }
+        },
+        // So quem ainda esta na lista, que e o que `valids` conta.
+        include: [
+          {
+            model: ContactListItem,
+            as: "contact",
+            attributes: [],
+            required: true,
+            where: {
+              contactListId: campaign.contactListId,
+              isWhatsappValid: true
+            }
+          }
+        ]
       })
     : data.delivered;
 
@@ -387,6 +409,27 @@ async function prepareContact(
   return false;
 }
 
+// A lista pode ter mudado entre o cancelamento e a retomada. Quem saiu e voltou
+// tem um item novo; religar o envio antigo a ele evita mandar de novo.
+async function relinkRemovedContacts(
+  campaign: Campaign,
+  contacts: ContactListItem[]
+) {
+  const orphans = await CampaignShipping.findAll({
+    where: { campaignId: campaign.id, contactId: null },
+    attributes: ["id", "number"]
+  });
+  if (!orphans.length) return;
+
+  const byNumber = new Map(orphans.map(item => [item.number, item]));
+  await Promise.all(
+    contacts.map(contact => {
+      const orphan = byNumber.get(normalizePhone(contact.number).phone);
+      return orphan ? orphan.update({ contactId: contact.id }) : null;
+    })
+  );
+}
+
 // Com janela definida, os envios que faltam sao distribuidos por igual ao
 // longo dela. Conta so os que faltam: ao retomar, os ja enviados nao podem
 // deixar buracos na distribuicao.
@@ -413,8 +456,16 @@ async function handleProcessCampaign(job) {
   try {
     const { id }: ProcessCampaignData = job.data;
     let { delay }: ProcessCampaignData = job.data;
+    const header = await Campaign.findByPk(id, {
+      attributes: ["id", "companyId", "status", "contactListId"]
+    });
+    if (!header || !runtimeOwnsCompany(header.companyId)) return;
+    if (header.status === "PROGRAMADA" && header.contactListId) {
+      await refreshBeforeCampaign(header.contactListId);
+    }
+
     const campaign = await getCampaign(id);
-    if (!campaign || !runtimeOwnsCompany(campaign.companyId)) return;
+    if (!campaign) return;
     const settings = await getSettings(campaign);
     if (campaign) {
       const { contacts } = campaign.contactList;
@@ -426,6 +477,7 @@ async function handleProcessCampaign(job) {
         // Antes do laco: a verificacao roda a cada 20 s e pegaria de novo uma
         // campanha ainda PROGRAMADA enquanto a lista e preparada.
         await campaign.update({ status: "EM_ANDAMENTO" });
+        await relinkRemovedContacts(campaign, contacts);
         const step = await windowStep(campaign, contacts.length);
         const startedAt = Date.now();
         let index = 0;

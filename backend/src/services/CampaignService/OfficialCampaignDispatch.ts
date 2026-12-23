@@ -111,8 +111,11 @@ export const resolveTemplateParams = (
   if (list.length !== expected) return null;
 
   const resolved = list.map(param => {
-    if (param.source === "name")
-      return sanitizeParam(contact.name) || "cliente";
+    if (param.source === "name") {
+      const name = sanitizeParam(contact.name);
+      // Contato sem nome salvo guarda o proprio numero: "Ola, 5568999..." nao.
+      return /\p{L}/u.test(name) ? name : "cliente";
+    }
     if (param.source === "number") return sanitizeParam(contact.number);
     if (param.source === "email") return sanitizeParam(contact.email);
     return sanitizeParam(param.value);

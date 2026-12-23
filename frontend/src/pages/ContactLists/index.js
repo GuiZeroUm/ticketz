@@ -21,6 +21,7 @@ import InputAdornment from "@material-ui/core/InputAdornment";
 import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
 import EditIcon from "@material-ui/icons/Edit";
 import PeopleIcon from "@material-ui/icons/People";
+import RefreshIcon from "@material-ui/icons/Refresh";
 import DownloadIcon from "@material-ui/icons/GetApp";
 
 import MainContainer from "../../components/MainContainer";
@@ -33,7 +34,8 @@ import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ContactListDialog from "../../components/ContactListDialog";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import toastError from "../../errors/toastError";
-import { Grid } from "@material-ui/core";
+import { Chip, Grid, Typography } from "@material-ui/core";
+import moment from "moment";
 
 import planilhaExemplo from "../../assets/planilha.xlsx";
 import { SocketContext } from "../../context/Socket/SocketContext";
@@ -184,6 +186,27 @@ const ContactLists = () => {
     setPageNumber(1);
   };
 
+  const handleRefresh = async contactList => {
+    try {
+      const { data } = await api.post(
+        `/contact-lists/${contactList.id}/refresh`
+      );
+      dispatch({
+        type: "UPDATE_CONTACTLIST",
+        payload: {
+          ...contactList,
+          contactsCount: data.total,
+          refreshedAt: new Date().toISOString()
+        }
+      });
+      toast.success(
+        i18n.t("contactLists.filters.refreshed", { total: data.total })
+      );
+    } catch (err) {
+      toastError(err);
+    }
+  };
+
   const loadMore = () => {
     setPageNumber(prevState => prevState + 1);
   };
@@ -283,16 +306,55 @@ const ContactLists = () => {
             <>
               {contactLists.map(contactList => (
                 <TableRow key={contactList.id}>
-                  <TableCell align="center">{contactList.name}</TableCell>
+                  <TableCell align="center">
+                    {contactList.name}
+                    {contactList.filters && (
+                      <Typography
+                        variant="caption"
+                        color="textSecondary"
+                        component="div"
+                      >
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          color={contactList.autoUpdate ? "primary" : "default"}
+                          label={i18n.t(
+                            contactList.autoUpdate
+                              ? "contactLists.filters.auto"
+                              : "contactLists.filters.byFilters"
+                          )}
+                        />{" "}
+                        {contactList.refreshedAt &&
+                          i18n.t("contactLists.filters.refreshedAt", {
+                            time: moment(contactList.refreshedAt).format(
+                              "HH:mm"
+                            )
+                          })}
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell align="center">
                     {contactList.contactsCount || 0}
                   </TableCell>
                   <TableCell align="center">
-                    <a href={planilhaExemplo} download="planilha.xlsx">
-                      <IconButton size="small" title="Baixar Planilha Exemplo">
-                        <DownloadIcon />
+                    {contactList.filters ? (
+                      <IconButton
+                        size="small"
+                        title={i18n.t("contactLists.filters.refresh")}
+                        onClick={() => handleRefresh(contactList)}
+                      >
+                        <RefreshIcon />
                       </IconButton>
-                    </a>
+                    ) : (
+                      <a href={planilhaExemplo} download="planilha.xlsx">
+                        <IconButton
+                          size="small"
+                          title="Baixar Planilha Exemplo"
+                        >
+                          <DownloadIcon />
+                        </IconButton>
+                      </a>
+                    )}
 
                     <IconButton
                       size="small"
