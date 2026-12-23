@@ -1,4 +1,5 @@
 import ApplyMetaShippingStatus from "../CampaignService/ApplyMetaShippingStatus";
+import { handleTemplateStatusWebhook } from "../CampaignService/ResolveCampaignApproval";
 import { runtimeOwnsCompany } from "../../helpers/tenantRuntime";
 import Whatsapp from "../../models/Whatsapp";
 import Message from "../../models/Message";
@@ -26,6 +27,19 @@ const ProcessMetaWebhookEventService = async (payload: any): Promise<void> => {
   for (const entry of entries) {
     for (const change of entry.changes || []) {
       const value = change.value;
+
+      if (change.field === "message_template_status_update") {
+        try {
+          await handleTemplateStatusWebhook(value?.message_template_id);
+        } catch (err) {
+          logger.warn(
+            { message: (err as Error)?.message },
+            "Template status webhook failed; the periodic check will retry"
+          );
+        }
+        continue;
+      }
+
       const phoneNumberId = value?.metadata?.phone_number_id;
 
       if (!phoneNumberId) continue;

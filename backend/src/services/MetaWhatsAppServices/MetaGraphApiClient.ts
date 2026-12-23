@@ -18,10 +18,20 @@ export class MetaGraphApiError extends Error {
 
   public readonly graphSubcode?: number;
 
-  constructor(message: string, graphCode?: number, graphSubcode?: number) {
+  // Explicacao da Meta feita para o usuario final (ex.: por que um template
+  // foi recusado). Nunca contem token nem corpo da requisicao.
+  public readonly userMessage?: string;
+
+  constructor(
+    message: string,
+    graphCode?: number,
+    graphSubcode?: number,
+    userMessage?: string
+  ) {
     super(message);
     this.graphCode = graphCode;
     this.graphSubcode = graphSubcode;
+    this.userMessage = userMessage;
   }
 }
 
@@ -76,12 +86,18 @@ export const getMetaGraphApiClient = (): AxiosInstance => {
           Number.isFinite(graphError.error_subcode)
             ? graphError.error_subcode
             : undefined;
+        const userMessage =
+          [graphError.error_user_title, graphError.error_user_msg]
+            .filter(text => typeof text === "string" && text.trim())
+            .join(": ")
+            .slice(0, 500) || undefined;
         logger.error({ graphCode, graphSubcode }, "Meta Graph API error");
         return Promise.reject(
           new MetaGraphApiError(
             "Meta Graph API request failed",
             graphCode,
-            graphSubcode
+            graphSubcode,
+            userMessage
           )
         );
       }

@@ -5,6 +5,11 @@ import ContactList from "../../models/ContactList";
 import Whatsapp from "../../models/Whatsapp";
 import assertCampaignConnection from "./assertCampaignConnection";
 import assertCampaignContactList from "./assertCampaignContactList";
+import {
+  composedCreateData,
+  normalizeSendWindow,
+  stripSystemFields
+} from "./composedCampaignData";
 
 interface Data {
   name: string;
@@ -28,6 +33,9 @@ interface Data {
   templateLanguage?: string;
   templateParams?: TemplateParam[];
   templateHeaderType?: string;
+  composed?: boolean;
+  optOutButton?: boolean;
+  sendWindowMinutes?: number | null;
 }
 
 const CreateService = async (data: Data): Promise<Campaign> => {
@@ -45,20 +53,28 @@ const CreateService = async (data: Data): Promise<Campaign> => {
     throw new AppError(err.message);
   }
 
-  const official = await assertCampaignConnection(data);
   await assertCampaignContactList(data);
 
-  // Cabecalho vem do template aprovado, nunca do corpo da requisicao.
-  data.templateHeaderType = official?.headerType ?? null;
+  let values: object;
 
-  if (data.scheduledAt != null) {
-    data.status = "PROGRAMADA";
+  if (data.composed) {
+    values = await composedCreateData(data);
+  } else {
+    const official = await assertCampaignConnection(data);
+
+    // Cabecalho vem do template aprovado, nunca do corpo da requisicao.
+    data.templateHeaderType = official?.headerType ?? null;
+    data.sendWindowMinutes = normalizeSendWindow(data.sendWindowMinutes);
+    data.composed = false;
+
+    if (data.scheduledAt != null) {
+      data.status = "PROGRAMADA";
+    }
+
+    values = stripSystemFields(data);
   }
 
-  // O motivo de parada e gravado so pelo sistema.
-  delete (data as { haltReason?: string }).haltReason;
-
-  const record = await Campaign.create(data);
+  const record = await Campaign.create(values);
 
   await record.reload({
     include: [

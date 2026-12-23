@@ -17,6 +17,12 @@ routes.get("/campaigns/templates", isAuth, CampaignController.templates);
 
 routes.get("/campaigns/health", isAuth, CampaignController.health);
 
+routes.get(
+  "/campaigns/approval-notices",
+  isAuth,
+  CampaignController.approvalNotices
+);
+
 routes.get("/campaigns/:id/shipping", isAuth, CampaignController.shipping);
 
 routes.get("/campaigns/:id", isAuth, CampaignController.show);
@@ -26,6 +32,8 @@ routes.post("/campaigns", isAuth, CampaignController.store);
 routes.put("/campaigns/:id", isAuth, CampaignController.update);
 
 routes.delete("/campaigns/:id", isAuth, CampaignController.remove);
+
+routes.post("/campaigns/:id/submit", isAuth, CampaignController.submit);
 
 routes.post("/campaigns/:id/cancel", isAuth, CampaignController.cancel);
 

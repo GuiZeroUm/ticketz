@@ -18,8 +18,12 @@ import sentInLast24h from "../services/CampaignService/sentInLast24h";
 import Whatsapp from "../models/Whatsapp";
 
 import Campaign from "../models/Campaign";
+import ContactListItem from "../models/ContactListItem";
 
 import AppError from "../errors/AppError";
+import { assertMediaEditable } from "../services/CampaignService/composedCampaignData";
+import ListApprovalNotices from "../services/CampaignService/ListApprovalNotices";
+import SubmitCampaignApproval from "../services/CampaignService/SubmitCampaignApproval";
 import { CancelService } from "../services/CampaignService/CancelService";
 import { RestartService } from "../services/CampaignService/RestartService";
 
@@ -199,6 +203,7 @@ export const mediaUpload = async (
   if (!campaign) {
     throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
   }
+  assertMediaEditable(campaign);
 
   try {
     campaign.mediaPath = file.filename;
@@ -222,6 +227,7 @@ export const deleteMedia = async (
   if (!campaign) {
     throw new AppError("ERR_NO_CAMPAIGN_FOUND", 404);
   }
+  assertMediaEditable(campaign);
 
   try {
     const filePath = path.resolve("public", campaign.mediaPath);
@@ -277,13 +283,55 @@ export const health = async (
     req.user.companyId
   );
 
-  const [phone, usedLast24h] = await Promise.all([
+  const [phone, usedLast24h, recipients] = await Promise.all([
     GetMetaPhoneNumberHealthService(connection),
-    sentInLast24h(connection.id)
+    sentInLast24h(connection.id),
+    req.query.contactListId
+      ? ContactListItem.count({
+          where: {
+            contactListId: Number(req.query.contactListId) || 0,
+            companyId: req.user.companyId,
+            isWhatsappValid: true
+          }
+        })
+      : null
   ]);
 
-  return res.json({ ...phone, usedLast24h });
+  return res.json({ ...phone, usedLast24h, recipients });
 };
+
+// Envia para a Meta a campanha escrita na tela. O agendamento so passa a valer
+// quando a aprovacao chegar.
+export const submit = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+
+  const record = await SubmitCampaignApproval({
+    id: Number(req.params.id) || 0,
+    companyId,
+    userId: Number(req.user.id)
+  });
+
+  getIO()
+    .to(`company-${companyId}-mainchannel`)
+    .emit(`company-${companyId}-campaign`, { action: "update", record });
+
+  return res.json(record);
+};
+
+export const approvalNotices = async (
+  req: Request,
+  res: Response
+): Promise<Response> =>
+  res.json(
+    await ListApprovalNotices({
+      companyId: req.user.companyId,
+      userId: Number(req.user.id),
+      isAdmin: req.user.profile === "admin"
+    })
+  );
 
 export const shipping = async (
   req: Request,

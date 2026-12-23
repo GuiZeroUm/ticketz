@@ -33,6 +33,7 @@ import FerramentasBarra from "./FerramentasBarra";
 import { PanelLeft, Headphones } from "lucide-react";
 import "./estrutura.css";
 import NotificationsPopOver from "../components/NotificationsPopOver";
+import CampaignApprovalNotices from "../components/CampaignApprovalNotices";
 import { Backendlogs } from "../components/Backendlogs";
 import { PhoneCall } from "../components/PhoneCall";
 import NotificationsVolume from "../components/NotificationsVolume";
@@ -671,6 +672,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
             )}
             <PhoneCall />
             {user.id && <NotificationsPopOver volume={volume} />}
+            {user.id && <CampaignApprovalNotices />}
             <FerramentasBarra>
               {canAccessBackendlogs && <Backendlogs />}
               <NotificationsVolume setVolume={setVolume} volume={volume} />
@@ -824,6 +826,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
             <PhoneCall />
 
             {user.id && <NotificationsPopOver volume={volume} />}
+            {user.id && <CampaignApprovalNotices />}
 
             <FerramentasBarra>
               {canAccessBackendlogs && <Backendlogs />}
@@ -875,10 +878,7 @@ const LoggedInLayout = ({ children, themeToggle }) => {
       <main className={classes.content}>
         {!isAcNorteLayout && <div className={classes.appBarSpacer} />}
         {!supplierPortal && (
-          <OnlyForSuperUser
-            user={user}
-            yes={() => <GoogleAnalytics />}
-          />
+          <OnlyForSuperUser user={user} yes={() => <GoogleAnalytics />} />
         )}
         {!supplierPortal && <SubscriptionNotice />}
         <div className={classes.pageContent}>{children ? children : null}</div>

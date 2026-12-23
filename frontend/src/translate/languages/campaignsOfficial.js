@@ -47,7 +47,67 @@ const pt = {
         red: "Qualidade vermelha: os envios serão interrompidos para proteger o número.",
         nearLimit:
           "Se a lista for maior que o restante de hoje, o envio continua sozinho no dia seguinte.",
+        overLimit:
+          "A lista tem {{recipients}} contatos e a Meta libera cerca de {{daily}} por 24 h neste número. Os outros {{rest}} saem sozinhos no dia seguinte, conforme o limite se renova.",
         error: "Não foi possível ler a saúde do número agora."
+      }
+    },
+    approval: {
+      mode: "Como enviar",
+      modes: {
+        write: "Escrever a mensagem agora",
+        template: "Usar um template já aprovado"
+      },
+      window: "Distribuir os envios ao longo de",
+      windowDefault: "Ritmo padrão",
+      intro:
+        "Escreva o texto e anexe a imagem ou o vídeo. A Meta analisa antes do envio: se aprovar, a campanha fica agendada para a data escolhida; se reprovar, você vê o motivo. Avisamos nos dois casos.",
+      message: "Mensagem",
+      messageHint: "use *negrito* e {nome} para o nome do contato",
+      insertName: "Inserir nome do contato",
+      optOut: "Incluir o botão “Não quero receber”",
+      optOutButton: "Não quero receber",
+      optOutHint:
+        "Recomendado: quem não tem essa saída costuma denunciar como spam, e isso derruba a qualidade do número.",
+      mediaHint:
+        "Imagem ou vídeo é opcional. Convertemos para o formato aceito pela Meta (vídeo de até 16 MB).",
+      submit: "Enviar para aprovação",
+      submitted:
+        "Enviada para a Meta. Avisaremos aqui quando ela aprovar ou reprovar.",
+      pendingBanner:
+        "Em análise pela Meta. Texto e mídia estão travados; nome, público e horário ainda podem mudar.",
+      approvedBanner:
+        "Aprovada pela Meta. Para mudar o texto ou a mídia, crie outra campanha.",
+      approvedTag: "Aprovada pela Meta",
+      lateBanner: "Aprovada, mas o horário passou: escolha uma nova data.",
+      rejectedBanner: "Reprovada pela Meta.",
+      statuses: {
+        EM_APROVACAO: "Aguardando aprovação da Meta",
+        REPROVADA: "Reprovada pela Meta"
+      },
+      notice: {
+        approved: "Aprovada pela Meta. Envio agendado para {{when}}.",
+        late: "Aprovada pela Meta, mas o horário passou. Escolha uma nova data.",
+        rejected: "Reprovada pela Meta: {{reason}}"
+      },
+      reasons: {
+        INCORRECT_CATEGORY:
+          "categoria incorreta. Costuma acontecer com senhas, códigos ou dados de acesso no texto.",
+        INVALID_FORMAT:
+          "formato inválido. Revise as variáveis, os links e a formatação.",
+        ABUSIVE_CONTENT: "conteúdo considerado abusivo ou contra as políticas.",
+        PROMOTIONAL: "conteúdo promocional fora da categoria.",
+        TAG_CONTENT_MISMATCH: "o idioma ou a categoria não bate com o texto.",
+        SCAM: "conteúdo considerado golpe ou enganoso.",
+        REJECTED: "a Meta não informou o motivo.",
+        DISABLED: "template desativado pela Meta.",
+        DELETED: "o template foi apagado na Meta.",
+        PENDING_DELETION: "o template está sendo apagado na Meta.",
+        LIMIT_EXCEEDED: "limite de templates da conta atingido.",
+        META_UNAVAILABLE:
+          "não foi possível falar com a Meta. Envie para aprovação de novo.",
+        SUBMISSION_INTERRUPTED:
+          "o envio para a Meta foi interrompido. Envie para aprovação de novo."
       }
     },
     report: {
@@ -92,6 +152,29 @@ const pt = {
     }
   },
   backendErrors: {
+    ERR_CAMPAIGN_MESSAGE_REQUIRED: "Escreva a mensagem da campanha.",
+    ERR_CAMPAIGN_MESSAGE_VARIABLE:
+      "Use só as variáveis {nome}, {numero} ou {email}.",
+    ERR_CAMPAIGN_MESSAGE_VARIABLE_EDGE:
+      "A Meta não aceita variável no começo nem no fim do texto. Escreva algo antes e depois dela.",
+    ERR_META_TEMPLATE_BODY_TOO_LONG:
+      "A mensagem passa de 1024 caracteres, o limite da Meta.",
+    ERR_CAMPAIGN_CONTACT_LIST_REQUIRED: "Escolha a lista de contatos.",
+    ERR_CAMPAIGN_SCHEDULE_REQUIRED: "Escolha uma data e hora no futuro.",
+    ERR_CAMPAIGN_SEND_WINDOW: "Escolha um período de envio de até 12 horas.",
+    ERR_CAMPAIGN_NOT_SUBMITTABLE:
+      "Esta campanha já foi enviada para aprovação.",
+    ERR_CAMPAIGN_NOT_EDITABLE:
+      "Campanha em andamento ou concluída não pode ser alterada.",
+    ERR_CAMPAIGN_CONTENT_LOCKED:
+      "A mídia já foi analisada pela Meta e não pode mudar. Crie outra campanha.",
+    ERR_CAMPAIGN_COMPOSED_OFFICIAL_ONLY: "Escolha uma conexão da API oficial.",
+    ERR_CAMPAIGN_MEDIA_INVALID:
+      "Não foi possível ler o arquivo. Envie uma imagem ou um vídeo.",
+    ERR_CAMPAIGN_MEDIA_MISSING:
+      "O arquivo da campanha não foi encontrado. Anexe de novo.",
+    ERR_CAMPAIGN_MEDIA_TOO_LARGE:
+      "Arquivo grande demais para a Meta: imagem até 5 MB, vídeo até 16 MB.",
     ERR_CAMPAIGN_TEMPLATE_REQUIRED:
       "Escolha um template aprovado para enviar pela API oficial.",
     ERR_CAMPAIGN_CONFIRMATION_OFFICIAL:
@@ -151,7 +234,65 @@ const en = {
         red: "Red quality: sending will be stopped to protect the number.",
         nearLimit:
           "If the list is larger than what remains today, sending resumes by itself the next day.",
+        overLimit:
+          "The list has {{recipients}} contacts and Meta allows about {{daily}} per 24 h on this number. The other {{rest}} are sent automatically the next day as the limit renews.",
         error: "Could not read the number health right now."
+      }
+    },
+    approval: {
+      mode: "How to send",
+      modes: {
+        write: "Write the message now",
+        template: "Use an approved template"
+      },
+      window: "Spread sending over",
+      windowDefault: "Default pace",
+      intro:
+        "Write the text and attach an image or video. Meta reviews it before sending: if approved, the campaign is scheduled for the chosen date; if rejected, you see why. We notify you either way.",
+      message: "Message",
+      messageHint: "use *bold* and {nome} for the contact name",
+      insertName: "Insert contact name",
+      optOut: "Include the “Não quero receber” (opt-out) button",
+      optOutButton: "Não quero receber",
+      optOutHint:
+        "Recommended: people without this option tend to report spam, which lowers the number quality.",
+      mediaHint:
+        "Image or video is optional. We convert it to the format Meta accepts (video up to 16 MB).",
+      submit: "Send for approval",
+      submitted: "Sent to Meta. We will notify you here when it is reviewed.",
+      pendingBanner:
+        "Under review by Meta. Text and media are locked; name, audience and time can still change.",
+      approvedBanner:
+        "Approved by Meta. To change text or media, create another campaign.",
+      approvedTag: "Approved by Meta",
+      lateBanner: "Approved, but the time has passed: choose a new date.",
+      rejectedBanner: "Rejected by Meta.",
+      statuses: {
+        EM_APROVACAO: "Waiting for Meta approval",
+        REPROVADA: "Rejected by Meta"
+      },
+      notice: {
+        approved: "Approved by Meta. Sending scheduled for {{when}}.",
+        late: "Approved by Meta, but the time has passed. Choose a new date.",
+        rejected: "Rejected by Meta: {{reason}}"
+      },
+      reasons: {
+        INCORRECT_CATEGORY:
+          "incorrect category. Common with passwords, codes or credentials in the text.",
+        INVALID_FORMAT:
+          "invalid format. Check variables, links and formatting.",
+        ABUSIVE_CONTENT: "content considered abusive or against policy.",
+        PROMOTIONAL: "promotional content outside its category.",
+        TAG_CONTENT_MISMATCH: "language or category does not match the text.",
+        SCAM: "content considered a scam or misleading.",
+        REJECTED: "Meta did not give a reason.",
+        DISABLED: "template disabled by Meta.",
+        DELETED: "the template was deleted at Meta.",
+        PENDING_DELETION: "the template is being deleted at Meta.",
+        LIMIT_EXCEEDED: "account template limit reached.",
+        META_UNAVAILABLE: "could not reach Meta. Send for approval again.",
+        SUBMISSION_INTERRUPTED:
+          "the submission was interrupted. Send for approval again."
       }
     },
     report: {
@@ -195,6 +336,29 @@ const en = {
     }
   },
   backendErrors: {
+    ERR_CAMPAIGN_MESSAGE_REQUIRED: "Write the campaign message.",
+    ERR_CAMPAIGN_MESSAGE_VARIABLE:
+      "Use only the variables {nome}, {numero} or {email}.",
+    ERR_CAMPAIGN_MESSAGE_VARIABLE_EDGE:
+      "Meta does not accept a variable at the start or end of the text.",
+    ERR_META_TEMPLATE_BODY_TOO_LONG:
+      "The message exceeds Meta's 1024-character limit.",
+    ERR_CAMPAIGN_CONTACT_LIST_REQUIRED: "Choose the contact list.",
+    ERR_CAMPAIGN_SCHEDULE_REQUIRED: "Choose a future date and time.",
+    ERR_CAMPAIGN_SEND_WINDOW: "Choose a sending period of up to 12 hours.",
+    ERR_CAMPAIGN_NOT_SUBMITTABLE:
+      "This campaign was already sent for approval.",
+    ERR_CAMPAIGN_NOT_EDITABLE:
+      "A running or finished campaign cannot be changed.",
+    ERR_CAMPAIGN_CONTENT_LOCKED:
+      "Meta already reviewed this media. Create another campaign.",
+    ERR_CAMPAIGN_COMPOSED_OFFICIAL_ONLY: "Choose an official API connection.",
+    ERR_CAMPAIGN_MEDIA_INVALID:
+      "Could not read the file. Send an image or a video.",
+    ERR_CAMPAIGN_MEDIA_MISSING:
+      "The campaign file was not found. Attach it again.",
+    ERR_CAMPAIGN_MEDIA_TOO_LARGE:
+      "File too large for Meta: image up to 5 MB, video up to 16 MB.",
     ERR_CAMPAIGN_TEMPLATE_REQUIRED:
       "Choose an approved template to send through the official API.",
     ERR_CAMPAIGN_CONFIRMATION_OFFICIAL:

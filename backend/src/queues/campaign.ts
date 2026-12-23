@@ -17,6 +17,7 @@ import { CancelService } from "../services/CampaignService/CancelService";
 import dispatchOfficialCampaignMessage, {
   TERMINAL_STATUSES
 } from "../services/CampaignService/OfficialCampaignDispatch";
+import { pollCampaignApprovals } from "../services/CampaignService/ResolveCampaignApproval";
 import sequelize from "../database";
 import { logger } from "../utils/logger";
 import { randomValue } from "../helpers/randomValue";
@@ -81,6 +82,11 @@ async function handleVerifyCampaigns() {
     logger.error({ message: err?.message }, "Error recovering stuck sends")
   );
 
+  // Antes da busca abaixo: o que a Meta acabou de aprovar ja entra nesta rodada.
+  await pollCampaignApprovals().catch(err =>
+    logger.error({ message: err?.message }, "Error polling approvals")
+  );
+
   /**
    * @todo
    * Implementar filtro de campanhas
@@ -140,11 +146,6 @@ async function getCampaign(id: number) {
         model: Whatsapp,
         as: "whatsapp",
         attributes: ["id", "name"]
-      },
-      {
-        model: CampaignShipping,
-        as: "shipping",
-        include: [{ model: ContactListItem, as: "contact" }]
       }
     ]
   });
@@ -309,7 +310,7 @@ async function prepareContact(
   delay: number,
   messages: string | any[],
   confirmationMessages: string | any[]
-) {
+): Promise<boolean> {
   const campaignShipping: any = {};
   campaignShipping.number = contact.number.endsWith("@lid")
     ? contact.number
@@ -355,7 +356,7 @@ async function prepareContact(
     defaults: { ...campaignShipping, status: officialStatus }
   });
 
-  if (campaign.templateName && record.status !== "PREPARING") return;
+  if (campaign.templateName && record.status !== "PREPARING") return false;
 
   if (
     !created &&
@@ -380,7 +381,32 @@ async function prepareContact(
     );
 
     await record.update({ jobId: `${nextJob.id}` });
+    return true;
   }
+
+  return false;
+}
+
+// Com janela definida, os envios que faltam sao distribuidos por igual ao
+// longo dela. Conta so os que faltam: ao retomar, os ja enviados nao podem
+// deixar buracos na distribuicao.
+async function windowStep(
+  campaign: Campaign,
+  total: number
+): Promise<number | null> {
+  if (!campaign.sendWindowMinutes) return null;
+
+  const done = await CampaignShipping.count({
+    where: {
+      campaignId: campaign.id,
+      [Op.or]: [
+        { status: { [Op.in]: TERMINAL_STATUSES } },
+        { deliveredAt: { [Op.ne]: null } }
+      ]
+    }
+  });
+
+  return (campaign.sendWindowMinutes * 60000) / Math.max(total - done, 1);
 }
 
 async function handleProcessCampaign(job) {
@@ -397,23 +423,44 @@ async function handleProcessCampaign(job) {
         ? getCampaignValidConfirmationMessages(campaign)
         : null;
       if (isArray(contacts)) {
+        // Antes do laco: a verificacao roda a cada 20 s e pegaria de novo uma
+        // campanha ainda PROGRAMADA enquanto a lista e preparada.
+        await campaign.update({ status: "EM_ANDAMENTO" });
+        const step = await windowStep(campaign, contacts.length);
+        const startedAt = Date.now();
         let index = 0;
-        contacts.forEach(contact => {
-          prepareContact(
-            campaign,
-            settings.variables,
-            contact,
-            delay,
-            messages,
-            confirmationMessages
-          ).then(() => {
-            logger.info(
-              `Registro enviado pra fila de disparo: Campanha=${campaign.id};Contato=${contact.name};Delay=${delay}`
+
+        // Um por vez: milhares de contatos em paralelo esgotavam o pool do
+        // banco e o contato que falhava sumia do envio sem aviso.
+        for (const contact of contacts) {
+          let queued = false;
+          try {
+            queued = await prepareContact(
+              campaign,
+              settings.variables,
+              contact,
+              Math.max(Math.round(delay - (Date.now() - startedAt)), 0),
+              messages,
+              confirmationMessages
             );
-          });
+          } catch (err) {
+            logger.error(
+              {
+                campaignId: campaign.id,
+                contactId: contact.id,
+                message: err?.message
+              },
+              "Error preparing campaign contact"
+            );
+          }
+
+          // Quem ja foi enviado (retomada) nao ocupa lugar na distribuicao.
+          if (!queued) continue;
 
           index += 1;
-          if (index % settings.longerIntervalAfter === 0) {
+          if (step !== null) {
+            delay += step;
+          } else if (index % settings.longerIntervalAfter === 0) {
             // intervalo maior após intervalo configurado de mensagens
             delay += parseToMilliseconds(settings.greaterInterval);
           } else {
@@ -421,8 +468,11 @@ async function handleProcessCampaign(job) {
               randomValue(0, settings.messageInterval)
             );
           }
-        });
-        await campaign.update({ status: "EM_ANDAMENTO" });
+        }
+        logger.info(
+          { campaignId: campaign.id, queued: index },
+          "Campaign contacts queued"
+        );
       }
     }
   } catch (err) {
@@ -514,6 +564,9 @@ async function handleDispatchCampaign(job) {
     }
 
     if (campaign.whatsapp?.apiMode === "official") {
+      // Cancelar remove os jobs conhecidos, mas um envio reagendado pelo teto
+      // de 24 h tem outro job; sem esta checagem ele sairia no dia seguinte.
+      if (campaign.status !== "EM_ANDAMENTO") return;
       await dispatchOfficialShipping(job, campaign, campaignShippingId);
       return;
     }
